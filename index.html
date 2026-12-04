@@ -76,9 +76,9 @@
     <input id="email" type="email" autocomplete="username" />
     <label for="password">كلمة المرور</label>
     <input id="password" type="password" autocomplete="current-password" />
-    <button type="button" class="btn-main" id="loginBtn">دخول</button>
-    <button type="button" class="btn-sec" style="width:100%; margin-top:8px;" id="pingBtn">فحص الاتصال بالسيرفر</button>
-    <div class="log" id="log">Ready v17...</div>
+    <button type="button" class="btn-main" id="loginBtn" onclick="doLogin()">دخول</button>
+    <button type="button" class="btn-sec" style="width:100%; margin-top:8px;" id="pingBtn" onclick="doPing()">فحص الاتصال بالسيرفر</button>
+    <div class="log" id="log">Ready v18...</div>
   </div>
 
   <div id="appView" class="hidden">
@@ -87,7 +87,7 @@
         <div id="storeTitle" style="font-weight:800; font-size:15px;">Lumera Café &amp; Waffles</div>
         <div id="userInfo" style="font-size:11px; color:var(--muted);"></div>
       </div>
-      <button type="button" class="btn-sec btn-sm" id="logoutBtn">خروج</button>
+      <button type="button" class="btn-sec btn-sm" id="logoutBtn" onclick="location.reload()">خروج</button>
     </header>
 
     <section id="sec-pos" class="box full-box pos-layout">
@@ -99,24 +99,24 @@
       <div class="box full-box" style="margin:0;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <h3 style="margin:0; font-size:15px;">الفاتورة الحالية</h3>
-          <button type="button" class="btn-sec btn-sm" id="clearCartBtn">تفريغ</button>
+          <button type="button" class="btn-sec btn-sm" id="clearCartBtn" onclick="clearCart()">تفريغ</button>
         </div>
         <div id="cartBox" style="margin-top:8px;"><div style="color:var(--muted); font-size:13px;">اضغط على صنف لإضافته</div></div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
           <div>
             <label for="discountPct">خصم (% لغاية 100%)</label>
-            <input id="discountPct" type="number" min="0" max="100" step="0.1" placeholder="0" />
+            <input id="discountPct" type="number" min="0" max="100" step="0.1" placeholder="0" oninput="onDiscountChange()" />
           </div>
           <div>
             <label for="customTotalInput">تعديل التوتال يدوياً (ل.س)</label>
-            <input id="customTotalInput" type="number" min="0" step="0.01" placeholder="تلقائي" />
+            <input id="customTotalInput" type="number" min="0" step="0.01" placeholder="تلقائي" oninput="onCustomTotalChange()" />
           </div>
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px;">
           <span style="font-size:12px; color:var(--muted);" id="totalModeLabel">الحساب: تلقائي حسب الخصم</span>
-          <button type="button" class="btn-sec btn-sm" id="resetOverrideBtn">إعادة ضبط التوتال</button>
+          <button type="button" class="btn-sec btn-sm" id="resetOverrideBtn" onclick="resetOverride()">إعادة ضبط التوتال</button>
         </div>
 
         <div class="calc-box">
@@ -140,14 +140,14 @@
           <option value="card">بطاقة / تحويل</option>
         </select>
 
-        <button type="button" class="btn-ok" id="saveSaleBtn">إتمام الفاتورة</button>
+        <button type="button" class="btn-ok" id="saveSaleBtn" onclick="saveSale()">إتمام الفاتورة</button>
       </div>
     </section>
 
     <section id="sec-items" class="box full-box hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <h3 style="margin:0; font-size:15px;">إضافة صنف جديد وجرد المواد</h3>
-        <button type="button" class="btn-sec btn-sm" id="seedBtn">إضافة أصناف جاهزة + مواد معلّبة</button>
+        <button type="button" class="btn-sec btn-sm" id="seedBtn" onclick="seedSamples()">إضافة أصناف جاهزة + مواد معلّبة</button>
       </div>
 
       <label for="pName">اسم الصنف</label>
@@ -158,457 +158,4 @@
           <label for="pCat">القسم</label>
           <select id="pCat">
             <option value="مشروبات">مشروبات</option>
-            <option value="وافل وكريب">وافل وكريب</option>
-            <option value="مواد جاهزة">مواد جاهزة</option>
-          </select>
-        </div>
-        <div>
-          <label for="pIcon">الأيقونة</label>
-          <select id="pIcon">
-            <option value="☕">☕ قهوة / مشروب</option>
-            <option value="🧇">🧇 وافل / كريب</option>
-            <option value="🍪">🍪 بسكوت</option>
-            <option value="🥔">🥔 شيبس</option>
-            <option value="🥤">🥤 بيبسي / مشروب معلب</option>
-          </select>
-        </div>
-      </div>
-
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <div>
-          <label for="pPrice">السعر (ل.س)</label>
-          <input id="pPrice" type="number" step="0.01" placeholder="0.00" />
-        </div>
-        <div>
-          <label for="pTrackType">نظام العدد / الجرد</label>
-          <select id="pTrackType">
-            <option value="unlimited">عدد لا نهائي (مشروبات/تحضير)</option>
-            <option value="countable">تحديد عدد / جرد (بسكوت/شيبس/بيبسي)</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="qtyFieldWrap" class="hidden">
-        <label for="pStockQty">العدد المتوفر في الجرد الآن</label>
-        <input id="pStockQty" type="number" min="0" step="1" placeholder="مثال: 24" />
-      </div>
-
-      <button type="button" class="btn-main" id="addProdBtn">حفظ الصنف</button>
-
-      <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
-      <h3 style="margin:0 0 8px; font-size:15px;">جرد الأصناف الحالية</h3>
-      <div id="itemsList"></div>
-    </section>
-
-    <section id="sec-finance" class="box full-box hidden">
-      <h3 style="margin:0 0 8px; font-size:15px;">المبيعات والمصاريف والمدوّر</h3>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <div><label for="dateFrom">من تاريخ</label><input id="dateFrom" type="date" /></div>
-        <div><label for="dateTo">إلى تاريخ</label><input id="dateTo" type="date" /></div>
-      </div>
-      <div style="display:flex; gap:8px; margin-top:10px;">
-        <button type="button" class="btn-main" style="flex:2; margin-top:0;" id="searchFinBtn">بحث / عرض الفترة</button>
-        <button type="button" class="btn-sec" style="flex:1;" id="todayFinBtn">اليوم</button>
-      </div>
-
-      <div class="stats" style="margin-top:12px;">
-        <div class="stat"><div style="font-size:11px; color:var(--muted);">المدوّر السابق</div><div id="sumCarryIn" style="font-weight:800; color:#0284c7;">0.00 ل.س</div></div>
-        <div class="stat"><div style="font-size:11px; color:var(--muted);">مبيعات الفترة</div><div id="sumSales" style="font-weight:800; color:var(--success);">0.00 ل.س</div></div>
-        <div class="stat"><div style="font-size:11px; color:var(--muted);">مصاريف الفترة</div><div id="sumExp" style="font-weight:800; color:var(--danger);">0.00 ل.س</div></div>
-        <div class="stat"><div style="font-size:11px; color:var(--muted);">الكاش المتوقع / المدوّر</div><div id="sumCarryOut" style="font-weight:800; color:var(--primary);">0.00 ل.س</div></div>
-      </div>
-
-      <label for="carryInput">رصيد مدوّر افتتاحي / تعديل المدوّر السابق (ل.س)</label>
-      <input id="carryInput" type="number" step="0.01" placeholder="0.00" />
-      <div style="display:flex; gap:8px; margin-top:10px;">
-        <button type="button" class="btn-sec" style="flex:1;" id="saveCarryBtn">حفظ المدوّر</button>
-        <button type="button" class="btn-main" style="flex:1; margin-top:0;" id="closeShiftBtn">إغلاق الكاش وترحيل المدوّر</button>
-      </div>
-      <div id="closeSummaryBox" class="close-box hidden"></div>
-
-      <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
-      <h3 style="margin:0 0 8px; font-size:15px;">إضافة مصروف</h3>
-      <label for="eTitle">البيان</label>
-      <input id="eTitle" type="text" placeholder="مثال: حليب أو مواد أولية" />
-      <label for="eAmount">المبلغ (ل.س)</label>
-      <input id="eAmount" type="number" step="0.01" placeholder="0.00" />
-      <button type="button" class="btn-bad" style="width:100%; margin-top:10px;" id="addExpBtn">حفظ المصروف</button>
-
-      <h3 style="margin:16px 0 6px; font-size:15px;">المبيعات في الفترة</h3>
-      <div id="salesBox"></div>
-      <h3 style="margin:14px 0 6px; font-size:15px;">المصاريف في الفترة</h3>
-      <div id="expensesBox"></div>
-    </section>
-
-    <nav class="nav">
-      <button type="button" id="n-pos" class="active" onclick="goTab('pos')">الكاشير</button>
-      <button type="button" id="n-items" onclick="goTab('items')">الأصناف والجرد</button>
-      <button type="button" id="n-finance" onclick="goTab('finance')">المالية</button>
-    </nav>
-  </div>
-
-  <script>
-    const URL_BASE = "https://ltdyfuudhudgrxbiujea.supabase.co";
-    const API_KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
-    const STORE_ID = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
-    const CURRENCY = "ل.س";
-
-    const SAMPLE_ITEMS = [
-      { name: "لاتيه كلاسيك", category: "مشروبات", icon: "☕", price: 190, track_stock: false, stock_qty: null },
-      { name: "وافل نوتيلا", category: "وافل وكريب", icon: "🧇", price: 280, track_stock: false, stock_qty: null },
-      { name: "بسكوت شوكولا", category: "مواد جاهزة", icon: "🍪", price: 100, track_stock: true, stock_qty: 20 },
-      { name: "شيبس عائلي", category: "مواد جاهزة", icon: "🥔", price: 120, track_stock: true, stock_qty: 15 },
-      { name: "بيبسي علبة", category: "مواد جاهزة", icon: "🥤", price: 110, track_stock: true, stock_qty: 24 }
-    ];
-
-    let token = "";
-    let currentUser = null;
-    let products = [];
-    let sales = [];
-    let expenses = [];
-    let cart = [];
-    let activeCat = "الكل";
-    let manualTotalOverride = null;
-
-    function showLog(msg) {
-      const el = document.getElementById("log");
-      if (el) el.textContent = msg;
-    }
-
-    function notify(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
-    }
-
-    function money(n) {
-      return `${Number(n || 0).toFixed(2)} ${CURRENCY}`;
-    }
-
-    function headers(extra = {}) {
-      return {
-        "Content-Type": "application/json",
-        "apikey": API_KEY,
-        "Authorization": `Bearer ${token || API_KEY}`,
-        ...extra
-      };
-    }
-
-    async function apiGet(path) {
-      const res = await fetch(`${URL_BASE}/rest/v1/${path}`, { headers: headers() });
-      const txt = await res.text();
-      if (!res.ok) throw new Error(txt || `HTTP ${res.status}`);
-      return txt ? JSON.parse(txt) : [];
-    }
-
-    async function apiPost(table, body) {
-      const res = await fetch(`${URL_BASE}/rest/v1/${table}`, {
-        method: "POST",
-        headers: headers({ "Prefer": "return=representation" }),
-        body: JSON.stringify(body)
-      });
-      const txt = await res.text();
-      if (!res.ok) throw new Error(txt || `HTTP ${res.status}`);
-      return txt ? JSON.parse(txt) : [];
-    }
-
-    async function apiPatch(table, query, body) {
-      const res = await fetch(`${URL_BASE}/rest/v1/${table}?${query}`, {
-        method: "PATCH",
-        headers: headers({ "Prefer": "return=representation" }),
-        body: JSON.stringify(body)
-      });
-      const txt = await res.text();
-      if (!res.ok) throw new Error(txt || `HTTP ${res.status}`);
-      return txt ? JSON.parse(txt) : [];
-    }
-
-    function stockMetaKey() {
-      return `zg_pos_stock_meta_${STORE_ID}`;
-    }
-
-    function getStockMetaMap() {
-      try {
-        return JSON.parse(localStorage.getItem(stockMetaKey()) || "{}");
-      } catch (_) {
-        return {};
-      }
-    }
-
-    function saveStockMetaMap(map) {
-      localStorage.setItem(stockMetaKey(), JSON.stringify(map));
-    }
-
-    function normalizeProduct(row) {
-      const metaMap = getStockMetaMap();
-      const saved = metaMap[row.id];
-      const price = Array.isArray(row.sizes) && row.sizes[0] ? Number(row.sizes[0].price || 0) : Number(row.price || 0);
-      const trackStock = saved ? Boolean(saved.track_stock) : (typeof row.track_stock === "boolean" ? row.track_stock : false);
-      const stockQty = saved && saved.track_stock
-        ? Math.max(0, Number(saved.stock_qty ?? row.stock_qty ?? 0))
-        : (trackStock ? Math.max(0, Number(row.stock_qty ?? 0)) : null);
-      const icon = saved?.icon || (typeof row.image_url === "string" && row.image_url.startsWith("icon:") ? row.image_url.slice(5) : (row.image_url || "☕"));
-      return {
-        id: row.id,
-        name: row.name,
-        category: row.category || "مشروبات",
-        price,
-        icon,
-        track_stock: trackStock,
-        stock_qty: stockQty
-      };
-    }
-
-    function persistProductStock(prod) {
-      const map = getStockMetaMap();
-      map[prod.id] = {
-        track_stock: Boolean(prod.track_stock),
-        stock_qty: prod.track_stock ? Math.max(0, Number(prod.stock_qty || 0)) : null,
-        icon: prod.icon
-      };
-      saveStockMetaMap(map);
-    }
-
-    function toggleQtyInput() {
-      const isCountable = document.getElementById("pTrackType").value === "countable";
-      document.getElementById("qtyFieldWrap").classList.toggle("hidden", !isCountable);
-    }
-
-    function goTab(tab) {
-      ["pos", "items", "finance"].forEach(id => {
-        document.getElementById("sec-" + id).classList.toggle("hidden", id !== tab);
-        document.getElementById("n-" + id).classList.toggle("active", id === tab);
-      });
-      if (tab === "finance") loadFinance();
-    }
-
-    async function loadProducts() {
-      try {
-        const rows = await apiGet(`products?store_id=eq.${encodeURIComponent(STORE_ID)}&order=created_at.desc`);
-        products = Array.isArray(rows) ? rows.map(normalizeProduct) : [];
-      } catch (e) {
-        notify("تعذر جلب الأصناف: " + e.message);
-        products = [];
-      }
-      renderCats();
-      renderGrid();
-      renderItemsList();
-      renderCart();
-    }
-
-    function renderCats() {
-      const baseCats = ["مشروبات", "وافل وكريب", "مواد جاهزة"];
-      const extraCats = products.map(p => p.category).filter(c => c && !baseCats.includes(c));
-      const cats = ["الكل", ...baseCats, ...new Set(extraCats)];
-      if (!cats.includes(activeCat)) activeCat = "الكل";
-
-      document.getElementById("catsBar").innerHTML = cats.map(c =>
-        `<button type="button" class="chip ${activeCat === c ? "active" : ""}" data-cat="${c}">${c}</button>`
-      ).join("");
-
-      document.querySelectorAll("#catsBar .chip").forEach(btn => {
-        btn.addEventListener("click", () => {
-          activeCat = btn.getAttribute("data-cat");
-          renderCats();
-          renderGrid();
-        });
-      });
-    }
-
-    function stockBadgeHtml(p) {
-      if (!p.track_stock) {
-        return `<span class="badge badge-inf">عدد لا نهائي</span>`;
-      }
-      const q = Number(p.stock_qty || 0);
-      if (q <= 0) return `<span class="badge badge-out">نفد (0)</span>`;
-      if (q <= 5) return `<span class="badge badge-low">متبقي: ${q}</span>`;
-      return `<span class="badge badge-ok">المخزون: ${q}</span>`;
-    }
-
-    function renderGrid() {
-      const list = products.filter(p => activeCat === "الكل" || p.category === activeCat);
-      const grid = document.getElementById("itemsGrid");
-      if (!list.length) {
-        grid.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد أصناف في هذا القسم. انتقل إلى "الأصناف والجرد" لإضافة أصناف أو تعبئة القائمة.</div>`;
-        return;
-      }
-
-      grid.innerHTML = list.map(p => {
-        const isOut = p.track_stock && Number(p.stock_qty || 0) <= 0;
-        return `<div class="tile ${isOut ? "out" : ""}" data-id="${p.id}">
-          <div class="tile-icon">${p.icon}</div>
-          <div class="tile-name">${p.name}</div>
-          <div class="tile-price">${money(p.price)}</div>
-          ${stockBadgeHtml(p)}
-        </div>`;
-      }).join("");
-
-      grid.querySelectorAll(".tile").forEach(el => {
-        el.addEventListener("click", () => {
-          addToCart(el.getAttribute("data-id"));
-        });
-      });
-    }
-
-    function renderItemsList() {
-      const box = document.getElementById("itemsList");
-      if (!products.length) {
-        box.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد أصناف مسجلة بعد</div>`;
-        return;
-      }
-
-      box.innerHTML = products.map(p => {
-        const stockControls = p.track_stock
-          ? `<div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-               <button type="button" class="btn-sec btn-sm" onclick="adjustStock('${p.id}', -1)">-1</button>
-               <button type="button" class="btn-sec btn-sm" onclick="adjustStock('${p.id}', 1)">+1</button>
-               <button type="button" class="btn-sec btn-sm" onclick="setExactStock('${p.id}')">جرد/تعديل</button>
-             </div>`
-          : `<button type="button" class="btn-sec btn-sm" onclick="convertToCountable('${p.id}')">تحويل لعدد محدد</button>`;
-
-        return `<div class="row">
-          <div>
-            <b>${p.icon} ${p.name}</b>
-            <div style="font-size:11px; color:var(--muted);">${p.category} • ${money(p.price)} • ${p.track_stock ? `المتوفر: ${Number(p.stock_qty || 0)}` : "عدد لا نهائي"}</div>
-          </div>
-          ${stockControls}
-        </div>`;
-      }).join("");
-    }
-
-    async function syncStockToServerIfPossible(prod) {
-      try {
-        await apiPatch("products", `id=eq.${encodeURIComponent(prod.id)}`, {
-          stock_qty: prod.track_stock ? Number(prod.stock_qty || 0) : null
-        });
-      } catch (_) {}
-    }
-
-    async function adjustStock(id, delta) {
-      const prod = products.find(x => x.id === id);
-      if (!prod || !prod.track_stock) return;
-      prod.stock_qty = Math.max(0, Number(prod.stock_qty || 0) + delta);
-      persistProductStock(prod);
-      renderGrid();
-      renderItemsList();
-      await syncStockToServerIfPossible(prod);
-    }
-
-    async function setExactStock(id) {
-      const prod = products.find(x => x.id === id);
-      if (!prod) return;
-      const input = prompt(`أدخل العدد الفعلي في الجرد للصنف "${prod.name}":`, String(Number(prod.stock_qty || 0)));
-      if (input === null) return;
-      const val = Number(input);
-      if (isNaN(val) || val < 0) return notify("أدخل رقماً صحيحاً أكبر أو يساوي 0");
-      prod.track_stock = true;
-      prod.stock_qty = Math.floor(val);
-      persistProductStock(prod);
-      renderGrid();
-      renderItemsList();
-      notify(`تم تحديث جرد ${prod.name} إلى ${prod.stock_qty}`);
-      await syncStockToServerIfPossible(prod);
-    }
-
-    async function convertToCountable(id) {
-      const prod = products.find(x => x.id === id);
-      if (!prod) return;
-      const input = prompt(`أدخل عدد القطع المتوفرة حالياً للصنف "${prod.name}":`, "10");
-      if (input === null) return;
-      const val = Number(input);
-      if (isNaN(val) || val < 0) return notify("أدخل عدداً صحيحاً");
-      prod.track_stock = true;
-      prod.stock_qty = Math.floor(val);
-      persistProductStock(prod);
-      renderGrid();
-      renderItemsList();
-      notify(`تم تفعيل الجرد لـ ${prod.name} (${prod.stock_qty})`);
-      await syncStockToServerIfPossible(prod);
-    }
-
-    function addToCart(id) {
-      const prod = products.find(x => x.id === id);
-      if (!prod) return;
-
-      const existing = cart.find(x => x.product_id === prod.id);
-      const nextQty = (existing ? existing.qty : 0) + 1;
-
-      if (prod.track_stock && nextQty > Number(prod.stock_qty || 0)) {
-        return notify(`الكمية المتوفرة من ${prod.name} هي ${Number(prod.stock_qty || 0)} فقط`);
-      }
-
-      if (existing) existing.qty = nextQty;
-      else cart.push({ product_id: prod.id, name: prod.name, price: prod.price, qty: 1, track_stock: prod.track_stock });
-
-      manualTotalOverride = null;
-      document.getElementById("customTotalInput").value = "";
-      renderCart();
-      notify(`تمت إضافة ${prod.name}`);
-    }
-
-    function getDiscountPct() {
-      const raw = Number(document.getElementById("discountPct").value || 0);
-      if (isNaN(raw)) return 0;
-      return Math.min(100, Math.max(0, raw));
-    }
-
-    function getInvoiceSummary() {
-      const subTotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-      const pct = getDiscountPct();
-      const discountAmount = (subTotal * pct) / 100;
-      const autoTotal = Math.max(0, subTotal - discountAmount);
-      const finalTotal = manualTotalOverride !== null ? Math.max(0, Number(manualTotalOverride)) : autoTotal;
-      return { subTotal, pct, discountAmount, autoTotal, finalTotal };
-    }
-
-    function renderCart() {
-      const box = document.getElementById("cartBox");
-      if (!cart.length) {
-        box.innerHTML = `<div style="color:var(--muted); font-size:13px;">اضغط على صنف لإضافته</div>`;
-      } else {
-        box.innerHTML = cart.map((item, idx) =>
-          `<div class="row">
-            <div><b>${item.name}</b><div style="font-size:11px; color:var(--muted);">${money(item.price)} × ${item.qty}</div></div>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="btn-sec btn-sm" onclick="changeCartQty(${idx}, -1)">-</button>
-              <button type="button" class="btn-sec btn-sm" onclick="changeCartQty(${idx}, 1)">+</button>
-            </div>
-          </div>`
-        ).join("");
-      }
-
-      const sum = getInvoiceSummary();
-      document.getElementById("subTotalText").textContent = money(sum.subTotal);
-      document.getElementById("discountAmountText").textContent = `- ${money(sum.discountAmount)}`;
-      document.getElementById("cartTotal").textContent = money(sum.finalTotal);
-      document.getElementById("totalModeLabel").textContent = manualTotalOverride !== null
-        ? "الحساب: توتال معدّل يدوياً"
-        : `الحساب: تلقائي (خصم ${sum.pct}%)`;
-    }
-
-    function changeCartQty(idx, delta) {
-      const item = cart[idx];
-      if (!item) return;
-      const nextQty = item.qty + delta;
-      if (nextQty <= 0) {
-        cart.splice(idx, 1);
-        manualTotalOverride = null;
-        document.getElementById("customTotalInput").value = "";
-        renderCart();
-        return;
-      }
-      const prod = products.find(p => p.id === item.product_id);
-      if (prod && prod.track_stock && nextQty > Number(prod.stock_qty || 0)) {
-        return notify(`الحد الأقصى المتوفر هو ${Number(prod.stock_qty || 0)}`);
-      }
-      item.qty = nextQty;
-      manualTotalOverride = null;
-      document.getElementById("customTotalInput").value = "";
-      renderCart();
-    }
-
-    async function addProduct() {
-      const name = document.getElementById("pName").value.trim();
-      const cat = document.
+            
