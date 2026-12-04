@@ -3,56 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zamel Group POS - Net Check</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>Zamel Group POS - Auth Direct Check</title>
   <style>
     body { margin: 0; font-family: system-ui, sans-serif; background: #f1f5f9; color: #0f172a; padding: 18px; }
     .box { max-width: 420px; margin: 30px auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 18px; }
     label { display: block; font-weight: 700; margin: 10px 0 5px; font-size: 13px; }
     input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; box-sizing: border-box; }
     button { width: 100%; margin-top: 14px; padding: 12px; border: none; border-radius: 10px; background: #ea580c; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
-    #log { margin-top: 12px; background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 10px; font-size: 12px; direction: ltr; text-align: left; white-space: pre-wrap; }
+    #log { margin-top: 12px; background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 10px; font-size: 12px; direction: ltr; text-align: left; white-space: pre-wrap; word-break: break-word; }
   </style>
 </head>
 <body>
   <div class="box">
-    <h3 style="margin:0 0 8px;">فحص اتصال الدخول</h3>
+    <h3 style="margin:0 0 8px;">فحص المصادقة المباشرة</h3>
     <label>البريد الإلكتروني</label>
     <input id="email" type="email" autocomplete="username" />
     <label>كلمة المرور</label>
     <input id="password" type="password" autocomplete="current-password" />
-    <button type="button" onclick="testAuthTimeout()">دخول</button>
-    <div id="log">Ready v9...</div>
+    <button type="button" onclick="directLoginTest()">دخول</button>
+    <div id="log">Ready v10...</div>
   </div>
 
   <script>
     const logEl = document.getElementById("log");
     const setLog = t => logEl.textContent = t;
-    const URL = "https://ltdyfuudhudgrxbiujea.supabase.co";
-    const KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
+    const BASE_URL = "https://ltdyfuudhudgrxbiujea.supabase.co";
+    const API_KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
 
-    function withTimeout(promise, ms = 10000) {
-      return Promise.race([
-        promise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error("TIMEOUT: الشبكة لم ترد خلال 10 ثوانٍ")), ms))
-      ]);
-    }
-
-    async function testAuthTimeout() {
+    async function directLoginTest() {
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
       if (!email || !password) return setLog("أدخل البريد وكلمة المرور.");
-      if (!window.supabase?.createClient) return setLog("Supabase SDK لم يُحمّل.");
 
-      setLog("Step 2: Signing in (max 10s)...");
-      const client = window.supabase.createClient(URL, KEY);
+      setLog("Step 2: Direct fetch sign-in...");
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
 
       try {
-        const res = await withTimeout(client.auth.signInWithPassword({ email, password }), 10000);
-        if (res.error) return setLog("AUTH ERROR: " + res.error.message);
-        setLog("SUCCESS! UID: " + res.data.user.id);
+        const res = await fetch(`${BASE_URL}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": API_KEY,
+            "Authorization": `Bearer ${API_KEY}`
+          },
+          body: JSON.stringify({ email, password }),
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        const text = await res.text();
+        setLog(`HTTP ${res.status}:\n${text.slice(0, 600)}`);
       } catch (e) {
-        setLog("FAILED: " + (e?.message || String(e)));
+        clearTimeout(timer);
+        setLog("FETCH FAILED: " + (e?.name === "AbortError" ? "Timeout 10s" : (e?.message || String(e))));
       }
     }
   </script>
