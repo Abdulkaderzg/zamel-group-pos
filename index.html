@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Zamel Group POS</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --primary: #ea580c;
@@ -425,4 +425,126 @@
           <div class="pos-ticket-sticky">
             <div class="card-box">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <h3 style="margin:0; font-size:1
+                <h3 style="margin:0; font-size:16px;">الفاتورة الحالية</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="clearCart()">تفريغ</button>
+              </div>
+
+              <div id="cartItems"><p style="color: var(--muted); font-size: 13px;">اضغط على أي صنف لإضافته مباشرة</p></div>
+
+              <div class="form-group" style="margin-top: 12px;">
+                <label>طريقة الدفع</label>
+                <select id="paymentMethod">
+                  <option value="cash">كاش</option>
+                  <option value="card">بطاقة / تحويل</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>ملاحظات (اختياري)</label>
+                <input type="text" id="orderNotes" placeholder="بدون سكر، إضافات..." />
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:18px; font-weight:800; margin:12px 0; padding-top:10px; border-top:1px solid var(--border);">
+                <span>الإجمالي:</span>
+                <span id="cartTotal" style="color:var(--primary);">0.00</span>
+              </div>
+
+              <button type="button" class="btn btn-success btn-block" style="padding:13px;" onclick="checkoutOrder()" id="checkoutBtn">إتمام الفاتورة</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. تبويب الأصناف والقوالب الجاهزة -->
+      <section id="tab-products" class="hidden">
+        <div class="card-box">
+          <h3 style="margin:0 0 6px; font-size:16px;">قوالب جاهزة بضغطة واحدة</h3>
+          <p style="margin:0 0 10px; font-size:12px; color:var(--muted);">اضغط على أي صنف جاهز لتعبئة الأيقونة والاسم والقسم فوراً، ثم اكتب السعر واحفظ</p>
+          <div id="presetsGrid" class="presets-grid"></div>
+        </div>
+
+        <div class="card-box">
+          <h3 id="productFormTitle" style="margin:0 0 12px; font-size:16px;">إضافة / تعديل صنف</h3>
+          <div>
+            <input type="hidden" id="editProductId" />
+            <input type="hidden" id="existingImageUrl" />
+
+            <div class="form-group">
+              <label>الأيقونة المختارة: <span id="selectedIconBadge" style="font-size:20px;">☕</span></label>
+              <div style="font-size:11px; color:var(--muted);">تتغير تلقائياً عند الضغط على أي قالب بالأعلى، أو يمكنك رفع صورة من الجهاز بالأسفل.</div>
+            </div>
+
+            <div class="form-group">
+              <label>اسم الصنف</label>
+              <input type="text" id="prodName" placeholder="مثال: لاتيه كلاسيك أو وافل نوتيلا" />
+            </div>
+
+            <div class="form-group">
+              <label>القسم</label>
+              <select id="prodCategory"></select>
+            </div>
+
+            <div class="form-group">
+              <label>ملاحظة / وصف مختصر (اختياري)</label>
+              <input type="text" id="prodDesc" placeholder="مثال: مع صوص شوكولا أو حليب مبخر..." />
+            </div>
+
+            <div class="form-group">
+              <label>صورة من الجهاز (اختياري)</label>
+              <input type="file" id="prodImageFile" accept="image/*" />
+            </div>
+
+            <label>الأسعار حسب الحجم (ضع سعراً في حقل واحد على الأقل)</label>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-bottom:14px;">
+              <div>
+                <input type="text" id="size1Label" value="صغير" placeholder="حجم 1" style="margin-bottom:5px;" />
+                <input type="number" step="0.01" id="size1Price" placeholder="السعر" />
+              </div>
+              <div>
+                <input type="text" id="size2Label" value="وسط" placeholder="حجم 2" style="margin-bottom:5px;" />
+                <input type="number" step="0.01" id="size2Price" placeholder="السعر" />
+              </div>
+              <div>
+                <input type="text" id="size3Label" value="كبير" placeholder="حجم 3" style="margin-bottom:5px;" />
+                <input type="number" step="0.01" id="size3Price" placeholder="السعر" />
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-primary" style="flex:2;" id="saveProdBtn" onclick="handleSaveProduct()">حفظ الصنف</button>
+              <button type="button" class="btn btn-outline" style="flex:1;" onclick="resetProductForm()">جديد</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <h3 style="margin:0 0 10px; font-size:16px;">الأصناف الحالية</h3>
+          <div id="manageProductsList"></div>
+        </div>
+      </section>
+
+      <!-- 3. تبويب المالية وإغلاق اليومية -->
+      <section id="tab-finance" class="hidden">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">مبيعات اليوم</div>
+            <div class="stat-val" id="todaySalesVal" style="color:var(--success);">0.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">مصاريف اليوم</div>
+            <div class="stat-val" id="todayExpensesVal" style="color:var(--danger);">0.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">صافي اليوم</div>
+            <div class="stat-val" id="todayNetVal">0.00</div>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-block" style="margin-bottom:14px;" onclick="showCloseShiftSummary()">إغلاق اليومية (ملخص الصندوق)</button>
+
+        <div class="card-box">
+          <h3 style="margin:0 0 10px; font-size:16px;">تسجيل مصروف</h3>
+          <div>
+            <div class="form-group">
+              <label>بيان المصروف</label>
+              <input type="text" id="expTitle" placeholder="مثال: حليب، كاسات، صيانة..." />
