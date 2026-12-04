@@ -17,13 +17,13 @@
       --danger: #dc2626;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 76px; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 78px; }
     .hidden { display: none !important; }
     .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 18px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; width: 100%; max-width: 420px; margin-bottom: 12px; }
     .full-card { max-width: 100%; }
     label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 5px; }
-    input, select { width: 100%; padding: 11px; border: 1px solid var(--border); border-radius: 11px; font-size: 14px; font-family: inherit; background: #fff; }
+    input, select { width: 100%; padding: 11px; border: 1px solid var(--border); border-radius: 11px; font-size: 14px; font-family: inherit; background: #fff; color: var(--text); }
     button { border: none; border-radius: 11px; padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
     .btn-primary { background: var(--primary); color: #fff; width: 100%; margin-top: 12px; }
     .btn-success { background: var(--success); color: #fff; width: 100%; }
@@ -47,12 +47,18 @@
     .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
     .stat { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
     .close-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 12px; margin-top: 12px; font-size: 13px; line-height: 1.7; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(3, 1fr); z-index: 30; }
+    .cat-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cat-pill { display: inline-flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid var(--border); padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .cat-pill button { padding: 0 4px; background: none; color: var(--danger); font-size: 14px; line-height: 1; }
+    .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 60; box-shadow: 0 8px 20px rgba(0,0,0,0.2); max-width: 92vw; text-align: center; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30; }
     .nav button { background: none; color: var(--muted); border-radius: 0; padding: 12px 4px; font-size: 12px; }
     .nav button.active { color: var(--primary); background: #fff7ed; }
   </style>
 </head>
 <body>
+
+  <div id="toast" class="toast hidden"></div>
 
   <div id="loginView" class="login-wrap">
     <div class="card">
@@ -80,6 +86,7 @@
     </header>
 
     <main>
+      <!-- 1. الكاشير -->
       <section id="sec-pos">
         <div class="card full-card">
           <div id="catsBar" class="cats"></div>
@@ -105,11 +112,12 @@
         </div>
       </section>
 
+      <!-- 2. الأصناف -->
       <section id="sec-items" class="hidden">
         <div class="card full-card">
           <h3 style="margin:0 0 8px; font-size:15px;">إضافة صنف سريع</h3>
           <label>اسم الصنف</label>
-          <input type="text" id="pName" placeholder="مثال: لاتيه" />
+          <input type="text" id="pName" placeholder="مثال: لاتيه أو بقلاوة" />
           <label>القسم</label>
           <select id="pCat"></select>
           <label>الأيقونة</label>
@@ -119,6 +127,8 @@
             <option value="icon:🧇">🧇 وافل</option>
             <option value="icon:🥞">🥞 كريب</option>
             <option value="icon:🍨">🍨 آيس كريم</option>
+            <option value="icon:🍽️">🍽️ وجبة / مطعم</option>
+            <option value="icon:🍰">🍰 حلو / كيك</option>
           </select>
           <label>السعر (ل.س)</label>
           <input type="number" step="0.01" id="pPrice" placeholder="0.00" />
@@ -131,11 +141,30 @@
         </div>
       </section>
 
+      <!-- 3. المالية والبحث بالتاريخ -->
       <section id="sec-finance" class="hidden">
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">بحث المبيعات والمصاريف حسب التاريخ</h3>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <div>
+              <label>من تاريخ</label>
+              <input type="date" id="dateFrom" />
+            </div>
+            <div>
+              <label>إلى تاريخ</label>
+              <input type="date" id="dateTo" />
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button type="button" class="btn-primary" style="flex:2; margin-top:0;" onclick="loadFinance()">بحث / عرض الفترة</button>
+            <button type="button" class="btn-outline" style="flex:1;" onclick="resetFinanceToday()">اليوم</button>
+          </div>
+        </div>
+
         <div class="stats">
           <div class="stat"><div style="font-size:11px; color:var(--muted);">المدوّر السابق</div><div id="sumCarryIn" style="font-weight:800; color:#0284c7;">0.00 ل.س</div></div>
-          <div class="stat"><div style="font-size:11px; color:var(--muted);">مبيعات اليوم</div><div id="sumSales" style="font-weight:800; color:var(--success);">0.00 ل.س</div></div>
-          <div class="stat"><div style="font-size:11px; color:var(--muted);">مصاريف اليوم</div><div id="sumExp" style="font-weight:800; color:var(--danger);">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">مبيعات الفترة</div><div id="sumSales" style="font-weight:800; color:var(--success);">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">مصاريف الفترة</div><div id="sumExp" style="font-weight:800; color:var(--danger);">0.00 ل.س</div></div>
           <div class="stat"><div style="font-size:11px; color:var(--muted);">الكاش المتوقع / المدوّر</div><div id="sumCarryOut" style="font-weight:800; color:var(--primary);">0.00 ل.س</div></div>
         </div>
 
@@ -153,15 +182,41 @@
         <div class="card full-card">
           <h3 style="margin:0 0 8px; font-size:15px;">إضافة مصروف</h3>
           <label>البيان</label>
-          <input type="text" id="eTitle" placeholder="مثال: حليب" />
+          <input type="text" id="eTitle" placeholder="مثال: حليب أو مواد أولية" />
           <label>المبلغ (ل.س)</label>
           <input type="number" step="0.01" id="eAmount" placeholder="0.00" />
           <button type="button" class="btn-danger" style="width:100%; margin-top:12px;" onclick="addExpense()">حفظ المصروف</button>
         </div>
 
         <div class="card full-card">
-          <h3 style="margin:0 0 8px; font-size:15px;">آخر المبيعات</h3>
+          <h3 style="margin:0 0 8px; font-size:15px;">المبيعات في الفترة المحددة</h3>
           <div id="salesBox"></div>
+        </div>
+
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">المصاريف في الفترة المحددة</h3>
+          <div id="expensesBox"></div>
+        </div>
+      </section>
+
+      <!-- 4. الإعدادات وإدارة الأقسام/التبويبات -->
+      <section id="sec-settings" class="hidden">
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">إعدادات المتجر والأقسام</h3>
+
+          <label>اسم المتجر / المشروع</label>
+          <input type="text" id="cfgName" placeholder="مثال: مطعم الشام أو حلويات الياسمين" />
+
+          <label>إضافة قسم / تبويب جديد (مطعم، حلو، مشروبات...)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="newCatInput" placeholder="اكتب اسم القسم..." />
+            <button type="button" class="btn-outline" style="white-space:nowrap;" onclick="addCategoryTag()">إضافة</button>
+          </div>
+
+          <div style="font-size:12px; color:var(--muted); margin-top:10px;">الأقسام الحالية (يمكنك حذف أي قسم بالضغط على ×):</div>
+          <div id="cfgCatsList" class="cat-tags"></div>
+
+          <button type="button" class="btn-primary" id="saveCfgBtn" onclick="saveStoreSettings()">حفظ الإعدادات</button>
         </div>
       </section>
     </main>
@@ -170,6 +225,7 @@
       <button type="button" id="n-pos" class="active" onclick="goTab('pos')">الكاشير</button>
       <button type="button" id="n-items" onclick="goTab('items')">الأصناف</button>
       <button type="button" id="n-finance" onclick="goTab('finance')">المالية</button>
+      <button type="button" id="n-settings" onclick="goTab('settings')">الإعدادات</button>
     </nav>
   </div>
 
@@ -179,7 +235,15 @@
     const CURRENCY = "ل.س";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    let me = null, storeUser = null, store = null, products = [], sales = [], expenses = [], cart = [], activeCat = "الكل";
+    let me = null, storeUser = null, store = null, products = [], sales = [], expenses = [], cart = [], activeCat = "الكل", draftCategories = [];
+
+    function notify(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+    }
 
     function logMsg(msg) {
       document.getElementById("statusBox").textContent = msg;
@@ -187,6 +251,28 @@
 
     function money(n) {
       return `${Number(n || 0).toFixed(2)} ${CURRENCY}`;
+    }
+
+    function toInputDate(d) {
+      const yr = d.getFullYear();
+      const mo = String(d.getMonth() + 1).padStart(2, "0");
+      const da = String(d.getDate()).padStart(2, "0");
+      return `${yr}-${mo}-${da}`;
+    }
+
+    function setDefaultDateRange() {
+      const todayStr = toInputDate(new Date());
+      const fromEl = document.getElementById("dateFrom");
+      const toEl = document.getElementById("dateTo");
+      if (!fromEl.value) fromEl.value = todayStr;
+      if (!toEl.value) toEl.value = todayStr;
+    }
+
+    function resetFinanceToday() {
+      const todayStr = toInputDate(new Date());
+      document.getElementById("dateFrom").value = todayStr;
+      document.getElementById("dateTo").value = todayStr;
+      loadFinance();
     }
 
     function carryStorageKey() {
@@ -244,6 +330,7 @@
 
       document.getElementById("storeTitle").textContent = store.store_name || store.name || "المتجر";
       document.getElementById("userSub").textContent = me.email;
+      setDefaultDateRange();
       document.getElementById("carryInput").value = getCarryIn() || "";
       document.getElementById("loginView").classList.add("hidden");
       document.getElementById("appView").classList.remove("hidden");
@@ -257,15 +344,25 @@
     }
 
     function goTab(t) {
-      ["pos", "items", "finance"].forEach(id => {
+      ["pos", "items", "finance", "settings"].forEach(id => {
         document.getElementById("sec-" + id).classList.toggle("hidden", id !== t);
         document.getElementById("n-" + id).classList.toggle("active", id === t);
       });
       if (t === "finance") loadFinance();
+      if (t === "settings") loadSettingsForm();
+    }
+
+    function getStoreCategories() {
+      return Array.isArray(store?.categories) && store.categories.length
+        ? store.categories
+        : ["قهوة", "وافل", "كريب", "آيس كريم"];
     }
 
     async function refreshAll() {
-      const cats = Array.isArray(store.categories) && store.categories.length ? store.categories : ["قهوة", "وافل", "كريب", "آيس كريم"];
+      const cats = getStoreCategories();
+      if (activeCat !== "الكل" && !cats.includes(activeCat)) {
+        activeCat = "الكل";
+      }
       const allCats = ["الكل", ...cats];
       document.getElementById("catsBar").innerHTML = allCats.map(c =>
         `<button type="button" class="chip ${activeCat === c ? "active" : ""}" onclick="setCat('${c.replace(/'/g, "\\'")}')">${c}</button>`
@@ -310,6 +407,7 @@
       if (found) found.qty += 1;
       else cart.push({ key, product_id: p.id, name: p.name, size: s.label, price: Number(s.price), qty: 1 });
       renderCart();
+      notify(`تمت إضافة ${p.name}`);
     }
 
     function clearCart() {
@@ -333,7 +431,7 @@
     }
 
     async function saveSale() {
-      if (!cart.length) return alert("الفاتورة فارغة");
+      if (!cart.length) return notify("الفاتورة فارغة");
       const total = cart.reduce((a, b) => a + b.price * b.qty, 0);
       const { error } = await db.from("sales").insert({
         store_id: store.id,
@@ -342,16 +440,16 @@
         total_amount: total,
         payment_method: document.getElementById("payMethod").value
       });
-      if (error) return alert("خطأ في حفظ الفاتورة: " + error.message);
+      if (error) return notify("خطأ في حفظ الفاتورة: " + error.message);
       clearCart();
-      alert("تم حفظ الفاتورة");
+      notify("تم حفظ الفاتورة");
       await loadFinance();
     }
 
     async function addProduct() {
       const name = document.getElementById("pName").value.trim();
       const price = Number(document.getElementById("pPrice").value);
-      if (!name || isNaN(price) || price <= 0) return alert("اكتب اسم الصنف والسعر");
+      if (!name || isNaN(price) || price <= 0) return notify("اكتب اسم الصنف والسعر");
       const { error } = await db.from("products").insert({
         store_id: store.id,
         name,
@@ -359,9 +457,10 @@
         image_url: document.getElementById("pIcon").value,
         sizes: [{ label: "عادي", price }]
       });
-      if (error) return alert("خطأ في حفظ الصنف: " + error.message);
+      if (error) return notify("خطأ في حفظ الصنف: " + error.message);
       document.getElementById("pName").value = "";
       document.getElementById("pPrice").value = "";
+      notify("تم حفظ الصنف");
       await refreshAll();
       goTab("pos");
     }
@@ -384,10 +483,10 @@
 
     function saveCarryManual() {
       const v = Number(document.getElementById("carryInput").value || 0);
-      if (isNaN(v)) return alert("أدخل رقماً صحيحاً");
+      if (isNaN(v)) return notify("أدخل رقماً صحيحاً");
       setCarryIn(v);
       updateFinanceUI();
-      alert("تم حفظ المدوّر");
+      notify("تم حفظ المدوّر");
     }
 
     function closeCashShift() {
@@ -397,14 +496,15 @@
       box.innerHTML =
         `<b>ملخص إغلاق الكاش</b><br>` +
         `المدوّر السابق: <b>${money(t.carryIn)}</b><br>` +
-        `إجمالي مبيعات اليوم: <b>${money(t.ts)}</b><br>` +
+        `إجمالي المبيعات: <b>${money(t.ts)}</b><br>` +
         `مبيعات الكاش: <b>${money(t.cashSales)}</b><br>` +
-        `مصاريف اليوم: <b>${money(t.te)}</b><br>` +
+        `المصاريف: <b>${money(t.te)}</b><br>` +
         `المدوّر المرحّل للصندوق: <b style="color:var(--primary);">${money(t.carryOut)}</b>`;
 
       setCarryIn(t.carryOut);
       document.getElementById("carryInput").value = t.carryOut.toFixed(2);
       updateFinanceUI();
+      notify("تم إغلاق الكاش وترحيل المدوّر");
     }
 
     function updateFinanceUI() {
@@ -416,28 +516,85 @@
     }
 
     async function loadFinance() {
-      const start = new Date();
-      start.setHours(0, 0, 0, 0);
+      setDefaultDateRange();
+      const fromVal = document.getElementById("dateFrom").value;
+      const toVal = document.getElementById("dateTo").value;
+
+      const startIso = new Date(`${fromVal}T00:00:00`).toISOString();
+      const endIso = new Date(`${toVal}T23:59:59.999`).toISOString();
+
       const [sRes, eRes] = await Promise.all([
-        db.from("sales").select("*").eq("store_id", store.id).gte("created_at", start.toISOString()).order("created_at", { ascending: false }),
-        db.from("expenses").select("*").eq("store_id", store.id).gte("created_at", start.toISOString()).order("created_at", { ascending: false })
+        db.from("sales").select("*").eq("store_id", store.id).gte("created_at", startIso).lte("created_at", endIso).order("created_at", { ascending: false }),
+        db.from("expenses").select("*").eq("store_id", store.id).gte("created_at", startIso).lte("created_at", endIso).order("created_at", { ascending: false })
       ]);
       sales = sRes.data || [];
       expenses = eRes.data || [];
       document.getElementById("carryInput").value = getCarryIn().toFixed(2);
       updateFinanceUI();
-      document.getElementById("salesBox").innerHTML = sales.length ? sales.map(s => `<div class="row"><div><b>${money(s.total_amount)}</b> • ${s.payment_method === "cash" ? "كاش" : "بطاقة/تحويل"}</div><div style="color:var(--muted);">${new Date(s.created_at).toLocaleTimeString("ar-EG")}</div></div>`).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد مبيعات اليوم</div>`;
+
+      document.getElementById("salesBox").innerHTML = sales.length
+        ? sales.map(s => `<div class="row"><div><b>${money(s.total_amount)}</b> • ${s.payment_method === "cash" ? "كاش" : "بطاقة/تحويل"}</div><div style="color:var(--muted); font-size:12px;">${new Date(s.created_at).toLocaleString("ar-EG")}</div></div>`).join("")
+        : `<div style="color:var(--muted); font-size:13px;">لا توجد مبيعات في هذه الفترة</div>`;
+
+      document.getElementById("expensesBox").innerHTML = expenses.length
+        ? expenses.map(e => `<div class="row"><div><b>${e.title}</b></div><div><b style="color:var(--danger);">${money(e.amount)}</b> <span style="color:var(--muted); font-size:11px;">(${new Date(e.created_at).toLocaleDateString("ar-EG")})</span></div></div>`).join("")
+        : `<div style="color:var(--muted); font-size:13px;">لا توجد مصاريف في هذه الفترة</div>`;
     }
 
     async function addExpense() {
       const title = document.getElementById("eTitle").value.trim();
       const amount = Number(document.getElementById("eAmount").value);
-      if (!title || isNaN(amount) || amount <= 0) return alert("اكتب البيان والمبلغ");
+      if (!title || isNaN(amount) || amount <= 0) return notify("اكتب البيان والمبلغ");
       const { error } = await db.from("expenses").insert({ store_id: store.id, created_by: me.id, title, category: "تشغيلي", amount });
-      if (error) return alert("خطأ في حفظ المصروف: " + error.message);
+      if (error) return notify("خطأ في حفظ المصروف: " + error.message);
       document.getElementById("eTitle").value = "";
       document.getElementById("eAmount").value = "";
+      notify("تم حفظ المصروف");
       await loadFinance();
+    }
+
+    function loadSettingsForm() {
+      document.getElementById("cfgName").value = store.store_name || store.name || "";
+      draftCategories = [...getStoreCategories()];
+      renderDraftCategories();
+    }
+
+    function renderDraftCategories() {
+      document.getElementById("cfgCatsList").innerHTML = draftCategories.length
+        ? draftCategories.map((c, idx) => `<span class="cat-pill">${c} <button type="button" onclick="removeCategoryTag(${idx})">×</button></span>`).join("")
+        : `<div style="color:var(--muted); font-size:12px;">أضف قسماً واحداً على الأقل</div>`;
+    }
+
+    function addCategoryTag() {
+      const inp = document.getElementById("newCatInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!draftCategories.includes(val)) draftCategories.push(val);
+      inp.value = "";
+      renderDraftCategories();
+    }
+
+    function removeCategoryTag(idx) {
+      draftCategories.splice(idx, 1);
+      renderDraftCategories();
+    }
+
+    async function saveStoreSettings() {
+      const newName = document.getElementById("cfgName").value.trim();
+      if (!newName) return notify("اكتب اسم المتجر");
+      if (!draftCategories.length) return notify("أضف قسماً واحداً على الأقل");
+
+      const { error } = await db
+        .from("stores")
+        .update({ store_name: newName, categories: draftCategories })
+        .eq("id", store.id);
+
+      if (error) return notify("تعذر حفظ الإعدادات: " + error.message);
+
+      store = { ...store, store_name: newName, categories: [...draftCategories] };
+      document.getElementById("storeTitle").textContent = newName;
+      notify("تم حفظ الإعدادات والأقسام");
+      await refreshAll();
     }
   </script>
 </body>
