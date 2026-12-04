@@ -2,11 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#ea580c" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Zamel POS" />
   <title>Zamel Group POS</title>
   <style>
     :root {
@@ -19,7 +16,7 @@
       --success: #16a34a;
       --danger: #dc2626;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; }
     html, body { width: 100%; max-width: 100%; overflow-x: clip; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 78px; }
     .hidden { display: none !important; }
@@ -75,4 +72,125 @@
   </style>
 </head>
 <body>
-  <div id="toast" class="toast
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="loginBox" class="login-wrap">
+    <div class="card">
+      <h2 style="margin:0 0 6px;">تسجيل الدخول - Zamel Group POS</h2>
+      <label for="email">البريد الإلكتروني</label>
+      <input id="email" type="email" autocomplete="username" />
+      <label for="password">كلمة المرور</label>
+      <input id="password" type="password" autocomplete="current-password" />
+      <button id="loginBtn" type="button" class="btn-primary">دخول</button>
+      <div id="statusLog" class="log">Ready v6...</div>
+    </div>
+  </div>
+
+  <div id="appBox" class="hidden">
+    <header>
+      <div style="min-width:0;">
+        <div id="storeName" style="font-weight:800; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Lumera Café &amp; Waffles</div>
+        <div id="userEmail" style="font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+      </div>
+      <button id="logoutBtn" type="button" class="btn-outline btn-sm" style="flex-shrink:0;">خروج</button>
+    </header>
+
+    <main>
+      <section id="sec-pos">
+        <div class="card full-card">
+          <div id="catsBar" class="cats"></div>
+          <div id="itemsGrid" class="grid"></div>
+        </div>
+
+        <div class="card full-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0; font-size:15px;">الفاتورة الحالية</h3>
+            <button id="clearBtn" type="button" class="btn-outline btn-sm">تفريغ</button>
+          </div>
+          <div id="cartBox" style="margin-top:8px;"><div style="color:var(--muted); font-size:13px;">اضغط على أي صنف لإضافته</div></div>
+          <label for="payMethod">طريقة الدفع</label>
+          <select id="payMethod">
+            <option value="cash">كاش</option>
+            <option value="card">بطاقة / تحويل</option>
+          </select>
+          <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:800; margin:12px 0;">
+            <span>الإجمالي:</span>
+            <span id="cartTotal">0.00 ل.س</span>
+          </div>
+          <button id="saveSaleBtn" type="button" class="btn-success">إتمام الفاتورة</button>
+        </div>
+      </section>
+
+      <section id="sec-items" class="hidden">
+        <div class="card full-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h3 style="margin:0; font-size:15px;">إضافة صنف جديد</h3>
+            <button id="seedBtn" type="button" class="btn-outline btn-sm">تعبئة قائمة الكوفي والوافل</button>
+          </div>
+          <label for="pName">اسم الصنف</label>
+          <input id="pName" type="text" placeholder="مثال: وافل نوتيلا" />
+          <label for="pCat">القسم</label>
+          <select id="pCat"></select>
+          <label for="pIcon">الأيقونة</label>
+          <select id="pIcon">
+            <option value="icon:☕">☕ قهوة</option>
+            <option value="icon:🧋">🧋 لاتيه</option>
+            <option value="icon:🧇">🧇 وافل</option>
+            <option value="icon:🥞">🥞 كريب</option>
+            <option value="icon:🧊">🧊 مشروبات باردة</option>
+          </select>
+          <label for="pImgFile">أو اختر صورة من الجهاز (اختياري)</label>
+          <input id="pImgFile" type="file" accept="image/*" />
+          <label for="pPrice">السعر (ل.س)</label>
+          <input id="pPrice" type="number" step="0.01" placeholder="0.00" />
+          <button id="addProdBtn" type="button" class="btn-primary">حفظ الصنف</button>
+        </div>
+
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">الأصناف الحالية</h3>
+          <div id="itemsList"></div>
+        </div>
+      </section>
+
+      <section id="sec-finance" class="hidden">
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">بحث المبيعات والمصاريف حسب التاريخ</h3>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div><label for="dateFrom">من تاريخ</label><input id="dateFrom" type="date" /></div>
+            <div><label for="dateTo">إلى تاريخ</label><input id="dateTo" type="date" /></div>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button id="searchFinBtn" type="button" class="btn-primary" style="flex:2; margin-top:0;">بحث / عرض الفترة</button>
+            <button id="todayFinBtn" type="button" class="btn-outline" style="flex:1;">اليوم</button>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">المدوّر السابق</div><div id="sumCarryIn" style="font-weight:800; color:#0284c7;">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">مبيعات الفترة</div><div id="sumSales" style="font-weight:800; color:var(--success);">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">مصاريف الفترة</div><div id="sumExp" style="font-weight:800; color:var(--danger);">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">الكاش المتوقع / المدوّر</div><div id="sumCarryOut" style="font-weight:800; color:var(--primary);">0.00 ل.س</div></div>
+        </div>
+
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">إغلاق الكاش والمدوّر</h3>
+          <label for="carryInput">رصيد مدوّر افتتاحي / تعديل المدوّر السابق (ل.س)</label>
+          <input id="carryInput" type="number" step="0.01" placeholder="0.00" />
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button id="saveCarryBtn" type="button" class="btn-outline" style="flex:1;">حفظ المدوّر</button>
+            <button id="closeShiftBtn" type="button" class="btn-primary" style="flex:1; margin-top:0;">إغلاق الكاش وترحيل المدوّر</button>
+          </div>
+          <div id="closeSummaryBox" class="close-box hidden"></div>
+        </div>
+
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">إضافة مصروف</h3>
+          <label for="eTitle">البيان</label>
+          <input id="eTitle" type="text" placeholder="مثال: حليب أو مواد أولية" />
+          <label for="eAmount">المبلغ (ل.س)</label>
+          <input id="eAmount" type="number" step="0.01" placeholder="0.00" />
+          <button id="addExpBtn" type="button" class="btn-danger" style="width:100%; margin-top:12px;">حفظ المصروف</button>
+        </div>
+
+        <div class="card full-card"><h3 style="margin:0 0 8px; font-size:15px;">المبيعات في الفترة المحددة</h3><div id="salesBox"></div></div>
+        <div class="card full-card"><h3 style="margin:0 0 8px; font-size:15px;">المصاريف في الفترة المحددة
