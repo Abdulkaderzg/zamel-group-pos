@@ -3,135 +3,93 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#ea580c" />
   <title>Zamel Group POS</title>
   <style>
-    :root {
-      --primary: #ea580c;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --success: #16a34a;
-      --danger: #dc2626;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 78px; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f1f5f9; color: #0f172a; padding-bottom: 76px; }
     .hidden { display: none !important; }
-    .box { max-width: 440px; margin: 20px auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 15px; }
-    .full-box { max-width: 1120px; margin: 12px auto; }
+    .box { max-width: 460px; margin: 16px auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; }
+    .wide { max-width: 1080px; }
     label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 4px; }
-    input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #fff; color: var(--text); font-family: inherit; }
-    button { border: none; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
-    .btn-main { width: 100%; margin-top: 10px; background: var(--primary); color: #fff; }
-    .btn-ok { width: 100%; margin-top: 10px; background: var(--success); color: #fff; }
-    .btn-bad { background: var(--danger); color: #fff; }
-    .btn-sec { background: #e2e8f0; color: var(--text); }
-    .btn-sm { padding: 6px 10px; font-size: 12px; }
-    .log { margin-top: 12px; background: #0f172a; color: #f8fafc; padding: 10px; border-radius: 10px; font-size: 12px; direction: ltr; text-align: left; white-space: pre-wrap; min-height: 55px; }
-
-    header { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    input, select { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; color: #0f172a; }
+    button { border: none; border-radius: 8px; padding: 10px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .main { width: 100%; margin-top: 10px; background: #ea580c; color: #fff; }
+    .ok { width: 100%; margin-top: 10px; background: #16a34a; color: #fff; }
+    .bad { width: 100%; margin-top: 10px; background: #dc2626; color: #fff; }
+    .sec { background: #e2e8f0; color: #0f172a; }
+    .sm { padding: 6px 10px; font-size: 12px; }
+    .log { margin-top: 12px; background: #0f172a; color: #f8fafc; padding: 10px; border-radius: 8px; font-size: 12px; direction: ltr; text-align: left; white-space: pre-wrap; min-height: 60px; }
+    header { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #cbd5e1; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
     .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
-    .chip { padding: 7px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 12px; font-weight: 700; white-space: nowrap; }
-    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    .pos-layout { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media (min-width: 820px) { .pos-layout { grid-template-columns: 1.6fr 1fr; align-items: start; } }
-
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    @media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-
-    .tile { background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; cursor: pointer; }
-    .tile.out { opacity: 0.55; }
-    .tile-icon { font-size: 26px; margin-bottom: 4px; }
-    .tile-name { font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tile-price { font-size: 12px; font-weight: 800; color: var(--primary); margin-top: 3px; }
-    .badge { display: inline-block; margin-top: 5px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-    .badge-inf { background: #eff6ff; color: #1d4ed8; }
-    .badge-ok { background: #f0fdf4; color: #15803d; }
-    .badge-low { background: #fff7ed; color: #c2410c; }
-    .badge-out { background: #fef2f2; color: #b91c1c; }
-
-    .calc-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-top: 10px; }
-    .calc-line { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
-    .calc-line:last-child { margin-bottom: 0; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
+    .chip { padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .chip.active { background: #ea580c; color: #fff; border-color: #ea580c; }
+    .pos-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 820px) { .pos-grid { grid-template-columns: 1.6fr 1fr; align-items: start; } }
+    .items-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 640px) { .items-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .tile { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; background: #fff; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #cbd5e1; font-size: 13px; }
     .row:last-child { border-bottom: none; }
-    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
-    .stat { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
-    .close-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 12px; margin-top: 10px; font-size: 13px; line-height: 1.7; }
-    .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 60; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(3, 1fr); z-index: 30; }
-    .nav button { background: none; color: var(--muted); border-radius: 0; padding: 12px 4px; font-size: 13px; }
-    .nav button.active { color: var(--primary); background: #fff7ed; }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+    .stat { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; text-align: center; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #cbd5e1; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 30; }
+    .nav button { background: none; color: #64748b; border-radius: 0; padding: 12px 4px; font-size: 13px; }
+    .nav button.active { color: #ea580c; background: #fff7ed; }
   </style>
 </head>
 <body>
-  <div id="toast" class="toast hidden"></div>
-
   <div class="box" id="loginView">
     <h2 style="margin:0 0 6px;">تسجيل الدخول - Zamel Group POS</h2>
     <label for="email">البريد الإلكتروني</label>
-    <input id="email" type="email" autocomplete="username" />
+    <input id="email" type="email" />
     <label for="password">كلمة المرور</label>
-    <input id="password" type="password" autocomplete="current-password" />
-    <button type="button" class="btn-main" id="loginBtn" onclick="doLogin()">دخول</button>
-    <button type="button" class="btn-sec" style="width:100%; margin-top:8px;" id="pingBtn" onclick="doPing()">فحص الاتصال بالسيرفر</button>
-    <div class="log" id="log">Ready v18...</div>
+    <input id="password" type="password" />
+    <button type="button" class="main" onclick="doLogin()">دخول</button>
+    <button type="button" class="sec" style="width:100%; margin-top:8px;" onclick="doPing()">فحص الاتصال بالسيرفر</button>
+    <div class="log" id="log">Ready v19...</div>
   </div>
 
   <div id="appView" class="hidden">
     <header>
       <div>
-        <div id="storeTitle" style="font-weight:800; font-size:15px;">Lumera Café &amp; Waffles</div>
-        <div id="userInfo" style="font-size:11px; color:var(--muted);"></div>
+        <div style="font-weight:800; font-size:15px;">Lumera Café &amp; Waffles</div>
+        <div id="userInfo" style="font-size:11px; color:#64748b;"></div>
       </div>
-      <button type="button" class="btn-sec btn-sm" id="logoutBtn" onclick="location.reload()">خروج</button>
+      <button type="button" class="sec sm" onclick="location.reload()">خروج</button>
     </header>
 
-    <section id="sec-pos" class="box full-box pos-layout">
-      <div class="box full-box" style="margin:0;">
+    <section id="sec-pos" class="box wide pos-grid">
+      <div class="box wide" style="margin:0;">
         <div id="catsBar" class="cats"></div>
-        <div id="itemsGrid" class="grid"></div>
+        <div id="itemsGrid" class="items-grid"></div>
       </div>
 
-      <div class="box full-box" style="margin:0;">
+      <div class="box wide" style="margin:0;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <h3 style="margin:0; font-size:15px;">الفاتورة الحالية</h3>
-          <button type="button" class="btn-sec btn-sm" id="clearCartBtn" onclick="clearCart()">تفريغ</button>
+          <button type="button" class="sec sm" onclick="clearCart()">تفريغ</button>
         </div>
-        <div id="cartBox" style="margin-top:8px;"><div style="color:var(--muted); font-size:13px;">اضغط على صنف لإضافته</div></div>
+        <div id="cartBox" style="margin-top:8px;">الفاتورة فارغة</div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
           <div>
             <label for="discountPct">خصم (% لغاية 100%)</label>
-            <input id="discountPct" type="number" min="0" max="100" step="0.1" placeholder="0" oninput="onDiscountChange()" />
+            <input id="discountPct" type="number" min="0" max="100" step="0.1" placeholder="0" oninput="onDiscountInput()" />
           </div>
           <div>
-            <label for="customTotalInput">تعديل التوتال يدوياً (ل.س)</label>
-            <input id="customTotalInput" type="number" min="0" step="0.01" placeholder="تلقائي" oninput="onCustomTotalChange()" />
+            <label for="customTotal">تعديل التوتال يدوياً (ل.س)</label>
+            <input id="customTotal" type="number" min="0" step="0.01" placeholder="تلقائي" oninput="onCustomTotalInput()" />
           </div>
         </div>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px;">
-          <span style="font-size:12px; color:var(--muted);" id="totalModeLabel">الحساب: تلقائي حسب الخصم</span>
-          <button type="button" class="btn-sec btn-sm" id="resetOverrideBtn" onclick="resetOverride()">إعادة ضبط التوتال</button>
+        <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center;">
+          <span id="calcInfo" style="font-size:12px; color:#64748b;">الحساب تلقائي</span>
+          <button type="button" class="sec sm" onclick="resetTotal()">إعادة ضبط التوتال</button>
         </div>
 
-        <div class="calc-box">
-          <div class="calc-line">
-            <span>مجموع الأصناف:</span>
-            <span id="subTotalText">0.00 ل.س</span>
-          </div>
-          <div class="calc-line">
-            <span>قيمة الخصم:</span>
-            <span id="discountAmountText" style="color:var(--danger);">- 0.00 ل.س</span>
-          </div>
-          <div class="calc-line" style="font-size:17px; font-weight:800; padding-top:6px; border-top:1px dashed var(--border);">
-            <span>الإجمالي النهائي:</span>
-            <span id="cartTotal" style="color:var(--primary);">0.00 ل.س</span>
-          </div>
+        <div style="margin-top:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:10px;">
+          <div style="display:flex; justify-content:space-between; font-size:13px;"><span>المجموع:</span><span id="subText">0.00 ل.س</span></div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-top:4px;"><span>الخصم:</span><span id="discText">- 0.00 ل.س</span></div>
+          <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:800; margin-top:6px; color:#ea580c;"><span>الإجمالي:</span><span id="totalText">0.00 ل.س</span></div>
         </div>
 
         <label for="payMethod">طريقة الدفع</label>
@@ -140,14 +98,14 @@
           <option value="card">بطاقة / تحويل</option>
         </select>
 
-        <button type="button" class="btn-ok" id="saveSaleBtn" onclick="saveSale()">إتمام الفاتورة</button>
+        <button type="button" class="ok" onclick="saveSale()">إتمام الفاتورة</button>
       </div>
     </section>
 
-    <section id="sec-items" class="box full-box hidden">
+    <section id="sec-items" class="box wide hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <h3 style="margin:0; font-size:15px;">إضافة صنف جديد وجرد المواد</h3>
-        <button type="button" class="btn-sec btn-sm" id="seedBtn" onclick="seedSamples()">إضافة أصناف جاهزة + مواد معلّبة</button>
+        <h3 style="margin:0; font-size:15px;">إضافة صنف وجرد المواد</h3>
+        <button type="button" class="sec sm" onclick="seedItems()">إضافة أصناف جاهزة + بسكوت/شيبس/بيبسي</button>
       </div>
 
       <label for="pName">اسم الصنف</label>
@@ -158,4 +116,378 @@
           <label for="pCat">القسم</label>
           <select id="pCat">
             <option value="مشروبات">مشروبات</option>
-            
+            <option value="وافل وكريب">وافل وكريب</option>
+            <option value="مواد جاهزة">مواد جاهزة</option>
+          </select>
+        </div>
+        <div>
+          <label for="pPrice">السعر (ل.س)</label>
+          <input id="pPrice" type="number" step="0.01" placeholder="0.00" />
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label for="pStockMode">نظام العدد</label>
+          <select id="pStockMode" onchange="toggleStockBox()">
+            <option value="inf">عدد لا نهائي (مشروبات/تحضير)</option>
+            <option value="qty">تحديد عدد (بسكوت/شيبس/بيبسي)</option>
+          </select>
+        </div>
+        <div id="stockBox" class="hidden">
+          <label for="pQty">العدد المتوفر</label>
+          <input id="pQty" type="number" min="0" step="1" placeholder="مثال: 20" />
+        </div>
+      </div>
+
+      <button type="button" class="main" onclick="addProduct()">حفظ الصنف</button>
+
+      <h3 style="margin:16px 0 8px; font-size:15px;">قائمة الجرد</h3>
+      <div id="itemsList"></div>
+    </section>
+
+    <section id="sec-finance" class="box wide hidden">
+      <h3 style="margin:0 0 8px; font-size:15px;">المالية والمدوّر</h3>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div><label for="dFrom">من تاريخ</label><input id="dFrom" type="date" /></div>
+        <div><label for="dTo">إلى تاريخ</label><input id="dTo" type="date" /></div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button type="button" class="main" style="flex:2; margin-top:0;" onclick="loadFinance()">بحث الفترة</button>
+        <button type="button" class="sec" style="flex:1;" onclick="setToday()">اليوم</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div style="font-size:11px; color:#64748b;">المدوّر السابق</div><div id="fCarryIn" style="font-weight:800;">0.00 ل.س</div></div>
+        <div class="stat"><div style="font-size:11px; color:#64748b;">مبيعات الفترة</div><div id="fSales" style="font-weight:800; color:#16a34a;">0.00 ل.س</div></div>
+        <div class="stat"><div style="font-size:11px; color:#64748b;">مصاريف الفترة</div><div id="fExp" style="font-weight:800; color:#dc2626;">0.00 ل.س</div></div>
+        <div class="stat"><div style="font-size:11px; color:#64748b;">الكاش / المدوّر</div><div id="fCarryOut" style="font-weight:800; color:#ea580c;">0.00 ل.س</div></div>
+      </div>
+
+      <label for="carryVal">تعديل المدوّر السابق (ل.س)</label>
+      <input id="carryVal" type="number" step="0.01" />
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button type="button" class="sec" style="flex:1;" onclick="saveCarry()">حفظ المدوّر</button>
+        <button type="button" class="main" style="flex:1; margin-top:0;" onclick="closeCash()">إغلاق وترحيل</button>
+      </div>
+
+      <label for="eTitle">إضافة مصروف - البيان</label>
+      <input id="eTitle" type="text" placeholder="مثال: حليب" />
+      <label for="eAmount">المبلغ (ل.س)</label>
+      <input id="eAmount" type="number" step="0.01" placeholder="0.00" />
+      <button type="button" class="bad" onclick="addExpense()">حفظ المصروف</button>
+
+      <h3 style="margin:14px 0 6px; font-size:15px;">المبيعات</h3>
+      <div id="salesList"></div>
+      <h3 style="margin:14px 0 6px; font-size:15px;">المصاريف</h3>
+      <div id="expList"></div>
+    </section>
+
+    <nav class="nav">
+      <button type="button" id="t-pos" class="active" onclick="goTab('pos')">الكاشير</button>
+      <button type="button" id="t-items" onclick="goTab('items')">الأصناف والجرد</button>
+      <button type="button" id="t-finance" onclick="goTab('finance')">المالية</button>
+    </nav>
+  </div>
+
+  <script>
+    const BASE = "https://ltdyfuudhudgrxbiujea.supabase.co";
+    const KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
+    const STORE = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
+
+    let token = "", user = null, products = [], cart = [], sales = [], expenses = [], cat = "الكل", customTotal = null;
+
+    function log(m) { document.getElementById("log").textContent = m; }
+    function money(n) { return `${Number(n || 0).toFixed(2)} ل.س`; }
+    function hdr(extra = {}) { return { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${token || KEY}`, ...extra }; }
+
+    async function getRows(q) {
+      const r = await fetch(`${BASE}/rest/v1/${q}`, { headers: hdr() });
+      const t = await r.text();
+      if (!r.ok) throw new Error(t || r.status);
+      return t ? JSON.parse(t) : [];
+    }
+
+    async function postRow(tbl, body) {
+      const r = await fetch(`${BASE}/rest/v1/${tbl}`, { method: "POST", headers: hdr({ Prefer: "return=representation" }), body: JSON.stringify(body) });
+      const t = await r.text();
+      if (!r.ok) throw new Error(t || r.status);
+      return t ? JSON.parse(t) : [];
+    }
+
+    function stockKey() { return `zg_stock_${STORE}`; }
+    function getStockMap() { try { return JSON.parse(localStorage.getItem(stockKey()) || "{}"); } catch (_) { return {}; } }
+    function saveStockMap(m) { localStorage.setItem(stockKey(), JSON.stringify(m)); }
+
+    function toggleStockBox() {
+      document.getElementById("stockBox").classList.toggle("hidden", document.getElementById("pStockMode").value !== "qty");
+    }
+
+    function goTab(tab) {
+      ["pos", "items", "finance"].forEach(id => {
+        document.getElementById("sec-" + id).classList.toggle("hidden", id !== tab);
+        document.getElementById("t-" + id).classList.toggle("active", id === tab);
+      });
+      if (tab === "finance") loadFinance();
+    }
+
+    async function doPing() {
+      log("Pinging...");
+      try { const r = await fetch(`${BASE}/rest/v1/`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } }); log("Ping HTTP " + r.status); }
+      catch (e) { log("Ping error: " + e.message); }
+    }
+
+    async function doLogin() {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      log("Logging in...");
+      try {
+        const r = await fetch(`${BASE}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${KEY}` },
+          body: JSON.stringify({ email, password })
+        });
+        const t = await r.text();
+        log(`HTTP ${r.status}\n${t.slice(0, 180)}`);
+        const d = JSON.parse(t || "{}");
+        if (r.ok && d.access_token) {
+          token = d.access_token;
+          user = d.user;
+          document.getElementById("loginView").classList.add("hidden");
+          document.getElementById("appView").classList.remove("hidden");
+          document.getElementById("userInfo").textContent = user?.email || email;
+          setToday();
+          document.getElementById("carryVal").value = getCarry().toFixed(2);
+          await loadProducts();
+        }
+      } catch (e) { log("Login error: " + e.message); }
+    }
+
+    async function loadProducts() {
+      const map = getStockMap();
+      try {
+        const rows = await getRows(`products?store_id=eq.${encodeURIComponent(STORE)}&order=created_at.desc`);
+        products = rows.map(r => {
+          const s = map[r.id];
+          const price = Array.isArray(r.sizes) && r.sizes[0] ? Number(r.sizes[0].price || 0) : Number(r.price || 0);
+          return {
+            id: r.id,
+            name: r.name,
+            category: r.category || "مشروبات",
+            price,
+            countable: s ? Boolean(s.countable) : false,
+            qty: s && s.countable ? Math.max(0, Number(s.qty || 0)) : null
+          };
+        });
+      } catch (_) { products = []; }
+      renderCats(); renderGrid(); renderList(); renderCart();
+    }
+
+    function renderCats() {
+      const cats = ["الكل", "مشروبات", "وافل وكريب", "مواد جاهزة"];
+      document.getElementById("catsBar").innerHTML = cats.map(c => `<button type="button" class="chip ${cat === c ? "active" : ""}" onclick="setCat('${c}')">${c}</button>`).join("");
+    }
+    function setCat(c) { cat = c; renderCats(); renderGrid(); }
+
+    function renderGrid() {
+      const list = products.filter(p => cat === "الكل" || p.category === cat);
+      document.getElementById("itemsGrid").innerHTML = list.length ? list.map(p =>
+        `<div class="tile" onclick="addCart('${p.id}')">
+          <div style="font-weight:800; font-size:13px;">${p.name}</div>
+          <div style="color:#ea580c; font-weight:800; font-size:12px; margin-top:4px;">${money(p.price)}</div>
+          <div style="font-size:11px; color:#64748b; margin-top:4px;">${p.countable ? `العدد: ${p.qty ?? 0}` : "عدد لا نهائي"}</div>
+        </div>`
+      ).join("") : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف بعد. أضف صنفاً أو اضغط زر الإضافة الجاهزة.</div>`;
+    }
+
+    function renderList() {
+      document.getElementById("itemsList").innerHTML = products.length ? products.map(p =>
+        `<div class="row">
+          <div><b>${p.name}</b><div style="font-size:11px; color:#64748b;">${p.category} • ${money(p.price)} • ${p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"}</div></div>
+          <div style="display:flex; gap:5px;">
+            ${p.countable
+              ? `<button type="button" class="sec sm" onclick="editQty('${p.id}', -1)">-1</button>
+                 <button type="button" class="sec sm" onclick="editQty('${p.id}', 1)">+1</button>
+                 <button type="button" class="sec sm" onclick="setQtyPrompt('${p.id}')">جرد</button>`
+              : `<button type="button" class="sec sm" onclick="setQtyPrompt('${p.id}')">تحديد عدد</button>`}
+          </div>
+        </div>`
+      ).join("") : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف</div>`;
+    }
+
+    function editQty(id, d) {
+      const p = products.find(x => x.id === id);
+      if (!p || !p.countable) return;
+      p.qty = Math.max(0, Number(p.qty || 0) + d);
+      const m = getStockMap(); m[id] = { countable: true, qty: p.qty }; saveStockMap(m);
+      renderGrid(); renderList();
+    }
+
+    function setQtyPrompt(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      const val = prompt(`أدخل عدد "${p.name}":`, String(Number(p.qty || 0)));
+      if (val === null) return;
+      const n = Math.floor(Number(val));
+      if (isNaN(n) || n < 0) return;
+      p.countable = true; p.qty = n;
+      const m = getStockMap(); m[id] = { countable: true, qty: n }; saveStockMap(m);
+      renderGrid(); renderList();
+    }
+
+    function addCart(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      const ex = cart.find(x => x.id === id);
+      const next = (ex ? ex.qty : 0) + 1;
+      if (p.countable && next > Number(p.qty || 0)) return alert(`المتوفر من ${p.name}: ${Number(p.qty || 0)}`);
+      if (ex) ex.qty = next; else cart.push({ id: p.id, name: p.name, price: p.price, qty: 1, countable: p.countable });
+      resetTotal();
+    }
+
+    function getTotals() {
+      const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const pct = Math.min(100, Math.max(0, Number(document.getElementById("discountPct").value || 0)));
+      const disc = (sub * pct) / 100;
+      const auto = Math.max(0, sub - disc);
+      const final = customTotal !== null ? Math.max(0, customTotal) : auto;
+      return { sub, pct, disc, final };
+    }
+
+    function renderCart() {
+      document.getElementById("cartBox").innerHTML = cart.length ? cart.map((i, idx) =>
+        `<div class="row"><div><b>${i.name}</b><div style="font-size:11px; color:#64748b;">${money(i.price)} × ${i.qty}</div></div>
+         <div style="display:flex; gap:5px;"><button type="button" class="sec sm" onclick="qtyCart(${idx},-1)">-</button><button type="button" class="sec sm" onclick="qtyCart(${idx},1)">+</button></div></div>`
+      ).join("") : "الفاتورة فارغة";
+      const t = getTotals();
+      document.getElementById("subText").textContent = money(t.sub);
+      document.getElementById("discText").textContent = `- ${money(t.disc)}`;
+      document.getElementById("totalText").textContent = money(t.final);
+      document.getElementById("calcInfo").textContent = customTotal !== null ? "توتال معدّل يدوياً" : `خصم ${t.pct}%`;
+    }
+
+    function qtyCart(idx, d) {
+      const i = cart[idx]; if (!i) return;
+      const n = i.qty + d;
+      if (n <= 0) cart.splice(idx, 1);
+      else {
+        const p = products.find(x => x.id === i.id);
+        if (p && p.countable && n > Number(p.qty || 0)) return alert(`الحد المتوفر: ${Number(p.qty || 0)}`);
+        i.qty = n;
+      }
+      resetTotal();
+    }
+
+    function onDiscountInput() {
+      const el = document.getElementById("discountPct");
+      const v = Number(el.value);
+      if (el.value !== "" && !isNaN(v)) { if (v < 0) el.value = "0"; if (v > 100) el.value = "100"; }
+      customTotal = null; document.getElementById("customTotal").value = ""; renderCart();
+    }
+
+    function onCustomTotalInput() {
+      const v = Number(document.getElementById("customTotal").value);
+      customTotal = document.getElementById("customTotal").value === "" || isNaN(v) ? null : Math.max(0, v);
+      renderCart();
+    }
+
+    function resetTotal() { customTotal = null; document.getElementById("customTotal").value = ""; renderCart(); }
+    function clearCart() { cart = []; document.getElementById("discountPct").value = ""; resetTotal(); }
+
+    async function addProduct() {
+      const name = document.getElementById("pName").value.trim();
+      const category = document.getElementById("pCat").value;
+      const price = Number(document.getElementById("pPrice").value);
+      const countable = document.getElementById("pStockMode").value === "qty";
+      const qty = countable ? Math.max(0, Math.floor(Number(document.getElementById("pQty").value || 0))) : null;
+      if (!name || isNaN(price) || price <= 0) return alert("اكتب اسم الصنف والسعر");
+      const created = await postRow("products", { store_id: STORE, name, category, sizes: [{ label: "عادي", price }] });
+      const row = Array.isArray(created) ? created[0] : created;
+      if (row?.id) { const m = getStockMap(); m[row.id] = { countable, qty }; saveStockMap(m); }
+      document.getElementById("pName").value = ""; document.getElementById("pPrice").value = ""; document.getElementById("pQty").value = "";
+      await loadProducts();
+    }
+
+    async function seedItems() {
+      const preset = [
+        { name: "لاتيه", category: "مشروبات", price: 180, countable: false, qty: null },
+        { name: "وافل نوتيلا", category: "وافل وكريب", price: 280, countable: false, qty: null },
+        { name: "بسكوت", category: "مواد جاهزة", price: 100, countable: true, qty: 20 },
+        { name: "شيبس", category: "مواد جاهزة", price: 120, countable: true, qty: 15 },
+        { name: "بيبسي", category: "مواد جاهزة", price: 110, countable: true, qty: 24 }
+      ];
+      const names = new Set(products.map(p => p.name));
+      for (const item of preset) {
+        if (names.has(item.name)) continue;
+        const created = await postRow("products", { store_id: STORE, name: item.name, category: item.category, sizes: [{ label: "عادي", price: item.price }] });
+        const row = Array.isArray(created) ? created[0] : created;
+        if (row?.id) { const m = getStockMap(); m[row.id] = { countable: item.countable, qty: item.qty }; saveStockMap(m); }
+      }
+      await loadProducts();
+    }
+
+    async function saveSale() {
+      if (!cart.length) return alert("الفاتورة فارغة");
+      const t = getTotals();
+      await postRow("sales", { store_id: STORE, created_by: user.id, items: cart, total_amount: t.final, payment_method: document.getElementById("payMethod").value });
+      const m = getStockMap();
+      for (const i of cart) {
+        const p = products.find(x => x.id === i.id);
+        if (p && p.countable) { p.qty = Math.max(0, Number(p.qty || 0) - i.qty); m[p.id] = { countable: true, qty: p.qty }; }
+      }
+      saveStockMap(m);
+      clearCart(); renderGrid(); renderList();
+      alert(`تم حفظ الفاتورة: ${money(t.final)}`);
+    }
+
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function setToday() { const t = todayStr(); document.getElementById("dFrom").value = t; document.getElementById("dTo").value = t; loadFinance(); }
+    function getCarry() { const v = Number(localStorage.getItem(`zg_carry_${STORE}`) || 0); return isNaN(v) ? 0 : v; }
+    function setCarry(v) { localStorage.setItem(`zg_carry_${STORE}`, String(Number(v || 0))); }
+
+    async function loadFinance() {
+      const sIso = encodeURIComponent(new Date(`${document.getElementById("dFrom").value || todayStr()}T00:00:00`).toISOString());
+      const eIso = encodeURIComponent(new Date(`${document.getElementById("dTo").value || todayStr()}T23:59:59.999`).toISOString());
+      const [sRes, eRes] = await Promise.allSettled([
+        getRows(`sales?store_id=eq.${STORE}&created_at=gte.${sIso}&created_at=lte.${eIso}&order=created_at.desc`),
+        getRows(`expenses?store_id=eq.${STORE}&created_at=gte.${sIso}&created_at=lte.${eIso}&order=created_at.desc`)
+      ]);
+      sales = sRes.status === "fulfilled" ? sRes.value : [];
+      expenses = eRes.status === "fulfilled" ? eRes.value : [];
+      const cIn = getCarry();
+      const sSum = sales.reduce((a, b) => a + Number(b.total_amount || 0), 0);
+      const cashSum = sales.filter(x => x.payment_method === "cash").reduce((a, b) => a + Number(b.total_amount || 0), 0);
+      const eSum = expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const cOut = cIn + cashSum - eSum;
+      document.getElementById("fCarryIn").textContent = money(cIn);
+      document.getElementById("fSales").textContent = money(sSum);
+      document.getElementById("fExp").textContent = money(eSum);
+      document.getElementById("fCarryOut").textContent = money(cOut);
+      document.getElementById("salesList").innerHTML = sales.length ? sales.map(x => `<div class="row"><b>${money(x.total_amount)}</b><span>${x.payment_method === "cash" ? "كاش" : "بطاقة"}</span></div>`).join("") : "لا توجد مبيعات";
+      document.getElementById("expList").innerHTML = expenses.length ? expenses.map(x => `<div class="row"><span>${x.title}</span><b style="color:#dc2626;">${money(x.amount)}</b></div>`).join("") : "لا توجد مصاريف";
+    }
+
+    function saveCarry() { setCarry(Number(document.getElementById("carryVal").value || 0)); loadFinance(); }
+    function closeCash() {
+      const cIn = getCarry();
+      const cashSum = sales.filter(x => x.payment_method === "cash").reduce((a, b) => a + Number(b.total_amount || 0), 0);
+      const eSum = expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const cOut = cIn + cashSum - eSum;
+      setCarry(cOut); document.getElementById("carryVal").value = cOut.toFixed(2); loadFinance();
+      alert(`المدوّر المرحّل: ${money(cOut)}`);
+    }
+
+    async function addExpense() {
+      const title = document.getElementById("eTitle").value.trim();
+      const amount = Number(document.getElementById("eAmount").value);
+      if (!title || isNaN(amount) || amount <= 0) return alert("اكتب البيان والمبلغ");
+      await postRow("expenses", { store_id: STORE, created_by: user.id, title, category: "تشغيلي", amount });
+      document.getElementById("eTitle").value = ""; document.getElementById("eAmount").value = "";
+      loadFinance();
+    }
+  </script>
+</body>
+</html>
