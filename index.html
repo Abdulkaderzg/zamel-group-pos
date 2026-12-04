@@ -66,4 +66,94 @@
     .cat-pill { display: inline-flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
     .cat-pill button { padding: 0 4px; background: none; color: var(--danger); font-size: 14px; line-height: 1; }
     .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 70; max-width: 92vw; text-align: center; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30; }
+    .nav button { background: none; color: var(--muted); border-radius: 0; padding: 12px 4px; font-size: 12px; }
+    .nav button.active { color: var(--primary); background: #fff7ed; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="loginBox" class="login-wrap">
+    <div class="card">
+      <h2 style="margin:0 0 6px;">تسجيل الدخول - Zamel Group POS</h2>
+      <label for="email">البريد الإلكتروني</label>
+      <input id="email" type="email" autocomplete="username" />
+      <label for="password">كلمة المرور</label>
+      <input id="password" type="password" autocomplete="current-password" />
+      <button id="loginBtn" type="button" class="btn-primary">دخول</button>
+      <div id="statusLog" class="log">Ready v9...</div>
+    </div>
+  </div>
+
+  <div id="appBox" class="hidden">
+    <header>
+      <div style="min-width:0;">
+        <div id="storeName" style="font-weight:800; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Lumera Café &amp; Waffles</div>
+        <div id="userEmail" style="font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+      </div>
+      <button id="logoutBtn" type="button" class="btn-outline btn-sm" style="flex-shrink:0;">خروج</button>
+    </header>
+
+    <main>
+      <section id="sec-pos">
+        <div class="card full-card">
+          <div id="catsBar" class="cats"></div>
+          <div id="itemsGrid" class="grid"></div>
+        </div>
+
+        <div class="card full-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0; font-size:15px;">الفاتورة الحالية</h3>
+            <button id="clearBtn" type="button" class="btn-outline btn-sm">تفريغ</button>
+          </div>
+          <div id="cartBox" style="margin-top:8px;"><div style="color:var(--muted); font-size:13px;">اضغط على أي صنف لإضافته</div></div>
+          <label for="payMethod">طريقة الدفع</label>
+          <select id="payMethod">
+            <option value="cash">كاش</option>
+            <option value="card">بطاقة / تحويل</option>
+          </select>
+          <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:800; margin:12px 0;">
+            <span>الإجمالي:</span>
+            <span id="cartTotal">0.00 ل.س</span>
+          </div>
+          <button id="saveSaleBtn" type="button" class="btn-success">إتمام الفاتورة</button>
+        </div>
+      </section>
+
+      <section id="sec-items" class="hidden">
+        <div class="card full-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h3 style="margin:0; font-size:15px;">إضافة صنف جديد</h3>
+            <button id="seedBtn" type="button" class="btn-outline btn-sm">تعبئة قائمة الكوفي والوافل</button>
+          </div>
+          <label for="pName">اسم الصنف</label>
+          <input id="pName" type="text" placeholder="مثال: وافل نوتيلا" />
+          <label for="pCat">القسم</label>
+          <select id="pCat"></select>
+          <label for="pIcon">الأيقونة</label>
+          <select id="pIcon">
+            <option value="icon:☕">☕ قهوة</option>
+            <option value="icon:🧋">🧋 لاتيه</option>
+            <option value="icon:🧇">🧇 وافل</option>
+            <option value="icon:🥞">🥞 كريب</option>
+            <option value="icon:🧊">🧊 مشروبات باردة</option>
+          </select>
+          <label for="pImgFile">أو اختر صورة من الجهاز (اختياري)</label>
+          <input id="pImgFile" type="file" accept="image/*" />
+          <label for="pPrice">السعر (ل.س)</label>
+          <input id="pPrice" type="number" step="0.01" placeholder="0.00" />
+          <button id="addProdBtn" type="button" class="btn-primary">حفظ الصنف</button>
+        </div>
+
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">الأصناف الحالية</h3>
+          <div id="itemsList"></div>
+        </div>
+      </section>
+
+      <section id="sec-finance" class="hidden">
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">بحث المبيعات والمصاريف حسب التاريخ</h3>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div><label for="dateFrom">من تاريخ</label><input id="dateFrom" type="date
