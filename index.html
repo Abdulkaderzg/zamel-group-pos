@@ -2,62 +2,447 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zamel Group POS - Auth Direct Check</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Zamel Group POS</title>
   <style>
-    body { margin: 0; font-family: system-ui, sans-serif; background: #f1f5f9; color: #0f172a; padding: 18px; }
-    .box { max-width: 420px; margin: 30px auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 18px; }
-    label { display: block; font-weight: 700; margin: 10px 0 5px; font-size: 13px; }
-    input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; box-sizing: border-box; }
-    button { width: 100%; margin-top: 14px; padding: 12px; border: none; border-radius: 10px; background: #ea580c; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
-    #log { margin-top: 12px; background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 10px; font-size: 12px; direction: ltr; text-align: left; white-space: pre-wrap; word-break: break-word; }
+    :root {
+      --primary: #ea580c;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 78px; }
+    body.kiosk-mode { padding-bottom: 16px; }
+    body.kiosk-mode header,
+    body.kiosk-mode nav.nav { display: none !important; }
+    .hidden { display: none !important; }
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; width: 100%; max-width: 420px; margin-bottom: 12px; }
+    .full-card { max-width: 100%; }
+    label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 5px; }
+    input, select { width: 100%; padding: 11px; border: 1px solid var(--border); border-radius: 11px; font-size: 14px; font-family: inherit; background: #fff; color: var(--text); }
+    input[type="color"] { padding: 4px; height: 44px; cursor: pointer; }
+    button { border: none; border-radius: 11px; padding: 12px 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; touch-action: manipulation; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; margin-top: 14px; }
+    .btn-success { background: var(--success); color: #fff; width: 100%; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .status-box { margin-top: 12px; background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 10px; font-size: 12px; direction: ltr; text-align: left; white-space: pre-wrap; word-break: break-word; }
+    header { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    main { padding: 12px; max-width: 1200px; margin: 0 auto; }
+    .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .chip { padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border); background: #f8fafc; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-bottom: 14px; }
+
+    body.is-landscape #sec-pos {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    body.is-landscape #sec-pos .card { margin-bottom: 0; }
+    body.is-landscape .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+    .kiosk-exit-fab {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 65;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+    }
+
+    .tile { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 10px; text-align: center; cursor: pointer; }
+    .tile-icon { font-size: 32px; margin-bottom: 6px; height: 64px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 10px; background: #f8fafc; }
+    .tile-icon img { width: 100%; height: 100%; object-fit: cover; }
+    .tile-name { font-weight: 800; font-size: 13px; }
+    .tile-sub { font-size: 11px; color: var(--muted); margin: 2px 0 6px; }
+    .price-tag { display: inline-block; background: #f8fafc; border: 1px solid var(--border); border-radius: 7px; padding: 3px 6px; font-size: 11px; font-weight: 700; margin: 2px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
+    .row:last-child { border-bottom: none; }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
+    .close-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 12px; margin-top: 12px; font-size: 13px; line-height: 1.7; }
+    .cat-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cat-pill { display: inline-flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid var(--border); padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .cat-pill button { padding: 0 4px; background: none; color: var(--danger); font-size: 14px; line-height: 1; }
+    .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 70; box-shadow: 0 8px 20px rgba(0,0,0,0.2); max-width: 92vw; text-align: center; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30; }
+    .nav button { background: none; color: var(--muted); border-radius: 0; padding: 12px 4px; font-size: 12px; }
+    .nav button.active { color: var(--primary); background: #fff7ed; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 80; }
+    .modal-card { background: #fff; border-radius: 16px; padding: 18px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
+    .receipt-box { border: 1px dashed #94a3b8; border-radius: 12px; padding: 12px; background: #f8fafc; font-size: 13px; line-height: 1.7; margin-bottom: 12px; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      header, main, .nav, .toast, .modal-actions, .kiosk-exit-fab { display: none !important; }
+      .modal-backdrop { position: static; background: none; padding: 0; }
+      .modal-card { box-shadow: none; max-width: 100%; padding: 0; }
+      .receipt-box { border: none; background: #fff; }
+    }
   </style>
 </head>
-<body>
-  <div class="box">
-    <h3 style="margin:0 0 8px;">فحص المصادقة المباشرة</h3>
-    <label>البريد الإلكتروني</label>
-    <input id="email" type="email" autocomplete="username" />
-    <label>كلمة المرور</label>
-    <input id="password" type="password" autocomplete="current-password" />
-    <button type="button" onclick="directLoginTest()">دخول</button>
-    <div id="log">Ready v10...</div>
+<body class="kiosk-mode">
+  <div id="toast" class="toast hidden"></div>
+  <button type="button" id="kioskExitBtn" class="kiosk-exit-fab hidden" onclick="toggleKioskMode(false)">إظهار التبويبات</button>
+
+  <div id="receiptModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;" class="modal-actions">
+        <h3 style="margin:0; font-size:16px;">فاتورة الزبون</h3>
+        <button type="button" class="btn-outline btn-sm" onclick="closeReceiptModal()">إغلاق</button>
+      </div>
+      <div id="receiptContent" class="receipt-box"></div>
+      <div class="modal-actions">
+        <label style="margin-top:0;">رقم واتساب الزبون (اختياري)</label>
+        <input type="tel" id="custPhone" placeholder="مثال: 9639XXXXXXXX" />
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-top:12px;">
+          <button type="button" class="btn-primary" style="margin-top:0;" onclick="printReceipt()">طباعة</button>
+          <button type="button" class="btn-success" onclick="shareReceiptWhatsApp()">واتساب</button>
+          <button type="button" class="btn-outline" onclick="shareReceiptEmail()">إيميل</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="loginView" class="login-wrap">
+    <div class="card">
+      <h2 style="margin:0 0 6px;">تسجيل الدخول - Zamel Group POS</h2>
+      <div style="color:var(--muted); font-size:13px; margin-bottom:10px;">أدخل بيانات الحساب للدخول إلى النظام</div>
+
+      <label>البريد الإلكتروني</label>
+      <input type="email" id="email" autocomplete="username" />
+
+      <label>كلمة المرور</label>
+      <input type="password" id="password" autocomplete="current-password" />
+
+      <button type="button" class="btn-primary" id="loginBtn" onclick="loginNow()">دخول</button>
+      <div id="statusBox" class="status-box">Ready v11...</div>
+    </div>
+  </div>
+
+  <div id="appView" class="hidden">
+    <header>
+      <div>
+        <div id="storeTitle" style="font-weight:800; font-size:15px;">المتجر</div>
+        <div id="userSub" style="font-size:11px; color:var(--muted);"></div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn-outline btn-sm" onclick="toggleKioskMode(true)">صفحة كاملة</button>
+        <button type="button" class="btn-outline btn-sm" onclick="logoutNow()">خروج</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="sec-pos">
+        <div class="card full-card">
+          <div id="catsBar" class="cats"></div>
+          <div id="posGrid" class="grid"></div>
+        </div>
+        <div class="card full-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0; font-size:15px;">الفاتورة الحالية</h3>
+            <button type="button" class="btn-outline btn-sm" onclick="clearCart()">تفريغ</button>
+          </div>
+          <div id="cartBox" style="margin-top:8px;"><div style="color:var(--muted); font-size:13px;">اضغط على أي صنف لإضافته</div></div>
+          <label>طريقة الدفع</label>
+          <select id="payMethod">
+            <option value="cash">كاش</option>
+            <option value="card">بطاقة / تحويل</option>
+          </select>
+          <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:800; margin:12px 0;">
+            <span>الإجمالي:</span>
+            <span id="cartTotal">0.00 ل.س</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-success" style="flex:2;" onclick="saveSale()">إتمام الفاتورة</button>
+            <button type="button" class="btn-outline" style="flex:1;" onclick="openCurrentDraftReceipt()">معاينة الفاتورة</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="sec-items" class="hidden">
+        <div class="card full-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h3 style="margin:0; font-size:15px;">إضافة صنف جديد</h3>
+            <button type="button" class="btn-outline btn-sm" onclick="seedCafeWaffleItems(true)">تعبئة قائمة الكوفي والوافل (حمص)</button>
+          </div>
+          <label>اسم الصنف</label>
+          <input type="text" id="pName" placeholder="مثال: لاتيه أو وافل نوتيلا" />
+          <label>القسم</label>
+          <select id="pCat"></select>
+          <label>الأيقونة</label>
+          <select id="pIcon">
+            <option value="icon:☕">☕ قهوة</option>
+            <option value="icon:🧋">🧋 لاتيه</option>
+            <option value="icon:🧇">🧇 وافل</option>
+            <option value="icon:🥞">🥞 كريب</option>
+            <option value="icon:🍨">🍨 آيس كريم</option>
+            <option value="icon:🍽️">🍽️ وجبة / مطعم</option>
+            <option value="icon:🍰">🍰 حلو / كيك</option>
+          </select>
+          <label>أو اختر صورة من الجهاز (اختياري)</label>
+          <input type="file" id="pImgFile" accept="image/*" />
+          <label>السعر (ل.س جديدة)</label>
+          <input type="number" step="0.01" id="pPrice" placeholder="0.00" />
+          <button type="button" class="btn-primary" onclick="addProduct()">حفظ الصنف</button>
+        </div>
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">الأصناف الحالية</h3>
+          <div id="itemsList"></div>
+          <input type="file" id="rowImgPicker" accept="image/*" class="hidden" onchange="applyRowImage(event)" />
+        </div>
+      </section>
+
+      <section id="sec-finance" class="hidden">
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">بحث المبيعات والمصاريف حسب التاريخ</h3>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <div><label>من تاريخ</label><input type="date" id="dateFrom" /></div>
+            <div><label>إلى تاريخ</label><input type="date" id="dateTo" /></div>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button type="button" class="btn-primary" style="flex:2; margin-top:0;" onclick="loadFinance()">بحث / عرض الفترة</button>
+            <button type="button" class="btn-outline" style="flex:1;" onclick="resetFinanceToday()">اليوم</button>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">المدوّر السابق</div><div id="sumCarryIn" style="font-weight:800; color:#0284c7;">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">مبيعات الفترة</div><div id="sumSales" style="font-weight:800; color:var(--success);">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">مصاريف الفترة</div><div id="sumExp" style="font-weight:800; color:var(--danger);">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">الكاش المتوقع / المدوّر</div><div id="sumCarryOut" style="font-weight:800; color:var(--primary);">0.00 ل.س</div></div>
+        </div>
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">إغلاق الكاش والمدوّر</h3>
+          <label>رصيد مدوّر افتتاحي / تعديل المدوّر السابق (ل.س)</label>
+          <input type="number" step="0.01" id="carryInput" placeholder="0.00" />
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button type="button" class="btn-outline" style="flex:1;" onclick="saveCarryManual()">حفظ المدوّر</button>
+            <button type="button" class="btn-primary" style="flex:1; margin-top:0;" onclick="closeCashShift()">إغلاق الكاش وترحيل المدوّر</button>
+          </div>
+          <div id="closeSummaryBox" class="close-box hidden"></div>
+        </div>
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">إضافة مصروف</h3>
+          <label>البيان</label><input type="text" id="eTitle" placeholder="مثال: حليب أو مواد أولية" />
+          <label>المبلغ (ل.س)</label><input type="number" step="0.01" id="eAmount" placeholder="0.00" />
+          <button type="button" class="btn-danger" style="width:100%; margin-top:12px;" onclick="addExpense()">حفظ المصروف</button>
+        </div>
+        <div class="card full-card"><h3 style="margin:0 0 8px; font-size:15px;">المبيعات في الفترة المحددة</h3><div id="salesBox"></div></div>
+        <div class="card full-card"><h3 style="margin:0 0 8px; font-size:15px;">المصاريف في الفترة المحددة</h3><div id="expensesBox"></div></div>
+      </section>
+
+      <section id="sec-settings" class="hidden">
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">إعدادات المتجر والألوان والأقسام</h3>
+          <label>اسم المتجر / المشروع</label><input type="text" id="cfgName" placeholder="مثال: لوميرا كافيه ووافل" />
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <div><label>لون الأزرار والتمييز</label><input type="color" id="cfgPrimaryColor" value="#ea580c" /></div>
+            <div><label>لون خلفية الواجهة</label><input type="color" id="cfgBgColor" value="#f1f5f9" /></div>
+          </div>
+          <label>إضافة قسم / تبويب جديد</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="newCatInput" placeholder="اكتب اسم القسم..." />
+            <button type="button" class="btn-outline" style="white-space:nowrap;" onclick="addCategoryTag()">إضافة</button>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-top:10px;">الأقسام الحالية:</div>
+          <div id="cfgCatsList" class="cat-tags"></div>
+          <button type="button" class="btn-primary" onclick="saveStoreSettings()">حفظ الإعدادات</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="nav">
+      <button type="button" id="n-pos" class="active" onclick="goTab('pos')">الكاشير</button>
+      <button type="button" id="n-items" onclick="goTab('items')">الأصناف</button>
+      <button type="button" id="n-finance" onclick="goTab('finance')">المالية</button>
+      <button type="button" id="n-settings" onclick="goTab('settings')">الإعدادات</button>
+    </nav>
   </div>
 
   <script>
-    const logEl = document.getElementById("log");
-    const setLog = t => logEl.textContent = t;
     const BASE_URL = "https://ltdyfuudhudgrxbiujea.supabase.co";
     const API_KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
+    const CURRENCY = "ل.س";
 
-    async function directLoginTest() {
+    let accessToken = "";
+    let me = null, storeUser = null, store = null, products = [], sales = [], expenses = [], cart = [], activeCat = "الكل", draftCategories = [];
+    let activeReceiptText = "", editingRowProductId = null;
+
+    function logMsg(msg) {
+      const el = document.getElementById("statusBox");
+      if (el) el.textContent = msg;
+    }
+
+    function apiHeaders(extra = {}) {
+      return {
+        "Content-Type": "application/json",
+        "apikey": API_KEY,
+        "Authorization": `Bearer ${accessToken || API_KEY}`,
+        ...extra
+      };
+    }
+
+    async function restGet(path) {
+      const res = await fetch(`${BASE_URL}/rest/v1/${path}`, { headers: apiHeaders() });
+      const text = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${text}`);
+      return text ? JSON.parse(text) : [];
+    }
+
+    async function restPost(table, body) {
+      const res = await fetch(`${BASE_URL}/rest/v1/${table}`, {
+        method: "POST",
+        headers: apiHeaders({ "Prefer": "return=representation" }),
+        body: JSON.stringify(body)
+      });
+      const text = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${text}`);
+      return text ? JSON.parse(text) : [];
+    }
+
+    async function restPatch(table, query, body) {
+      const res = await fetch(`${BASE_URL}/rest/v1/${table}?${query}`, {
+        method: "PATCH",
+        headers: apiHeaders({ "Prefer": "return=representation" }),
+        body: JSON.stringify(body)
+      });
+      const text = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${text}`);
+      return text ? JSON.parse(text) : [];
+    }
+
+    function makeSvgThumb(bg1, bg2, emoji, badge) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="240" height="180" rx="18" fill="url(#g)"/><text x="120" y="96" text-anchor="middle" font-size="64" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif">${emoji}</text><rect x="52" y="124" width="136" height="30" rx="15" fill="rgba(15,23,42,0.72)"/><text x="120" y="144" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="bold" font-family="system-ui, sans-serif">${badge}</text></svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    const STARTER_CAFE_MENU = [
+      { name: "إسبريسو", category: "قهوة", price: 120, img: makeSvgThumb("#fef3c7", "#fde68a", "☕", "إسبريسو") },
+      { name: "كابتشينو", category: "قهوة", price: 180, img: makeSvgThumb("#ffedd5", "#fed7aa", "🤎", "كابتشينو") },
+      { name: "لاتيه كلاسيك", category: "قهوة", price: 190, img: makeSvgThumb("#fef9c3", "#fef08a", "🧋", "لاتيه") },
+      { name: "موكا شوكولا", category: "قهوة", price: 210, img: makeSvgThumb("#fae8ff", "#f3e8ff", "🍫", "موكا") },
+      { name: "هوت شوكولا", category: "قهوة", price: 200, img: makeSvgThumb("#fee2e2", "#fecaca", "♨️", "هوت شوكولا") },
+      { name: "وافل نوتيلا", category: "وافل", price: 280, img: makeSvgThumb("#fef3c7", "#fcd34d", "🧇", "نوتيلا") },
+      { name: "وافل لوتس", category: "وافل", price: 300, img: makeSvgThumb("#ffedd5", "#fdba74", "🧇", "لوتس") },
+      { name: "وافل فستق حلبي", category: "وافل", price: 340, img: makeSvgThumb("#dcfce7", "#86efac", "🧇", "بستاشيو") },
+      { name: "وافل فواكه وآيس كريم", category: "وافل", price: 360, img: makeSvgThumb("#ffe4e6", "#fda4af", "🍓", "فواكه") },
+      { name: "كريب شوكولا وموز", category: "كريب", price: 270, img: makeSvgThumb("#fef9c3", "#fde047", "🥞", "كريب") },
+      { name: "آيس لاتيه بارد", category: "مشروبات باردة", price: 220, img: makeSvgThumb("#e0f2fe", "#bae6fd", "🧊", "آيس لاتيه") },
+      { name: "موهيتو ليمون ونعناع", category: "مشروبات باردة", price: 170, img: makeSvgThumb("#d1fae5", "#6ee7b7", "🍋", "موهيتو") }
+    ];
+
+    function syncOrientationLayout() {
+      document.body.classList.toggle("is-landscape", window.innerWidth > window.innerHeight);
+    }
+
+    window.addEventListener("resize", syncOrientationLayout);
+    window.addEventListener("orientationchange", () => setTimeout(syncOrientationLayout, 150));
+    syncOrientationLayout();
+
+    function toggleKioskMode(enable) {
+      document.body.classList.toggle("kiosk-mode", Boolean(enable));
+      document.getElementById("kioskExitBtn").classList.toggle("hidden", !enable);
+    }
+
+    function notify(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+    }
+
+    function money(n) { return `${Number(n || 0).toFixed(2)} ${CURRENCY}`; }
+    function themeStorageKey(sid) { return `zg_pos_theme_${sid || store?.id || "default"}`; }
+
+    function applySavedTheme(sid) {
+      try {
+        const raw = localStorage.getItem(themeStorageKey(sid));
+        if (!raw) return;
+        const t = JSON.parse(raw);
+        if (t.primary) { document.documentElement.style.setProperty("--primary", t.primary); document.getElementById("cfgPrimaryColor").value = t.primary; }
+        if (t.bg) { document.documentElement.style.setProperty("--bg", t.bg); document.getElementById("cfgBgColor").value = t.bg; }
+      } catch (e) {}
+    }
+
+    function saveThemeColors(primary, bg) {
+      localStorage.setItem(themeStorageKey(store?.id), JSON.stringify({ primary, bg }));
+      document.documentElement.style.setProperty("--primary", primary);
+      document.documentElement.style.setProperty("--bg", bg);
+    }
+
+    function readImageAsCompressedDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 240;
+            let w = img.width, h = img.height;
+            if (w > h && w > maxDim) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else if (h >= w && h > maxDim) { w = Math.round((w * maxDim) / h); h = maxDim; }
+            const canvas = document.createElement("canvas");
+            canvas.width = w; canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", 0.72));
+          };
+          img.onerror = reject; img.src = reader.result;
+        };
+        reader.onerror = reject; reader.readAsDataURL(file);
+      });
+    }
+
+    function renderProductVisual(imageUrl) {
+      if (typeof imageUrl === "string" && imageUrl.startsWith("icon:")) return imageUrl.slice(5);
+      if (typeof imageUrl === "string" && (imageUrl.startsWith("data:image") || imageUrl.startsWith("http"))) return `<img src="${imageUrl}" alt="صنف" />`;
+      return "☕";
+    }
+
+    function toInputDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function setDefaultDateRange() {
+      const todayStr = toInputDate(new Date());
+      if (!document.getElementById("dateFrom").value) document.getElementById("dateFrom").value = todayStr;
+      if (!document.getElementById("dateTo").value) document.getElementById("dateTo").value = todayStr;
+    }
+
+    function resetFinanceToday() {
+      const todayStr = toInputDate(new Date());
+      document.getElementById("dateFrom").value = todayStr;
+      document.getElementById("dateTo").value = todayStr;
+      loadFinance();
+    }
+
+    function carryStorageKey() { return `zg_pos_carry_${store?.id || "default"}`; }
+    function getCarryIn() { const v = Number(localStorage.getItem(carryStorageKey()) || 0); return isNaN(v) ? 0 : v; }
+    function setCarryIn(v) { localStorage.setItem(carryStorageKey(), String(Number(v || 0))); }
+
+    async function loginNow() {
+      const btn = document.getElementById("loginBtn");
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
-      if (!email || !password) return setLog("أدخل البريد وكلمة المرور.");
+      if (!email || !password) return logMsg("اكتب البريد وكلمة المرور أولاً.");
 
-      setLog("Step 2: Direct fetch sign-in...");
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 10000);
+      btn.disabled = true;
+      btn.textContent = "جاري الدخول...";
+      logMsg("Signing in...");
 
       try {
         const res = await fetch(`${BASE_URL}/auth/v1/token?grant_type=password`, {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
-            "apikey": API_KEY,
-            "Authorization": `Bearer ${API_KEY}`
-          },
-          body: JSON.stringify({ email, password }),
-          signal: controller.signal
-        });
-        clearTimeout(timer);
-        const text = await res.text();
-        setLog(`HTTP ${res.status}:\n${text.slice(0, 600)}`);
-      } catch (e) {
-        clearTimeout(timer);
-        setLog("FETCH FAILED: " + (e?.name === "AbortError" ? "Timeout 10s" : (e?.message || String(e))));
-      }
-    }
-  </script>
-</body>
-</html>
+            "Content-Type": "application/
