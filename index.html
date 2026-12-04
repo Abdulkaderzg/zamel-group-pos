@@ -19,14 +19,14 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 78px; }
     .hidden { display: none !important; }
-    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 18px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; width: 100%; max-width: 420px; margin-bottom: 12px; }
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 18px; position: relative; z-index: 5; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; width: 100%; max-width: 420px; margin-bottom: 12px; position: relative; z-index: 10; }
     .full-card { max-width: 100%; }
     label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 5px; }
     input, select { width: 100%; padding: 11px; border: 1px solid var(--border); border-radius: 11px; font-size: 14px; font-family: inherit; background: #fff; color: var(--text); }
     input[type="color"] { padding: 4px; height: 44px; cursor: pointer; }
-    button { border: none; border-radius: 11px; padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
-    .btn-primary { background: var(--primary); color: #fff; width: 100%; margin-top: 12px; }
+    button { border: none; border-radius: 11px; padding: 12px 14px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; touch-action: manipulation; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; margin-top: 14px; }
     .btn-success { background: var(--success); color: #fff; width: 100%; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
@@ -101,8 +101,8 @@
       <label>كلمة المرور</label>
       <input type="password" id="password" autocomplete="current-password" />
 
-      <button type="button" class="btn-primary" id="loginBtn">دخول</button>
-      <div id="statusBox" class="status-box">Ready v5...</div>
+      <button type="button" class="btn-primary" id="loginBtn" onclick="loginNow()">دخول</button>
+      <div id="statusBox" class="status-box">Ready v6...</div>
     </div>
   </div>
 
@@ -255,12 +255,12 @@
     const SUPABASE_URL = "https://ltdyfuudhudgrxbiujea.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
     const CURRENCY = "ل.س";
-    const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const db = (window.supabase && typeof window.supabase.createClient === "function")
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
 
     let me = null, storeUser = null, store = null, products = [], sales = [], expenses = [], cart = [], activeCat = "الكل", draftCategories = [];
     let activeReceiptText = "", editingRowProductId = null;
-
-    document.getElementById("loginBtn").addEventListener("click", loginNow);
 
     function notify(msg) {
       const el = document.getElementById("toast");
@@ -270,7 +270,8 @@
       window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
     }
 
-    function money(n) { return `${Number(n || 0).toFixed(2)} ${CURRENCY}`; } function themeStorageKey(sid) { return `zg_pos_theme_${sid || store?.id || "default"}`; }
+    function money(n) { return `${Number(n || 0).toFixed(2)} ${CURRENCY}`; }
+    function themeStorageKey(sid) { return `zg_pos_theme_${sid || store?.id || "default"}`; }
 
     function applySavedTheme(sid) {
       try {
@@ -316,15 +317,32 @@
     }
 
     function toInputDate(d) {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }  function setDefaultDateRange() { const todayStr = toInputDate(new Date()); if (!document.getElementById("dateFrom").value) document.getElementById("dateFrom").value = todayStr; if (!document.getElementById("dateTo").value) document.getElementById("dateTo").value = todayStr; }  function resetFinanceToday() { const todayStr = toInputDate(new Date()); document.getElementById("dateFrom").value = todayStr; document.getElementById("dateTo").value = todayStr; loadFinance(); }  function carryStorageKey() { return `zg_pos_carry_${store?.id || "default"}`; }
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function setDefaultDateRange() {
+      const todayStr = toInputDate(new Date());
+      if (!document.getElementById("dateFrom").value) document.getElementById("dateFrom").value = todayStr;
+      if (!document.getElementById("dateTo").value) document.getElementById("dateTo").value = todayStr;
+    }
+
+    function resetFinanceToday() {
+      const todayStr = toInputDate(new Date());
+      document.getElementById("dateFrom").value = todayStr;
+      document.getElementById("dateTo").value = todayStr;
+      loadFinance();
+    }
+
+    function carryStorageKey() { return `zg_pos_carry_${store?.id || "default"}`; }
     function getCarryIn() { const v = Number(localStorage.getItem(carryStorageKey()) || 0); return isNaN(v) ? 0 : v; }
     function setCarryIn(v) { localStorage.setItem(carryStorageKey(), String(Number(v || 0))); }
 
     async function loginNow() {
-      if (!db) return logMsg("Supabase SDK not loaded.");
       const btn = document.getElementById("loginBtn");
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
+
+      if (!db) return logMsg("Supabase SDK not loaded. Check internet connection.");
       if (!email || !password) return logMsg("اكتب البريد وكلمة المرور أولاً.");
 
       btn.disabled = true;
@@ -364,7 +382,7 @@
       await refreshAll();
     }
 
-    async function logoutNow() { await db.auth.signOut(); location.reload(); }
+    async function logoutNow() { if (db) await db.auth.signOut(); location.reload(); }
 
     function goTab(t) {
       ["pos", "items", "finance", "settings"].forEach(id => {
@@ -399,7 +417,7 @@
       const list = products.filter(p => p.is_active !== false && (activeCat === "الكل" || p.category === activeCat));
       document.getElementById("posGrid").innerHTML = list.length ? list.map(p => {
         const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes : [{ label: "عادي", price: 0 }];
-        return `<div class="tile" onclick="addCart('${p.id}', 0)"><div class="tile-icon">${renderProductVisual(p.image_url)}</div><div class="tile-name">${p.name}</div><div class="tile-sub">${p.category \vert{}\vert{} ""}</div><div>${sizes.map((s, i) => `<span class="price-tag" onclick="event.stopPropagation(); addCart('${p.id}', ${i})">${s.label} • ${money(s.price)}</span>`).join("")}</div></div>`;
+        return `<div class="tile" onclick="addCart('${p.id}', 0)"><div class="tile-icon">${renderProductVisual(p.image_url)}</div><div class="tile-name">${p.name}</div><div class="tile-sub">${p.category || ""}</div><div>${sizes.map((s, i) => `<span class="price-tag" onclick="event.stopPropagation(); addCart('${p.id}', ${i})">${s.label} • ${money(s.price)}</span>`).join("")}</div></div>`;
       }).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد أصناف</div>`;
     }
 
@@ -419,4 +437,178 @@
     function renderCart() {
       const box = document.getElementById("cartBox");
       if (!cart.length) {
-        box.innerHTML = `<div style="color:var(--
+        box.innerHTML = `<div style="color:var(--muted); font-size:13px;">اضغط على أي صنف لإضافته</div>`;
+        document.getElementById("cartTotal").textContent = money(0); return;
+      }
+      let sum = 0;
+      box.innerHTML = cart.map((item, i) => {
+        sum += item.price * item.qty;
+        return `<div class="row"><div><b>${item.name}</b> (${item.size})<br><span style="color:var(--muted);">${money(item.price)} × ${item.qty}</span></div><div><button type="button" class="btn-outline btn-sm" onclick="cart[${i}].qty--; if(cart[${i}].qty<=0) cart.splice(${i},1); renderCart();">-</button> <button type="button" class="btn-outline btn-sm" onclick="cart[${i}].qty++; renderCart();">+</button></div></div>`;
+      }).join("");
+      document.getElementById("cartTotal").textContent = money(sum);
+    }
+
+    function buildReceiptHtmlAndText(itemsList, totalVal, payMethodVal, dateStr) {
+      const sName = store?.store_name || store?.name || "المتجر";
+      const rowsHtml = (itemsList || []).map(it => `<div class="row"><div><b>${it.name}</b> (${it.size || "عادي"}) × ${it.qty}</div><div><b>${money(Number(it.price) * Number(it.qty))}</b></div></div>`).join("");
+      const html = `<div style="text-align:center; font-weight:800; font-size:15px; margin-bottom:4px;">${sName}</div><div style="text-align:center; color:var(--muted); font-size:11px; margin-bottom:8px;">${dateStr} • ${payMethodVal === "cash" ? "كاش" : "بطاقة/تحويل"}</div>${rowsHtml}<div style="display:flex; justify-content:space-between; font-weight:800; font-size:15px; border-top:1px solid #cbd5e1; padding-top:8px; margin-top:8px;"><span>الإجمالي</span><span>${money(totalVal)}</span></div>`;
+      const text = [`*${sName}*`, `التاريخ: ${dateStr}`, `الدفع: ${payMethodVal === "cash" ? "كاش" : "بطاقة/تحويل"}`, "------------------", ...(itemsList || []).map(it => `${it.name} (${it.qty}) - ${money(Number(it.price) * Number(it.qty))}`), "------------------", `*الإجمالي: ${money(totalVal)}*`].join("\n");
+      return { html, text };
+    }
+
+    function showReceiptModal(itemsList, totalVal, payMethodVal, dateStr) {
+      const built = buildReceiptHtmlAndText(itemsList, totalVal, payMethodVal, dateStr);
+      activeReceiptText = built.text;
+      document.getElementById("receiptContent").innerHTML = built.html;
+      document.getElementById("receiptModal").classList.remove("hidden");
+    }
+
+    function closeReceiptModal() { document.getElementById("receiptModal").classList.add("hidden"); }
+
+    function openCurrentDraftReceipt() {
+      if (!cart.length) return notify("الفاتورة فارغة");
+      showReceiptModal(cart, cart.reduce((a, b) => a + b.price * b.qty, 0), document.getElementById("payMethod").value, new Date().toLocaleString("ar-EG"));
+    }
+
+    function openSavedSaleReceipt(saleId) {
+      const s = sales.find(x => x.id === saleId);
+      if (s) showReceiptModal(s.items || [], s.total_amount, s.payment_method, new Date(s.created_at).toLocaleString("ar-EG"));
+    }
+
+    function printReceipt() { window.print(); }
+
+    function shareReceiptWhatsApp() {
+      if (!activeReceiptText) return;
+      const phone = (document.getElementById("custPhone").value || "").replace(/\D/g, "");
+      window.open(`${phone ? `https://wa.me/${phone}` : "https://wa.me/"}?text=${encodeURIComponent(activeReceiptText)}`, "_blank");
+    }
+
+    function shareReceiptEmail() {
+      if (!activeReceiptText) return;
+      window.location.href = `mailto:?subject=${encodeURIComponent(`فاتورة - ${store?.store_name || store?.name || "المتجر"}`)}&body=${encodeURIComponent(activeReceiptText)}`;
+    }
+
+    async function saveSale() {
+      if (!cart.length) return notify("الفاتورة فارغة");
+      const snap = cart.map(x => ({ ...x }));
+      const total = snap.reduce((a, b) => a + b.price * b.qty, 0);
+      const pm = document.getElementById("payMethod").value;
+      const { error } = await db.from("sales").insert({ store_id: store.id, created_by: me.id, items: snap, total_amount: total, payment_method: pm });
+      if (error) return notify("خطأ في حفظ الفاتورة: " + error.message);
+      clearCart(); notify("تم حفظ الفاتورة");
+      await loadFinance();
+      showReceiptModal(snap, total, pm, new Date().toLocaleString("ar-EG"));
+    }
+
+    async function addProduct() {
+      const name = document.getElementById("pName").value.trim();
+      const price = Number(document.getElementById("pPrice").value);
+      if (!name || isNaN(price) || price <= 0) return notify("اكتب اسم الصنف والسعر");
+      let mediaValue = document.getElementById("pIcon").value;
+      const file = document.getElementById("pImgFile").files?.[0];
+      if (file) mediaValue = await readImageAsCompressedDataUrl(file);
+      const { error } = await db.from("products").insert({ store_id: store.id, name, category: document.getElementById("pCat").value, image_url: mediaValue, sizes: [{ label: "عادي", price }] });
+      if (error) return notify("خطأ في حفظ الصنف: " + error.message);
+      document.getElementById("pName").value = ""; document.getElementById("pPrice").value = ""; document.getElementById("pImgFile").value = "";
+      notify("تم حفظ الصنف"); await refreshAll(); goTab("pos");
+    }
+
+    function triggerRowImageChange(pid) { editingRowProductId = pid; document.getElementById("rowImgPicker").click(); }
+
+    async function applyRowImage(ev) {
+      const file = ev.target.files?.[0], pid = editingRowProductId; ev.target.value = "";
+      if (!file || !pid) return;
+      const dataUrl = await readImageAsCompressedDataUrl(file);
+      const { error } = await db.from("products").update({ image_url: dataUrl }).eq("id", pid);
+      if (error) return notify("تعذر تحديث الصورة: " + error.message);
+      notify("تم تحديث صورة الصنف"); await refreshAll();
+    }
+
+    function renderItemsList() {
+      document.getElementById("itemsList").innerHTML = products.length ? products.map(p => {
+        const pr = (p.sizes && p.sizes[0]) ? money(p.sizes[0].price) : money(0);
+        return `<div class="row"><div style="display:flex; align-items:center; gap:8px;"><span style="font-size:20px; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; border-radius:6px;">${renderProductVisual(p.image_url)}</span><div><b>${p.name}</b> (${p.category || ""})<br><span style="color:var(--muted);">${pr}</span></div></div><button type="button" class="btn-outline btn-sm" onclick="triggerRowImageChange('${p.id}')">تغيير لصورة</button></div>`;
+      }).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد أصناف</div>`;
+    }
+
+    function calcCashTotals() {
+      const carryIn = getCarryIn();
+      const ts = sales.reduce((a, b) => a + Number(b.total_amount || 0), 0);
+      const cashSales = sales.filter(s => s.payment_method === "cash").reduce((a, b) => a + Number(b.total_amount || 0), 0);
+      const te = expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+      return { carryIn, ts, cashSales, te, carryOut: carryIn + cashSales - te };
+    }
+
+    function saveCarryManual() { setCarryIn(Number(document.getElementById("carryInput").value || 0)); updateFinanceUI(); notify("تم حفظ المدوّر"); }
+
+    function closeCashShift() {
+      const t = calcCashTotals(), box = document.getElementById("closeSummaryBox");
+      box.classList.remove("hidden");
+      box.innerHTML = `<b>ملخص إغلاق الكاش</b><br>المدوّر السابق: <b>${money(t.carryIn)}</b><br>إجمالي المبيعات: <b>${money(t.ts)}</b><br>مبيعات الكاش: <b>${money(t.cashSales)}</b><br>المصاريف: <b>${money(t.te)}</b><br>المدوّر المرحّل للصندوق: <b style="color:var(--primary);">${money(t.carryOut)}</b>`;
+      setCarryIn(t.carryOut); document.getElementById("carryInput").value = t.carryOut.toFixed(2); updateFinanceUI(); notify("تم إغلاق الكاش وترحيل المدوّر");
+    }
+
+    function updateFinanceUI() {
+      const t = calcCashTotals();
+      document.getElementById("sumCarryIn").textContent = money(t.carryIn);
+      document.getElementById("sumSales").textContent = money(t.ts);
+      document.getElementById("sumExp").textContent = money(t.te);
+      document.getElementById("sumCarryOut").textContent = money(t.carryOut);
+    }
+
+    async function loadFinance() {
+      setDefaultDateRange();
+      const startIso = new Date(`${document.getElementById("dateFrom").value}T00:00:00`).toISOString();
+      const endIso = new Date(`${document.getElementById("dateTo").value}T23:59:59.999`).toISOString();
+      const [sRes, eRes] = await Promise.all([
+        db.from("sales").select("*").eq("store_id", store.id).gte("created_at", startIso).lte("created_at", endIso).order("created_at", { ascending: false }),
+        db.from("expenses").select("*").eq("store_id", store.id).gte("created_at", startIso).lte("created_at", endIso).order("created_at", { ascending: false })
+      ]);
+      sales = sRes.data || []; expenses = eRes.data || [];
+      document.getElementById("carryInput").value = getCarryIn().toFixed(2);
+      updateFinanceUI();
+      document.getElementById("salesBox").innerHTML = sales.length ? sales.map(s => `<div class="row"><div><b>${money(s.total_amount)}</b> • ${s.payment_method === "cash" ? "كاش" : "بطاقة/تحويل"}<br><span style="color:var(--muted); font-size:11px;">${new Date(s.created_at).toLocaleString("ar-EG")}</span></div><button type="button" class="btn-outline btn-sm" onclick="openSavedSaleReceipt('${s.id}')">فاتورة</button></div>`).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد مبيعات في هذه الفترة</div>`;
+      document.getElementById("expensesBox").innerHTML = expenses.length ? expenses.map(e => `<div class="row"><div><b>${e.title}</b></div><div><b style="color:var(--danger);">${money(e.amount)}</b></div></div>`).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد مصاريف في هذه الفترة</div>`;
+    }
+
+    async function addExpense() {
+      const title = document.getElementById("eTitle").value.trim(), amount = Number(document.getElementById("eAmount").value);
+      if (!title || isNaN(amount) || amount <= 0) return notify("اكتب البيان والمبلغ");
+      const { error } = await db.from("expenses").insert({ store_id: store.id, created_by: me.id, title, category: "تشغيلي", amount });
+      if (error) return notify("خطأ في حفظ المصروف: " + error.message);
+      document.getElementById("eTitle").value = ""; document.getElementById("eAmount").value = "";
+      notify("تم حفظ المصروف"); await loadFinance();
+    }
+
+    function loadSettingsForm() {
+      document.getElementById("cfgName").value = store.store_name || store.name || "";
+      draftCategories = [...getStoreCategories()];
+      renderDraftCategories();
+    }
+
+    function renderDraftCategories() {
+      document.getElementById("cfgCatsList").innerHTML = draftCategories.length ? draftCategories.map((c, idx) => `<span class="cat-pill">${c} <button type="button" onclick="removeCategoryTag(${idx})">×</button></span>`).join("") : `<div style="color:var(--muted); font-size:12px;">أضف قسماً واحداً على الأقل</div>`;
+    }
+
+    function addCategoryTag() {
+      const inp = document.getElementById("newCatInput"), val = inp.value.trim();
+      if (!val) return;
+      if (!draftCategories.includes(val)) draftCategories.push(val);
+      inp.value = ""; renderDraftCategories();
+    }
+
+    function removeCategoryTag(idx) { draftCategories.splice(idx, 1); renderDraftCategories(); }
+
+    async function saveStoreSettings() {
+      const newName = document.getElementById("cfgName").value.trim();
+      if (!newName || !draftCategories.length) return notify("تحقق من اسم المتجر والأقسام");
+      saveThemeColors(document.getElementById("cfgPrimaryColor").value, document.getElementById("cfgBgColor").value);
+      const { error } = await db.from("stores").update({ store_name: newName, categories: draftCategories }).eq("id", store.id);
+      if (error) return notify("تعذر حفظ الإعدادات: " + error.message);
+      store = { ...store, store_name: newName, categories: [...draftCategories] };
+      document.getElementById("storeTitle").textContent = newName;
+      notify("تم حفظ الإعدادات"); await refreshAll();
+    }
+  </script>
+</body>
+</html>
