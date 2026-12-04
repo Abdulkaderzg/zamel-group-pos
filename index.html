@@ -284,6 +284,8 @@
       font-weight: 600;
       z-index: 50;
       box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      max-width: 92vw;
+      text-align: center;
     }
   </style>
 </head>
@@ -475,7 +477,7 @@
         </div>
       </section>
 
-      <!-- 4. تبويب إعدادات المتجر (لتسهيل التخصيص لكل زبون) -->
+      <!-- 4. تبويب إعدادات المتجر -->
       <section id="tab-settings" class="hidden">
         <div class="card-box">
           <h3 style="margin:0 0 12px; font-size:16px;">إعدادات المتجر والهوية</h3>
@@ -536,7 +538,8 @@
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.remove("hidden");
-      setTimeout(() => el.classList.add("hidden"), 2500);
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
     }
 
     function fmtMoney(num) {
@@ -544,7 +547,6 @@
       return `${n} ${storeConfig?.currency || ""}`.trim();
     }
 
-    // تسجيل الدخول
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("loginBtn");
@@ -568,7 +570,6 @@
       location.reload();
     }
 
-    // فحص الجلسة الحالية عند الفتح
     (async function checkSession() {
       const { data } = await db.auth.getSession();
       if (data?.session?.user) {
@@ -585,7 +586,7 @@
         .single();
 
       if (suErr || !su) {
-        return showToast("الحساب غير مرتبط بمتجر بعد");
+        return showToast("الحساب غير مرتبط بمتجر بعد" + (suErr?.message ? `: ${suErr.message}` : ""));
       }
       storeUser = su;
 
@@ -595,7 +596,10 @@
         .eq("id", storeUser.store_id)
         .single();
 
-      if (stErr || !st || !st.is_active) {
+      if (stErr || !st) {
+        return showToast("تعذر جلب بيانات المتجر" + (stErr?.message ? `: ${stErr.message}` : ""));
+      }
+      if (st.is_active === false) {
         return showToast("المتجر غير مفعل حالياً");
       }
       storeConfig = st;
@@ -612,9 +616,10 @@
     }
 
     function applyStoreTheme() {
-      document.title = `${BRAND_SUITE_NAME} - ${storeConfig.store_name}`;
+      const displayName = storeConfig.store_name || storeConfig.name || "المتجر";
+      document.title = `${BRAND_SUITE_NAME} - ${displayName}`;
       document.documentElement.style.setProperty("--primary", storeConfig.primary_color || "#2563eb");
-      document.getElementById("headerStoreName").textContent = storeConfig.store_name;
+      document.getElementById("headerStoreName").textContent = displayName;
       document.getElementById("headerUserInfo").textContent = `${storeUser.full_name || currentUser.email} • ${storeUser.role}`;
 
       const logoEl = document.getElementById("headerLogo");
@@ -649,7 +654,7 @@
       const cats = ["الكل", ...getCategories()];
       const bar = document.getElementById("categoriesBar");
       bar.innerHTML = cats.map(cat => `
-        <button class="cat-chip ${activeCategory === cat ? "active" : ""}" onclick="selectCategory('${cat.replace(/'/g, "\'")}')">${cat}</button>
+        <button class="cat-chip ${activeCategory === cat ? "active" : ""}" onclick="selectCategory('${cat.replace(/'/g, "\\'")}')">${cat}</button>
       `).join("");
 
       const prodCatSelect = document.getElementById("prodCategory");
@@ -716,7 +721,6 @@
       }).join("");
     }
 
-    // السلة
     function addToCart(productId, sizeIndex) {
       const prod = products.find(p => p.id === productId);
       if (!prod) return;
@@ -815,7 +819,6 @@
       await loadFinanceData();
     }
 
-    // إضافة وتعديل الأصناف
     document.getElementById("productForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("saveProdBtn");
@@ -934,7 +937,6 @@
       }).join("");
     }
 
-    // المالية والمصاريف وإغلاق اليومية
     async function loadFinanceData() {
       const startOfDay = new Date();
       startOfDay.setHours(0, 0, 0, 0);
@@ -1010,23 +1012,17 @@
       const expectedCash = cashSales - totalExp;
 
       alert(
-        `ملخص إغلاق اليومية - ${BRAND_SUITE_NAME} (${storeConfig.store_name})
-` +
-        `--------------------------------------------
-` +
-        `إجمالي المبيعات: ${fmtMoney(totalSales)}
-` +
-        `مبيعات الكاش: ${fmtMoney(cashSales)}
-` +
-        `إجمالي المصاريف: ${fmtMoney(totalExp)}
-` +
+        `ملخص إغلاق اليومية - ${BRAND_SUITE_NAME} (${storeConfig.store_name || storeConfig.name})\n` +
+        `--------------------------------------------\n` +
+        `إجمالي المبيعات: ${fmtMoney(totalSales)}\n` +
+        `مبيعات الكاش: ${fmtMoney(cashSales)}\n` +
+        `إجمالي المصاريف: ${fmtMoney(totalExp)}\n` +
         `المبلغ المتوقع في الصندوق (كاش): ${fmtMoney(expectedCash)}`
       );
     }
 
-    // إعدادات المتجر
     function populateSettingsForm() {
-      document.getElementById("cfgStoreName").value = storeConfig.store_name || "";
+      document.getElementById("cfgStoreName").value = storeConfig.store_name || storeConfig.name || "";
       document.getElementById("cfgCurrency").value = storeConfig.currency || "USD";
       document.getElementById("cfgColor").value = storeConfig.primary_color || "#2563eb";
       document.getElementById("cfgCategories").value = getCategories().join(", ");
