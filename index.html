@@ -20,19 +20,19 @@
     html, body { width: 100%; max-width: 100%; overflow-x: clip; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 78px; }
     .hidden { display: none !important; }
-    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; position: relative; z-index: 5; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; width: 100%; max-width: 420px; margin-bottom: 12px; overflow: hidden; position: relative; z-index: 10; }
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; width: 100%; max-width: 420px; margin-bottom: 12px; overflow: hidden; }
     .full-card { max-width: 100%; }
     label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 4px; }
     input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #fff; color: var(--text); font-family: inherit; max-width: 100%; }
     input[type="color"] { padding: 4px; height: 42px; cursor: pointer; }
-    button { border: none; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; max-width: 100%; }
+    button, a.btn-link { border: none; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; max-width: 100%; display: block; text-align: center; text-decoration: none; }
     .btn-primary { width: 100%; margin-top: 12px; background: var(--primary); color: #fff; }
     .btn-success { width: 100%; background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; }
-    .log { margin-top: 12px; background: #0f172a; color: #f8fafc; padding: 10px; border-radius: 10px; font-size: 12px; direction: ltr; text-align: left; white-space: pre-wrap; word-break: break-word; min-height: 56px; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; display: inline-block; }
+    .log { margin-top: 12px; background: #0f172a; color: #f8fafc; padding: 10px; border-radius: 10px; font-size: 12px; direction: ltr; text-align: left; white-space: pre-wrap; word-break: break-word; min-height: 64px; }
     header { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     main { max-width: 1180px; margin: 0 auto; padding: 12px; width: 100%; }
     .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
@@ -64,10 +64,10 @@
     .close-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 12px; margin-top: 10px; font-size: 13px; line-height: 1.7; }
     .cat-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .cat-pill { display: inline-flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-    .cat-pill button { padding: 0 4px; background: none; color: var(--danger); font-size: 14px; line-height: 1; }
+    .cat-pill button { padding: 0 4px; background: none; color: var(--danger); font-size: 14px; line-height: 1; display: inline; }
     .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 70; max-width: 92vw; text-align: center; }
     .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30; }
-    .nav button { background: none; color: var(--muted); border-radius: 0; padding: 12px 4px; font-size: 12px; }
+    .nav button { background: none; color: var(--muted); border-radius: 0; padding: 12px 4px; font-size: 12px; display: block; }
     .nav button.active { color: var(--primary); background: #fff7ed; }
   </style>
 </head>
@@ -81,41 +81,7 @@
       <input id="email" type="email" autocomplete="username" />
       <label for="password">كلمة المرور</label>
       <input id="password" type="password" autocomplete="current-password" />
-      <button id="loginBtn" type="button" class="btn-primary" onclick="handleLogin()">دخول</button>
-      <button id="pingBtn" type="button" class="btn-outline" style="width:100%; margin-top:8px;" onclick="pingSupabase()">فحص الاتصال بالسيرفر</button>
-      <div id="statusLog" class="log">Ready v11...</div>
-    </div>
-  </div>
-
-  <div id="appBox" class="hidden">
-    <header>
-      <div style="min-width:0;">
-        <div id="storeName" style="font-weight:800; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Lumera Café &amp; Waffles</div>
-        <div id="userEmail" style="font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
-      </div>
-      <button id="logoutBtn" type="button" class="btn-outline btn-sm" style="flex-shrink:0;">خروج</button>
-    </header>
-
-    <main>
-      <section id="sec-pos">
-        <div class="card full-card">
-          <div id="catsBar" class="cats"></div>
-          <div id="itemsGrid" class="grid"></div>
-        </div>
-
-        <div class="card full-card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h3 style="margin:0; font-size:15px;">الفاتورة الحالية</h3>
-            <button id="clearBtn" type="button" class="btn-outline btn-sm">تفريغ</button>
-          </div>
-          <div id="cartBox" style="margin-top:8px;"><div style="color:var(--muted); font-size:13px;">اضغط على أي صنف لإضافته</div></div>
-          <label for="payMethod">طريقة الدفع</label>
-          <select id="payMethod">
-            <option value="cash">كاش</option>
-            <option value="card">بطاقة / تحويل</option>
-          </select>
-          <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:800; margin:12px 0;">
-            <span>الإجمالي:</span>
-            <span id="cartTotal">0.00 ل.س</span>
-          </div>
-          <button id
+      <a id="loginBtn" href="#login" role="button" class="btn-primary btn-link" onclick="handleLogin(event)">دخول</a>
+      <a id="pingBtn" href="#ping" role="button" class="btn-outline btn-link" style="margin-top:8px;" onclick="pingSupabase(event)">فحص الاتصال بالسيرفر</a>
+      <div id="statusLog" class="log">Ready v12...</div>
+    
