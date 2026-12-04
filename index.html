@@ -131,7 +131,7 @@
       <input type="password" id="password" autocomplete="current-password" />
 
       <button type="button" class="btn-primary" id="loginBtn" onclick="loginNow()">دخول</button>
-      <div id="statusBox" class="status-box">Ready v14...</div>
+      <div id="statusBox" class="status-box">Ready v15...</div>
     </div>
   </div>
 
@@ -209,4 +209,32 @@
       </section>
 
       <section id="sec-finance" class="hidden">
-        <div class="card full-
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">بحث المبيعات والمصاريف حسب التاريخ</h3>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <div><label>من تاريخ</label><input type="date" id="dateFrom" /></div>
+            <div><label>إلى تاريخ</label><input type="date" id="dateTo" /></div>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button type="button" class="btn-primary" style="flex:2; margin-top:0;" onclick="loadFinance()">بحث / عرض الفترة</button>
+            <button type="button" class="btn-outline" style="flex:1;" onclick="resetFinanceToday()">اليوم</button>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">المدوّر السابق</div><div id="sumCarryIn" style="font-weight:800; color:#0284c7;">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">مبيعات الفترة</div><div id="sumSales" style="font-weight:800; color:var(--success);">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">مصاريف الفترة</div><div id="sumExp" style="font-weight:800; color:var(--danger);">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">الكاش المتوقع / المدوّر</div><div id="sumCarryOut" style="font-weight:800; color:var(--primary);">0.00 ل.س</div></div>
+        </div>
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">إغلاق الكاش والمدوّر</h3>
+          <label>رصيد مدوّر افتتاحي / تعديل المدوّر السابق (ل.س)</label>
+          <input type="number" step="0.01" id="carryInput" placeholder="0.00" />
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button type="button" class="btn-outline" style="flex:1;" onclick="saveCarryManual()">حفظ المدوّر</button>
+            <button type="button" class="btn-primary" style="flex:1; margin-top:0;" onclick="closeCashShift()">إغلاق الكاش وترحيل المدوّر</button>
+          </div>
+          <div id="closeSummaryBox" class="close-box hidden"></div>
+        </div>
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15
