@@ -44,8 +44,9 @@
     .price-tag { display: inline-block; background: #f8fafc; border: 1px solid var(--border); border-radius: 7px; padding: 3px 6px; font-size: 11px; font-weight: 700; margin: 2px; }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
     .row:last-child { border-bottom: none; }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
     .stat { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
+    .close-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 12px; margin-top: 12px; font-size: 13px; line-height: 1.7; }
     .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(3, 1fr); z-index: 30; }
     .nav button { background: none; color: var(--muted); border-radius: 0; padding: 12px 4px; font-size: 12px; }
     .nav button.active { color: var(--primary); background: #fff7ed; }
@@ -98,7 +99,7 @@
           </select>
           <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:800; margin:12px 0;">
             <span>الإجمالي:</span>
-            <span id="cartTotal">0.00</span>
+            <span id="cartTotal">0.00 ل.س</span>
           </div>
           <button type="button" class="btn-success" id="payBtn" onclick="saveSale()">إتمام الفاتورة</button>
         </div>
@@ -119,7 +120,7 @@
             <option value="icon:🥞">🥞 كريب</option>
             <option value="icon:🍨">🍨 آيس كريم</option>
           </select>
-          <label>السعر</label>
+          <label>السعر (ل.س)</label>
           <input type="number" step="0.01" id="pPrice" placeholder="0.00" />
           <button type="button" class="btn-primary" id="saveItemBtn" onclick="addProduct()">حفظ الصنف</button>
         </div>
@@ -132,16 +133,28 @@
 
       <section id="sec-finance" class="hidden">
         <div class="stats">
-          <div class="stat"><div style="font-size:11px; color:var(--muted);">مبيعات اليوم</div><div id="sumSales" style="font-weight:800; color:var(--success);">0.00</div></div>
-          <div class="stat"><div style="font-size:11px; color:var(--muted);">مصاريف اليوم</div><div id="sumExp" style="font-weight:800; color:var(--danger);">0.00</div></div>
-          <div class="stat"><div style="font-size:11px; color:var(--muted);">الصافي</div><div id="sumNet" style="font-weight:800;">0.00</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">المدوّر السابق</div><div id="sumCarryIn" style="font-weight:800; color:#0284c7;">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">مبيعات اليوم</div><div id="sumSales" style="font-weight:800; color:var(--success);">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">مصاريف اليوم</div><div id="sumExp" style="font-weight:800; color:var(--danger);">0.00 ل.س</div></div>
+          <div class="stat"><div style="font-size:11px; color:var(--muted);">الكاش المتوقع / المدوّر</div><div id="sumCarryOut" style="font-weight:800; color:var(--primary);">0.00 ل.س</div></div>
+        </div>
+
+        <div class="card full-card">
+          <h3 style="margin:0 0 8px; font-size:15px;">إغلاق الكاش والمدوّر</h3>
+          <label>رصيد مدوّر افتتاحي / تعديل المدوّر السابق (ل.س)</label>
+          <input type="number" step="0.01" id="carryInput" placeholder="0.00" />
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button type="button" class="btn-outline" style="flex:1;" onclick="saveCarryManual()">حفظ المدوّر</button>
+            <button type="button" class="btn-primary" style="flex:1; margin-top:0;" onclick="closeCashShift()">إغلاق الكاش وترحيل المدوّر</button>
+          </div>
+          <div id="closeSummaryBox" class="close-box hidden"></div>
         </div>
 
         <div class="card full-card">
           <h3 style="margin:0 0 8px; font-size:15px;">إضافة مصروف</h3>
           <label>البيان</label>
           <input type="text" id="eTitle" placeholder="مثال: حليب" />
-          <label>المبلغ</label>
+          <label>المبلغ (ل.س)</label>
           <input type="number" step="0.01" id="eAmount" placeholder="0.00" />
           <button type="button" class="btn-danger" style="width:100%; margin-top:12px;" onclick="addExpense()">حفظ المصروف</button>
         </div>
@@ -163,6 +176,7 @@
   <script>
     const SUPABASE_URL = "https://ltdyfuudhudgrxbiujea.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
+    const CURRENCY = "ل.س";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let me = null, storeUser = null, store = null, products = [], sales = [], expenses = [], cart = [], activeCat = "الكل";
@@ -172,7 +186,20 @@
     }
 
     function money(n) {
-      return `${Number(n || 0).toFixed(2)} ${store?.currency || ""}`.trim();
+      return `${Number(n || 0).toFixed(2)} ${CURRENCY}`;
+    }
+
+    function carryStorageKey() {
+      return `zg_pos_carry_${store?.id || "default"}`;
+    }
+
+    function getCarryIn() {
+      const val = Number(localStorage.getItem(carryStorageKey()) || 0);
+      return isNaN(val) ? 0 : val;
+    }
+
+    function setCarryIn(val) {
+      localStorage.setItem(carryStorageKey(), String(Number(val || 0)));
     }
 
     async function loginNow() {
@@ -217,6 +244,7 @@
 
       document.getElementById("storeTitle").textContent = store.store_name || store.name || "المتجر";
       document.getElementById("userSub").textContent = me.email;
+      document.getElementById("carryInput").value = getCarryIn() || "";
       document.getElementById("loginView").classList.add("hidden");
       document.getElementById("appView").classList.remove("hidden");
 
@@ -345,6 +373,48 @@
       }).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد أصناف</div>`;
     }
 
+    function calcCashTotals() {
+      const carryIn = getCarryIn();
+      const ts = sales.reduce((a, b) => a + Number(b.total_amount || 0), 0);
+      const cashSales = sales.filter(s => s.payment_method === "cash").reduce((a, b) => a + Number(b.total_amount || 0), 0);
+      const te = expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const carryOut = carryIn + cashSales - te;
+      return { carryIn, ts, cashSales, te, carryOut };
+    }
+
+    function saveCarryManual() {
+      const v = Number(document.getElementById("carryInput").value || 0);
+      if (isNaN(v)) return alert("أدخل رقماً صحيحاً");
+      setCarryIn(v);
+      updateFinanceUI();
+      alert("تم حفظ المدوّر");
+    }
+
+    function closeCashShift() {
+      const t = calcCashTotals();
+      const box = document.getElementById("closeSummaryBox");
+      box.classList.remove("hidden");
+      box.innerHTML =
+        `<b>ملخص إغلاق الكاش</b><br>` +
+        `المدوّر السابق: <b>${money(t.carryIn)}</b><br>` +
+        `إجمالي مبيعات اليوم: <b>${money(t.ts)}</b><br>` +
+        `مبيعات الكاش: <b>${money(t.cashSales)}</b><br>` +
+        `مصاريف اليوم: <b>${money(t.te)}</b><br>` +
+        `المدوّر المرحّل للصندوق: <b style="color:var(--primary);">${money(t.carryOut)}</b>`;
+
+      setCarryIn(t.carryOut);
+      document.getElementById("carryInput").value = t.carryOut.toFixed(2);
+      updateFinanceUI();
+    }
+
+    function updateFinanceUI() {
+      const t = calcCashTotals();
+      document.getElementById("sumCarryIn").textContent = money(t.carryIn);
+      document.getElementById("sumSales").textContent = money(t.ts);
+      document.getElementById("sumExp").textContent = money(t.te);
+      document.getElementById("sumCarryOut").textContent = money(t.carryOut);
+    }
+
     async function loadFinance() {
       const start = new Date();
       start.setHours(0, 0, 0, 0);
@@ -354,12 +424,9 @@
       ]);
       sales = sRes.data || [];
       expenses = eRes.data || [];
-      const ts = sales.reduce((a, b) => a + Number(b.total_amount || 0), 0);
-      const te = expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
-      document.getElementById("sumSales").textContent = money(ts);
-      document.getElementById("sumExp").textContent = money(te);
-      document.getElementById("sumNet").textContent = money(ts - te);
-      document.getElementById("salesBox").innerHTML = sales.length ? sales.map(s => `<div class="row"><div><b>${money(s.total_amount)}</b> • ${s.payment_method}</div><div style="color:var(--muted);">${new Date(s.created_at).toLocaleTimeString("ar-EG")}</div></div>`).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد مبيعات اليوم</div>`;
+      document.getElementById("carryInput").value = getCarryIn().toFixed(2);
+      updateFinanceUI();
+      document.getElementById("salesBox").innerHTML = sales.length ? sales.map(s => `<div class="row"><div><b>${money(s.total_amount)}</b> • ${s.payment_method === "cash" ? "كاش" : "بطاقة/تحويل"}</div><div style="color:var(--muted);">${new Date(s.created_at).toLocaleTimeString("ar-EG")}</div></div>`).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد مبيعات اليوم</div>`;
     }
 
     async function addExpense() {
