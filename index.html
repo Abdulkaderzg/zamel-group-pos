@@ -2,123 +2,427 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>اختبار تسجيل الدخول - Zamel Group</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Zamel Group POS</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
+    :root {
+      --primary: #ea580c;
+      --primary-dark: #c2410c;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: system-ui, sans-serif;
-      background: #f1f5f9;
       margin: 0;
-      padding: 20px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 82px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Login Screen */
+    .login-wrap {
       min-height: 100vh;
-    }
-    .box {
-      background: #fff;
-      border: 1px solid #cbd5e1;
-      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       padding: 20px;
-      width: 100%;
-      max-width: 420px;
     }
-    input, button {
+    .login-card {
       width: 100%;
-      padding: 11px;
-      margin-top: 8px;
-      margin-bottom: 12px;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+    }
+    .suite-badge {
+      display: inline-block;
+      background: #fff7ed;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .login-card h1 { margin: 0 0 6px; font-size: 22px; }
+    .login-card p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+
+    .error-box {
+      margin-top: 12px;
+      padding: 10px 12px;
       border-radius: 10px;
-      border: 1px solid #cbd5e1;
-      font-size: 14px;
-      box-sizing: border-box;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 12px;
+      line-height: 1.5;
+      word-break: break-word;
     }
-    button {
-      background: #ea580c;
+
+    /* Top Header */
+    header.app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--primary);
       color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .brand-suite { font-size: 10px; font-weight: 800; color: var(--primary); letter-spacing: 0.3px; }
+    .brand-title { font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    /* Main Container */
+    main { padding: 12px; max-width: 1280px; margin: 0 auto; }
+
+    /* POS Split Layout */
+    .pos-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 860px) {
+      .pos-layout {
+        grid-template-columns: 1.65fr 1fr;
+        align-items: start;
+      }
+      .pos-ticket-sticky {
+        position: sticky;
+        top: 72px;
+      }
+    }
+
+    /* Forms & Buttons */
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .btn {
       border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
     }
-    .log {
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 12px;
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 9px; }
+    .btn-block { width: 100%; }
+
+    /* Categories & Search */
+    .top-filter-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .search-row { margin-bottom: 8px; }
+    .cats-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .cats-bar::-webkit-scrollbar { display: none; }
+    .cat-chip {
+      padding: 8px 14px;
       border-radius: 10px;
-      font-size: 12px;
-      white-space: pre-wrap;
-      word-break: break-word;
-      direction: ltr;
-      text-align: left;
-      min-height: 90px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .cat-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* POS Tile Grid */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+    }
+    .pos-tile {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    .pos-tile:active {
+      transform: scale(0.97);
+      border-color: var(--primary);
+    }
+    .pos-tile-thumb {
+      width: 100%;
+      height: 86px;
+      border-radius: 12px;
+      background: #fff7ed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+    .pos-tile-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .pos-tile-name {
+      font-size: 14px;
+      font-weight: 800;
+      margin: 0 0 3px;
+      line-height: 1.25;
+    }
+    .pos-tile-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .pos-tile-sizes {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      justify-content: center;
+      margin-top: auto;
+    }
+    .pos-mini-price {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Quick Preset Buttons */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .preset-card {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .preset-card.selected {
+      background: #fff7ed;
+      border-color: var(--primary);
+    }
+    .preset-emoji { font-size: 26px; display: block; margin-bottom: 4px; }
+    .preset-title { font-size: 12px; font-weight: 800; color: var(--text); display: block; }
+    .preset-cat { font-size: 10px; color: var(--muted); display: block; margin-top: 2px; }
+
+    /* Cart & Cards */
+    .card-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 13px;
+    }
+    .cart-item:last-child { border-bottom: none; }
+    .qty-controls { display: flex; align-items: center; gap: 6px; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 15px; font-weight: 800; }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 30;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 10px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .nav-btn.active { color: var(--primary); background: #fff7ed; }
+
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 50;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      max-width: 92vw;
+      text-align: center;
     }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h2 style="margin-top:0;">اختبار الاتصال والدخول</h2>
 
-    <form id="f">
-      <label>البريد الإلكتروني</label>
-      <input type="email" id="email" required />
+  <div id="toast" class="toast hidden"></div>
 
-      <label>كلمة المرور</label>
-      <input type="password" id="password" required />
+  <!-- شاشة تسجيل الدخول -->
+  <div id="loginScreen" class="login-wrap">
+    <div class="login-card">
+      <span class="suite-badge">Zamel Group POS</span>
+      <h1>تسجيل الدخول</h1>
+      <p>أدخل بريدك الإلكتروني وكلمة المرور لفتح نظام الكاشير والمحاسبة</p>
 
-      <button type="submit" id="subBtn">تجربة الدخول الآن</button>
-    </form>
+      <div class="form-group">
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="loginEmail" autocomplete="username" placeholder="name@example.com" />
+      </div>
+      <div class="form-group">
+        <label>كلمة المرور</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••" />
+      </div>
 
-    <button type="button" onclick="checkNow()" style="background:#334155;">فحص الجلسة الحالية</button>
-    <button type="button" onclick="doLogout()" style="background:#dc2626;">تسجيل خروج</button>
-
-    <div id="log" class="log">Ready...</div>
+      <button type="button" class="btn btn-primary btn-block" id="loginBtn" onclick="handleLoginClick()">دخول</button>
+      <div id="loginErrorBox" class="error-box hidden"></div>
+    </div>
   </div>
 
-  <script>
-    const SUPABASE_URL = "https://ltdyfuudhudgrxbiujea.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
-    const logEl = document.getElementById("log");
+  <!-- التطبيق الرئيسي -->
+  <div id="appScreen" class="hidden">
+    <header class="app-header">
+      <div class="brand-box">
+        <div id="headerLogo" class="brand-logo">ZG</div>
+        <div>
+          <div class="brand-suite">Zamel Group</div>
+          <div id="headerStoreName" class="brand-title">المتجر</div>
+          <div id="headerUserInfo" class="brand-sub"></div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="logout()">خروج</button>
+    </header>
 
-    function writeLog(txt) {
-      logEl.textContent = txt;
-    }
+    <main>
+      <!-- 1. تبويب الكاشير السريع -->
+      <section id="tab-pos">
+        <div class="pos-layout">
+          <div>
+            <div class="top-filter-box">
+              <div class="search-row">
+                <input type="search" id="searchInput" placeholder="بحث سريع عن صنف..." oninput="renderProducts()" />
+              </div>
+              <div id="categoriesBar" class="cats-bar"></div>
+            </div>
 
-    if (!window.supabase || !window.supabase.createClient) {
-      writeLog("ERROR: Supabase JS library failed to load from CDN.");
-    }
+            <div id="productsGrid" class="products-grid"></div>
+          </div>
 
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    document.getElementById("f").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      writeLog("Signing in...");
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
-
-      try {
-        const { data, error } = await db.auth.signInWithPassword({ email, password });
-        if (error) {
-          writeLog("LOGIN ERROR:\n" + JSON.stringify(error, null, 2));
-          return;
-        }
-        writeLog("LOGIN SUCCESS!\nUser ID: " + data.user.id + "\nEmail: " + data.user.email);
-      } catch (err) {
-        writeLog("EXCEPTION:\n" + (err?.message || String(err)));
-      }
-    });
-
-    async function checkNow() {
-      const { data, error } = await db.auth.getSession();
-      writeLog("SESSION CHECK:\n" + JSON.stringify({ data, error }, null, 2));
-    }
-
-    async function doLogout() {
-      await db.auth.signOut();
-      writeLog("Logged out.");
-    }
-
-    checkNow();
-  </script>
-</body>
-</html>
+          <!-- الفاتورة / السلة -->
+          <div class="pos-ticket-sticky">
+            <div class="card-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="margin:0; font-size:1
