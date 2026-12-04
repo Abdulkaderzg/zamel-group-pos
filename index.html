@@ -57,7 +57,6 @@
     .nav button { background: none; color: var(--muted); border-radius: 0; padding: 12px 4px; font-size: 12px; }
     .nav button.active { color: var(--primary); background: #fff7ed; }
 
-    /* Modal فاتورة الزبون */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 80; }
     .modal-card { background: #fff; border-radius: 16px; padding: 18px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
     .receipt-box { border: 1px dashed #94a3b8; border-radius: 12px; padding: 12px; background: #f8fafc; font-size: 13px; line-height: 1.7; margin-bottom: 12px; }
@@ -75,7 +74,6 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <!-- نافذة فاتورة الزبون -->
   <div id="receiptModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;" class="modal-actions">
@@ -124,7 +122,6 @@
     </header>
 
     <main>
-      <!-- 1. الكاشير -->
       <section id="sec-pos">
         <div class="card full-card">
           <div id="catsBar" class="cats"></div>
@@ -153,7 +150,6 @@
         </div>
       </section>
 
-      <!-- 2. الأصناف -->
       <section id="sec-items" class="hidden">
         <div class="card full-card">
           <h3 style="margin:0 0 8px; font-size:15px;">إضافة صنف جديد</h3>
@@ -185,7 +181,6 @@
         </div>
       </section>
 
-      <!-- 3. المالية والبحث بالتاريخ -->
       <section id="sec-finance" class="hidden">
         <div class="card full-card">
           <h3 style="margin:0 0 8px; font-size:15px;">بحث المبيعات والمصاريف حسب التاريخ</h3>
@@ -243,7 +238,6 @@
         </div>
       </section>
 
-      <!-- 4. الإعدادات والألوان والأقسام -->
       <section id="sec-settings" class="hidden">
         <div class="card full-card">
           <h3 style="margin:0 0 8px; font-size:15px;">إعدادات المتجر والألوان والأقسام</h3>
@@ -307,7 +301,11 @@
     }
 
     function money(n) {
-      return `${Number(n || 0).toFixed(2)} ${CURRENCY}`; }  function themeStorageKey() { return `zg_pos_theme_${store?.id || "default"}`;
+      return `${Number(n || 0).toFixed(2)} ${CURRENCY}`;
+    }
+
+    function themeStorageKey() {
+      return `zg_pos_theme_${store?.id || "default"}`;
     }
 
     function applySavedTheme() {
@@ -315,8 +313,14 @@
         const raw = localStorage.getItem(themeStorageKey());
         if (!raw) return;
         const t = JSON.parse(raw);
-        if (t.primary) document.documentElement.style.setProperty("--primary", t.primary);
-        if (t.bg) document.documentElement.style.setProperty("--bg", t.bg);
+        if (t.primary) {
+          document.documentElement.style.setProperty("--primary", t.primary);
+          document.getElementById("cfgPrimaryColor").value = t.primary;
+        }
+        if (t.bg) {
+          document.documentElement.style.setProperty("--bg", t.bg);
+          document.getElementById("cfgBgColor").value = t.bg;
+        }
       } catch (e) {}
     }
 
@@ -365,7 +369,26 @@
       const yr = d.getFullYear();
       const mo = String(d.getMonth() + 1).padStart(2, "0");
       const da = String(d.getDate()).padStart(2, "0");
-      return `${yr}-${mo}-${da}`; }  function setDefaultDateRange() { const todayStr = toInputDate(new Date()); const fromEl = document.getElementById("dateFrom"); const toEl = document.getElementById("dateTo"); if (!fromEl.value) fromEl.value = todayStr; if (!toEl.value) toEl.value = todayStr; }  function resetFinanceToday() { const todayStr = toInputDate(new Date()); document.getElementById("dateFrom").value = todayStr; document.getElementById("dateTo").value = todayStr; loadFinance(); }  function carryStorageKey() { return `zg_pos_carry_${store?.id || "default"}`;
+      return `${yr}-${mo}-${da}`;
+    }
+
+    function setDefaultDateRange() {
+      const todayStr = toInputDate(new Date());
+      const fromEl = document.getElementById("dateFrom");
+      const toEl = document.getElementById("dateTo");
+      if (!fromEl.value) fromEl.value = todayStr;
+      if (!toEl.value) toEl.value = todayStr;
+    }
+
+    function resetFinanceToday() {
+      const todayStr = toInputDate(new Date());
+      document.getElementById("dateFrom").value = todayStr;
+      document.getElementById("dateTo").value = todayStr;
+      loadFinance();
+    }
+
+    function carryStorageKey() {
+      return `zg_pos_carry_${store?.id || "default"}`;
     }
 
     function getCarryIn() {
@@ -421,298 +444,4 @@
       document.getElementById("storeTitle").textContent = store.store_name || store.name || "المتجر";
       document.getElementById("userSub").textContent = me.email;
       setDefaultDateRange();
-      document.getElementById("carryInput").value = getCarryIn() || "";
-      document.getElementById("loginView").classList.add("hidden");
-      document.getElementById("appView").classList.remove("hidden");
-
-      await refreshAll();
-    }
-
-    async function logoutNow() {
-      await db.auth.signOut();
-      location.reload();
-    }
-
-    function goTab(t) {
-      ["pos", "items", "finance", "settings"].forEach(id => {
-        document.getElementById("sec-" + id).classList.toggle("hidden", id !== t);
-        document.getElementById("n-" + id).classList.toggle("active", id === t);
-      });
-      if (t === "finance") loadFinance();
-      if (t === "settings") loadSettingsForm();
-    }
-
-    function getStoreCategories() {
-      return Array.isArray(store?.categories) && store.categories.length
-        ? store.categories
-        : ["قهوة", "وافل", "كريب", "آيس كريم"];
-    }
-
-    async function refreshAll() {
-      const cats = getStoreCategories();
-      if (activeCat !== "الكل" && !cats.includes(activeCat)) {
-        activeCat = "الكل";
-      }
-      const allCats = ["الكل", ...cats];
-      document.getElementById("catsBar").innerHTML = allCats.map(c =>
-        `<button type="button" class="chip ${activeCat === c ? "active" : ""}" onclick="setCat('${c.replace(/'/g, "\\'")}')">${c}</button>`
-      ).join("");
-      document.getElementById("pCat").innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("");
-
-      const { data } = await db.from("products").select("*").eq("store_id", store.id).order("created_at", { ascending: false });
-      products = data || [];
-      renderPosGrid();
-      renderItemsList();
-      renderCart();
-      await loadFinance();
-    }
-
-    function setCat(c) {
-      activeCat = c;
-      refreshAll();
-    }
-
-    function renderPosGrid() {
-      const list = products.filter(p => p.is_active !== false && (activeCat === "الكل" || p.category === activeCat));
-      document.getElementById("posGrid").innerHTML = list.length ? list.map(p => {
-        const visual = renderProductVisual(p.image_url);
-        const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes : [{ label: "عادي", price: 0 }];
-        return `
-          <div class="tile" onclick="addCart('${p.id}', 0)">
-            <div class="tile-icon">${visual}</div>
-            <div class="tile-name">${p.name}</div>
-            <div class="tile-sub">${p.category || ""}</div>
-            <div>${sizes.map((s, i) => `<span class="price-tag" onclick="event.stopPropagation(); addCart('${p.id}', ${i})">${s.label} • ${money(s.price)}</span>`).join("")}</div>
-          </div>
-        `;
-      }).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد أصناف، أضف صنفاً من تبويب الأصناف.</div>`;
-    }
-
-    function addCart(prodId, idx) {
-      const p = products.find(x => x.id === prodId);
-      const s = (p?.sizes || [])[idx];
-      if (!p || !s) return;
-      const key = prodId + "_" + s.label;
-      const found = cart.find(x => x.key === key);
-      if (found) found.qty += 1;
-      else cart.push({ key, product_id: p.id, name: p.name, size: s.label, price: Number(s.price), qty: 1 });
-      renderCart();
-      notify(`تمت إضافة ${p.name}`);
-    }
-
-    function clearCart() {
-      cart = [];
-      renderCart();
-    }
-
-    function renderCart() {
-      const box = document.getElementById("cartBox");
-      if (!cart.length) {
-        box.innerHTML = `<div style="color:var(--muted); font-size:13px;">اضغط على أي صنف لإضافته</div>`;
-        document.getElementById("cartTotal").textContent = money(0);
-        return;
-      }
-      let sum = 0;
-      box.innerHTML = cart.map((item, i) => {
-        sum += item.price * item.qty;
-        return `<div class="row"><div><b>${item.name}</b> (${item.size})<br><span style="color:var(--muted);">${money(item.price)} ×${item.qty}</span></div><div><button type="button" class="btn-outline btn-sm" onclick="cart[${i}].qty--; if(cart[${i}].qty<=0) cart.splice(${i},1); renderCart();">-</button> <button type="button" class="btn-outline btn-sm" onclick="cart[${i}].qty++; renderCart();">+</button></div></div>`;
-      }).join("");
-      document.getElementById("cartTotal").textContent = money(sum);
-    }
-
-    function buildReceiptHtmlAndText(itemsList, totalVal, payMethodVal, dateStr) {
-      const sName = store?.store_name || store?.name || "المتجر";
-      const rowsHtml = (itemsList || []).map(it =>
-        `<div class="row"><div><b>${it.name}</b> (${it.size || "عادي"}) × ${it.qty}</div><div><b>${money(Number(it.price) * Number(it.qty))}</b></div></div>`
-      ).join("");
-
-      const html =
-        `<div style="text-align:center; font-weight:800; font-size:15px; margin-bottom:4px;">${sName}</div>` +
-        `<div style="text-align:center; color:var(--muted); font-size:11px; margin-bottom:8px;">${dateStr} •${payMethodVal === "cash" ? "كاش" : "بطاقة/تحويل"}</div>` +
-        rowsHtml +
-        `<div style="display:flex; justify-content:space-between; font-weight:800; font-size:15px; border-top:1px solid #cbd5e1; padding-top:8px; margin-top:8px;"><span>الإجمالي</span><span>${money(totalVal)}</span></div>`;  const lines = [ `*${sName}*`,
-        `التاريخ: ${dateStr}`, `الدفع: ${payMethodVal === "cash" ? "كاش" : "بطاقة/تحويل"}`,
-        "------------------",
-        ...(itemsList || []).map(it => `${it.name} (${it.qty}) - ${money(Number(it.price) * Number(it.qty))}`), "------------------", `*الإجمالي: ${money(totalVal)}*`
-      ];
-
-      return { html, text: lines.join("\n") };
-    }
-
-    function showReceiptModal(itemsList, totalVal, payMethodVal, dateStr) {
-      const built = buildReceiptHtmlAndText(itemsList, totalVal, payMethodVal, dateStr);
-      activeReceiptText = built.text;
-      document.getElementById("receiptContent").innerHTML = built.html;
-      document.getElementById("receiptModal").classList.remove("hidden");
-    }
-
-    function closeReceiptModal() {
-      document.getElementById("receiptModal").classList.add("hidden");
-    }
-
-    function openCurrentDraftReceipt() {
-      if (!cart.length) return notify("الفاتورة فارغة");
-      const total = cart.reduce((a, b) => a + b.price * b.qty, 0);
-      showReceiptModal(cart, total, document.getElementById("payMethod").value, new Date().toLocaleString("ar-EG"));
-    }
-
-    function openSavedSaleReceipt(saleId) {
-      const s = sales.find(x => x.id === saleId);
-      if (!s) return;
-      showReceiptModal(s.items || [], s.total_amount, s.payment_method, new Date(s.created_at).toLocaleString("ar-EG"));
-    }
-
-    function printReceipt() {
-      window.print();
-    }
-
-    function shareReceiptWhatsApp() {
-      if (!activeReceiptText) return;
-      const phoneDigits = (document.getElementById("custPhone").value || "").replace(/\D/g, "");
-      const base = phoneDigits ? `https://wa.me/${phoneDigits}` : "https://wa.me/"; window.open(`${base}?text=${encodeURIComponent(activeReceiptText)}`, "_blank"); }  function shareReceiptEmail() { if (!activeReceiptText) return; const subj = encodeURIComponent(`فاتورة - ${store?.store_name || store?.name || "المتجر"}`);
-      const body = encodeURIComponent(activeReceiptText);
-      window.location.href = `mailto:?subject=${subj}&body=${body}`;
-    }
-
-    async function saveSale() {
-      if (!cart.length) return notify("الفاتورة فارغة");
-      const snapshotItems = cart.map(x => ({ ...x }));
-      const total = snapshotItems.reduce((a, b) => a + b.price * b.qty, 0);
-      const pm = document.getElementById("payMethod").value;
-
-      const { error } = await db.from("sales").insert({
-        store_id: store.id,
-        created_by: me.id,
-        items: snapshotItems,
-        total_amount: total,
-        payment_method: pm
-      });
-      if (error) return notify("خطأ في حفظ الفاتورة: " + error.message);
-
-      clearCart();
-      notify("تم حفظ الفاتورة");
-      await loadFinance();
-      showReceiptModal(snapshotItems, total, pm, new Date().toLocaleString("ar-EG"));
-    }
-
-    async function addProduct() {
-      const name = document.getElementById("pName").value.trim();
-      const price = Number(document.getElementById("pPrice").value);
-      if (!name || isNaN(price) || price <= 0) return notify("اكتب اسم الصنف والسعر");
-
-      let mediaValue = document.getElementById("pIcon").value;
-      const file = document.getElementById("pImgFile").files?.[0];
-      if (file) {
-        try {
-          mediaValue = await readImageAsCompressedDataUrl(file);
-        } catch (e) {
-          return notify("تعذر قراءة الصورة المختارة");
-        }
-      }
-
-      const { error } = await db.from("products").insert({
-        store_id: store.id,
-        name,
-        category: document.getElementById("pCat").value,
-        image_url: mediaValue,
-        sizes: [{ label: "عادي", price }]
-      });
-      if (error) return notify("خطأ في حفظ الصنف: " + error.message);
-
-      document.getElementById("pName").value = "";
-      document.getElementById("pPrice").value = "";
-      document.getElementById("pImgFile").value = "";
-      notify("تم حفظ الصنف");
-      await refreshAll();
-      goTab("pos");
-    }
-
-    function triggerRowImageChange(productId) {
-      editingRowProductId = productId;
-      document.getElementById("rowImgPicker").click();
-    }
-
-    async function applyRowImage(ev) {
-      const file = ev.target.files?.[0];
-      const pid = editingRowProductId;
-      ev.target.value = "";
-      if (!file || !pid) return;
-
-      try {
-        const dataUrl = await readImageAsCompressedDataUrl(file);
-        const { error } = await db.from("products").update({ image_url: dataUrl }).eq("id", pid);
-        if (error) return notify("تعذر تحديث الصورة: " + error.message);
-        notify("تم تحديث صورة الصنف");
-        await refreshAll();
-      } catch (e) {
-        notify("خطأ في معالجة الصورة");
-      }
-    }
-
-    function renderItemsList() {
-      document.getElementById("itemsList").innerHTML = products.length ? products.map(p => {
-        const pr = (p.sizes && p.sizes[0]) ? money(p.sizes[0].price) : money(0);
-        const thumb = renderProductVisual(p.image_url);
-        return `<div class="row"><div style="display:flex; align-items:center; gap:8px;"><span style="font-size:20px; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; border-radius:6px;">${thumb}</span><div><b>${p.name}</b> (${p.category || ""})<br><span style="color:var(--muted);">${pr}</span></div></div><button type="button" class="btn-outline btn-sm" onclick="triggerRowImageChange('${p.id}')">تغيير لصورة</button></div>`;
-      }).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد أصناف</div>`;
-    }
-
-    function calcCashTotals() {
-      const carryIn = getCarryIn();
-      const ts = sales.reduce((a, b) => a + Number(b.total_amount || 0), 0);
-      const cashSales = sales.filter(s => s.payment_method === "cash").reduce((a, b) => a + Number(b.total_amount || 0), 0);
-      const te = expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
-      const carryOut = carryIn + cashSales - te;
-      return { carryIn, ts, cashSales, te, carryOut };
-    }
-
-    function saveCarryManual() {
-      const v = Number(document.getElementById("carryInput").value || 0);
-      if (isNaN(v)) return notify("أدخل رقماً صحيحاً");
-      setCarryIn(v);
-      updateFinanceUI();
-      notify("تم حفظ المدوّر");
-    }
-
-    function closeCashShift() {
-      const t = calcCashTotals();
-      const box = document.getElementById("closeSummaryBox");
-      box.classList.remove("hidden");
-      box.innerHTML =
-        `<b>ملخص إغلاق الكاش</b><br>` +
-        `المدوّر السابق: <b>${money(t.carryIn)}</b><br>` + `إجمالي المبيعات: <b>${money(t.ts)}</b><br>` +
-        `مبيعات الكاش: <b>${money(t.cashSales)}</b><br>` + `المصاريف: <b>${money(t.te)}</b><br>` +
-        `المدوّر المرحّل للصندوق: <b style="color:var(--primary);">${money(t.carryOut)}</b>`;
-
-      setCarryIn(t.carryOut);
-      document.getElementById("carryInput").value = t.carryOut.toFixed(2);
-      updateFinanceUI();
-      notify("تم إغلاق الكاش وترحيل المدوّر");
-    }
-
-    function updateFinanceUI() {
-      const t = calcCashTotals();
-      document.getElementById("sumCarryIn").textContent = money(t.carryIn);
-      document.getElementById("sumSales").textContent = money(t.ts);
-      document.getElementById("sumExp").textContent = money(t.te);
-      document.getElementById("sumCarryOut").textContent = money(t.carryOut);
-    }
-
-    async function loadFinance() {
-      setDefaultDateRange();
-      const fromVal = document.getElementById("dateFrom").value;
-      const toVal = document.getElementById("dateTo").value;
-
-      const startIso = new Date(`${fromVal}T00:00:00`).toISOString(); const endIso = new Date(`${toVal}T23:59:59.999`).toISOString();
-
-      const [sRes, eRes] = await Promise.all([
-        db.from("sales").select("*").eq("store_id", store.id).gte("created_at", startIso).lte("created_at", endIso).order("created_at", { ascending: false }),
-        db.from("expenses").select("*").eq("store_id", store.id).gte("created_at", startIso).lte("created_at", endIso).order("created_at", { ascending: false })
-      ]);
-      sales = sRes.data || [];
-      expenses = eRes.data || [];
-      document.getElementById("carryInput").value = getCarryIn().toFixed(2);
-      updateFinanceUI();
-
-      document.getElementById("salesBox").innerHTML = sales.length
-        ? sales.map(s => `<div class="row"><div><b>${money(s.total_amount)}</b> •${s.
+      document.getElementById
