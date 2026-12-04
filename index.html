@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#ea580c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Zamel POS" />
   <title>Zamel Group POS</title>
   <style>
     :root {
@@ -82,7 +86,8 @@
       <label for="password">كلمة المرور</label>
       <input id="password" type="password" autocomplete="current-password" />
       <button id="loginBtn" type="button" class="btn-primary">دخول</button>
-      <div id="statusLog" class="log">Ready full v3...</div>
+      <button id="installBtn" type="button" class="btn-outline hidden" style="width:100%; margin-top:8px;">تثبيت التطبيق على الجهاز</button>
+      <div id="statusLog" class="log">Ready full v4 (PWA)...</div>
     </div>
   </div>
 
@@ -92,7 +97,10 @@
         <div id="storeName" style="font-weight:800; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Lumera Café &amp; Waffles</div>
         <div id="userEmail" style="font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
       </div>
-      <button id="logoutBtn" type="button" class="btn-outline btn-sm" style="flex-shrink:0;">خروج</button>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button id="appInstallBtn" type="button" class="btn-outline btn-sm hidden">تثبيت</button>
+        <button id="logoutBtn" type="button" class="btn-outline btn-sm">خروج</button>
+      </div>
     </header>
 
     <main>
@@ -253,6 +261,71 @@
     let cart = [];
     let activeCat = "الكل";
     let draftCategories = [];
+    let deferredInstallPrompt = null;
+
+    function setupPwa() {
+      const svgIcon = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#ea580c"/><text x="96" y="122" font-size="88" text-anchor="middle">☕</text></svg>`);
+      const iconUrl = `data:image/svg+xml,${svgIcon}`;
+      const manifest = {
+        name: "Zamel Group POS",
+        short_name: "Zamel POS",
+        start_url: "./",
+        scope: "./",
+        display: "standalone",
+        orientation: "any",
+        background_color: "#f1f5f9",
+        theme_color: "#ea580c",
+        icons: [
+          { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any" },
+          { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any" }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      const manifestLink = document.createElement("link");
+      manifestLink.rel = "manifest";
+      manifestLink.href = URL.createObjectURL(manifestBlob);
+      document.head.appendChild(manifestLink);
+
+      if ("serviceWorker" in navigator) {
+        const swCode = `
+          self.addEventListener("install", (e) => self.skipWaiting());
+          self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+          self.addEventListener("fetch", (e) => {
+            if (e.request.method !== "GET") return;
+            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: "application/javascript" });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        document.getElementById("installBtn").classList.remove("hidden");
+        document.getElementById("appInstallBtn").classList.remove("hidden");
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        document.getElementById("installBtn").classList.add("hidden");
+        document.getElementById("appInstallBtn").classList.add("hidden");
+        notify("تم تثبيت التطبيق بنجاح");
+      });
+    }
+
+    async function triggerInstall() {
+      if (!deferredInstallPrompt) {
+        return notify("افتح قائمة المتصفح (⋮) واختر تثبيت أو إضافة إلى الشاشة الرئيسية");
+      }
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById("installBtn").classList.add("hidden");
+      document.getElementById("appInstallBtn").classList.add("hidden");
+    }
+
+    setupPwa();
 
     function syncOrientation() {
       document.body.classList.toggle("is-landscape", window.innerWidth > window.innerHeight);
@@ -269,7 +342,7 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2000);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
     }
 
     function money(n) {
@@ -293,461 +366,4 @@
     }
 
     async function dbPost(table, body) {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
-        method: "POST",
-        headers: headers({ "Prefer": "return=representation" }),
-        body: JSON.stringify(body)
-      });
-      const text = await res.text();
-      if (!res.ok) throw new Error(text || `HTTP ${res.status}`);
-      return text ? JSON.parse(text) : [];
-    }
-
-    async function dbPatch(table, query, body) {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
-        method: "PATCH",
-        headers: headers({ "Prefer": "return=representation" }),
-        body: JSON.stringify(body)
-      });
-      const text = await res.text();
-      if (!res.ok) throw new Error(text || `HTTP ${res.status}`);
-      return text ? JSON.parse(text) : [];
-    }
-
-    function renderVisual(val) {
-      if (typeof val === "string" && val.startsWith("icon:")) return val.slice(5);
-      if (typeof val === "string" && (val.startsWith("data:image") || val.startsWith("http"))) return `<img src="${val}" alt="صنف" />`;
-      return "☕";
-    }
-
-    function toInputDate(d) {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
-
-    function setDefaultDates() {
-      const today = toInputDate(new Date());
-      if (!document.getElementById("dateFrom").value) document.getElementById("dateFrom").value = today;
-      if (!document.getElementById("dateTo").value) document.getElementById("dateTo").value = today;
-    }
-
-    function carryKey() { return `zg_pos_carry_${storeId}`; }
-    function getCarryIn() { const v = Number(localStorage.getItem(carryKey()) || 0); return isNaN(v) ? 0 : v; }
-    function setCarryIn(v) { localStorage.setItem(carryKey(), String(Number(v || 0))); }
-
-    function applyThemeFromStorage() {
-      try {
-        const raw = localStorage.getItem(`zg_pos_theme_${storeId}`);
-        if (!raw) return;
-        const t = JSON.parse(raw);
-        if (t.primary) { document.documentElement.style.setProperty("--primary", t.primary); document.getElementById("cfgPrimaryColor").value = t.primary; }
-        if (t.bg) { document.documentElement.style.setProperty("--bg", t.bg); document.getElementById("cfgBgColor").value = t.bg; }
-      } catch (_) {}
-    }
-
-    function getCategories() {
-      if (Array.isArray(storeObj?.categories) && storeObj.categories.length) return storeObj.categories;
-      const fromProd = [...new Set(products.map(p => p.category).filter(Boolean))];
-      return fromProd.length ? fromProd : ["قهوة", "وافل", "كريب", "مشروبات باردة"];
-    }
-
-    function goTab(tab) {
-      ["pos", "items", "finance", "settings"].forEach(id => {
-        document.getElementById("sec-" + id).classList.toggle("hidden", id !== tab);
-        document.getElementById("n-" + id).classList.toggle("active", id === tab);
-      });
-      if (tab === "finance") loadFinance();
-      if (tab === "settings") loadSettings();
-    }
-
-    async function loadStoreAndProducts() {
-      try {
-        const su = await dbGet(`store_users?id=eq.${encodeURIComponent(currentUser.id)}&select=*`);
-        if (su[0]?.store_id) storeId = su[0].store_id;
-      } catch (_) {}
-
-      try {
-        const st = await dbGet(`stores?id=eq.${encodeURIComponent(storeId)}&select=*`);
-        storeObj = st[0] || null;
-        if (storeObj?.store_name || storeObj?.name) {
-          document.getElementById("storeName").textContent = storeObj.store_name || storeObj.name;
-        }
-      } catch (_) {}
-
-      applyThemeFromStorage();
-      setDefaultDates();
-      document.getElementById("carryInput").value = getCarryIn().toFixed(2);
-
-      try {
-        const rows = await dbGet(`products?store_id=eq.${encodeURIComponent(storeId)}&order=created_at.desc`);
-        products = Array.isArray(rows) ? rows : [];
-      } catch (e) {
-        notify("تعذر جلب الأصناف: " + e.message);
-        products = [];
-      }
-
-      renderCats();
-      renderGrid();
-      renderItemsList();
-      renderCart();
-    }
-
-    function renderCats() {
-      const cats = ["الكل", ...getCategories()];
-      if (!cats.includes(activeCat)) activeCat = "الكل";
-      document.getElementById("catsBar").innerHTML = cats.map(c =>
-        `<button type="button" class="chip ${activeCat === c ? "active" : ""}" data-cat="${c}">${c}</button>`
-      ).join("");
-      document.querySelectorAll("#catsBar .chip").forEach(btn => {
-        btn.addEventListener("click", () => {
-          activeCat = btn.getAttribute("data-cat");
-          renderCats();
-          renderGrid();
-        });
-      });
-      document.getElementById("pCat").innerHTML = getCategories().map(c => `<option value="${c}">${c}</option>`).join("");
-    }
-
-    function renderGrid() {
-      const list = products.filter(p => p.is_active !== false && (activeCat === "الكل" || p.category === activeCat));
-      const grid = document.getElementById("itemsGrid");
-      if (!list.length) {
-        grid.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد أصناف، انتقل لتبويب الأصناف واضغط "تعبئة قائمة الكوفي والوافل".</div>`;
-        return;
-      }
-      grid.innerHTML = list.map(p => {
-        const price = Array.isArray(p.sizes) && p.sizes[0] ? Number(p.sizes[0].price || 0) : Number(p.price || 0);
-        return `<div class="tile" data-id="${p.id}" data-name="${p.name}" data-price="${price}">
-          <div class="tile-icon">${renderVisual(p.image_url)}</div>
-          <div class="tile-name">${p.name}</div>
-          <div class="tile-sub">${p.category || ""}</div>
-          <div class="tile-price">${money(price)}</div>
-        </div>`;
-      }).join("");
-
-      grid.querySelectorAll(".tile").forEach(el => {
-        el.addEventListener("click", () => {
-          addToCart(el.getAttribute("data-id"), el.getAttribute("data-name"), Number(el.getAttribute("data-price")));
-        });
-      });
-    }
-
-    function renderItemsList() {
-      const box = document.getElementById("itemsList");
-      box.innerHTML = products.length ? products.map(p => {
-        const pr = Array.isArray(p.sizes) && p.sizes[0] ? money(p.sizes[0].price) : money(0);
-        return `<div class="row">
-          <div class="item-row-left">
-            <span class="item-thumb">${renderVisual(p.image_url)}</span>
-            <div class="item-meta"><b>${p.name}</b><span>${p.category || ""} • ${pr}</span></div>
-          </div>
-        </div>`;
-      }).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد أصناف</div>`;
-    }
-
-    function addToCart(id, name, price) {
-      const found = cart.find(x => x.product_id === id);
-      if (found) found.qty += 1;
-      else cart.push({ product_id: id, name, size: "عادي", price, qty: 1 });
-      renderCart();
-      notify(`تمت إضافة ${name}`);
-    }
-
-    function renderCart() {
-      const box = document.getElementById("cartBox");
-      if (!cart.length) {
-        box.innerHTML = `<div style="color:var(--muted); font-size:13px;">اضغط على أي صنف لإضافته</div>`;
-        document.getElementById("cartTotal").textContent = money(0);
-        return;
-      }
-      let total = 0;
-      box.innerHTML = cart.map((item, idx) => {
-        total += item.price * item.qty;
-        return `<div class="row">
-          <div class="item-meta"><b>${item.name}</b><span>${money(item.price)} × ${item.qty}</span></div>
-          <div style="display:flex; gap:6px; flex-shrink:0;">
-            <button type="button" class="btn-outline btn-sm" onclick="changeQty(${idx}, -1)">-</button>
-            <button type="button" class="btn-outline btn-sm" onclick="changeQty(${idx}, 1)">+</button>
-          </div>
-        </div>`;
-      }).join("");
-      document.getElementById("cartTotal").textContent = money(total);
-    }
-
-    function changeQty(idx, delta) {
-      if (!cart[idx]) return;
-      cart[idx].qty += delta;
-      if (cart[idx].qty <= 0) cart.splice(idx, 1);
-      renderCart();
-    }
-
-    function readCompressedImage(file) {
-      return new Promise((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            const max = 220;
-            let w = img.width, h = img.height;
-            if (w > h && w > max) { h = Math.round((h * max) / w); w = max; }
-            else if (h >= w && h > max) { w = Math.round((w * max) / h); h = max; }
-            const c = document.createElement("canvas");
-            c.width = w; c.height = h;
-            c.getContext("2d").drawImage(img, 0, 0, w, h);
-            resolve(c.toDataURL("image/jpeg", 0.72));
-          };
-          img.onerror = reject; img.src = r.result;
-        };
-        r.onerror = reject; r.readAsDataURL(file);
-      });
-    }
-
-    async function addProduct() {
-      const name = document.getElementById("pName").value.trim();
-      const price = Number(document.getElementById("pPrice").value);
-      const cat = document.getElementById("pCat").value;
-      if (!name || isNaN(price) || price <= 0) return notify("اكتب اسم الصنف والسعر");
-
-      let media = document.getElementById("pIcon").value;
-      const file = document.getElementById("pImgFile").files?.[0];
-      if (file) media = await readCompressedImage(file);
-
-      try {
-        await dbPost("products", {
-          store_id: storeId,
-          name,
-          category: cat,
-          image_url: media,
-          sizes: [{ label: "عادي", price }]
-        });
-        document.getElementById("pName").value = "";
-        document.getElementById("pPrice").value = "";
-        document.getElementById("pImgFile").value = "";
-        notify("تم حفظ الصنف");
-        await loadStoreAndProducts();
-        goTab("pos");
-      } catch (e) {
-        notify("تعذر حفظ الصنف: " + e.message);
-      }
-    }
-
-    async function seedPresets() {
-      const existing = new Set(products.map(p => (p.name || "").trim()));
-      const missing = PRESET_ITEMS.filter(item => !existing.has(item.name)).map(item => ({
-        store_id: storeId,
-        name: item.name,
-        category: item.category,
-        image_url: item.icon,
-        sizes: [{ label: "عادي", price: item.price }]
-      }));
-      if (!missing.length) return notify("الأصناف مضافة مسبقاً");
-      try {
-        await dbPost("products", missing);
-        notify(`تمت إضافة ${missing.length} صنف`);
-        await loadStoreAndProducts();
-      } catch (e) {
-        notify("تعذر إضافة الأصناف: " + e.message);
-      }
-    }
-
-    async function saveSale() {
-      if (!cart.length) return notify("الفاتورة فارغة");
-      const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-      const pm = document.getElementById("payMethod").value;
-      try {
-        await dbPost("sales", {
-          store_id: storeId,
-          created_by: currentUser.id,
-          items: cart,
-          total_amount: total,
-          payment_method: pm
-        });
-        cart = [];
-        renderCart();
-        notify(`تم حفظ الفاتورة (${money(total)})`);
-      } catch (e) {
-        notify("تعذر حفظ الفاتورة: " + e.message);
-      }
-    }
-
-    function calcTotals() {
-      const carryIn = getCarryIn();
-      const ts = sales.reduce((a, b) => a + Number(b.total_amount || 0), 0);
-      const cashSales = sales.filter(s => s.payment_method === "cash").reduce((a, b) => a + Number(b.total_amount || 0), 0);
-      const te = expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
-      return { carryIn, ts, cashSales, te, carryOut: carryIn + cashSales - te };
-    }
-
-    function updateFinanceUI() {
-      const t = calcTotals();
-      document.getElementById("sumCarryIn").textContent = money(t.carryIn);
-      document.getElementById("sumSales").textContent = money(t.ts);
-      document.getElementById("sumExp").textContent = money(t.te);
-      document.getElementById("sumCarryOut").textContent = money(t.carryOut);
-    }
-
-    async function loadFinance() {
-      setDefaultDates();
-      const startIso = encodeURIComponent(new Date(`${document.getElementById("dateFrom").value}T00:00:00`).toISOString());
-      const endIso = encodeURIComponent(new Date(`${document.getElementById("dateTo").value}T23:59:59.999`).toISOString());
-      const sid = encodeURIComponent(storeId);
-
-      const [sRes, eRes] = await Promise.allSettled([
-        dbGet(`sales?store_id=eq.${sid}&created_at=gte.${startIso}&created_at=lte.${endIso}&order=created_at.desc`),
-        dbGet(`expenses?store_id=eq.${sid}&created_at=gte.${startIso}&created_at=lte.${endIso}&order=created_at.desc`)
-      ]);
-
-      sales = sRes.status === "fulfilled" && Array.isArray(sRes.value) ? sRes.value : [];
-      expenses = eRes.status === "fulfilled" && Array.isArray(eRes.value) ? eRes.value : [];
-      document.getElementById("carryInput").value = getCarryIn().toFixed(2);
-      updateFinanceUI();
-
-      document.getElementById("salesBox").innerHTML = sales.length ? sales.map(s =>
-        `<div class="row"><div class="item-meta"><b>${money(s.total_amount)}</b> • ${s.payment_method === "cash" ? "كاش" : "بطاقة/تحويل"}<span>${new Date(s.created_at).toLocaleString("ar-EG")}</span></div></div>`
-      ).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد مبيعات في هذه الفترة</div>`;
-
-      document.getElementById("expensesBox").innerHTML = expenses.length ? expenses.map(e =>
-        `<div class="row"><div class="item-meta"><b>${e.title}</b></div><b style="color:var(--danger); flex-shrink:0;">${money(e.amount)}</b></div>`
-      ).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد مصاريف في هذه الفترة</div>`;
-    }
-
-    async function addExpense() {
-      const title = document.getElementById("eTitle").value.trim();
-      const amount = Number(document.getElementById("eAmount").value);
-      if (!title || isNaN(amount) || amount <= 0) return notify("اكتب البيان والمبلغ");
-      try {
-        await dbPost("expenses", { store_id: storeId, created_by: currentUser.id, title, category: "تشغيلي", amount });
-        document.getElementById("eTitle").value = "";
-        document.getElementById("eAmount").value = "";
-        notify("تم حفظ المصروف");
-        await loadFinance();
-      } catch (e) {
-        notify("تعذر حفظ المصروف: " + e.message);
-      }
-    }
-
-    function saveCarry() {
-      setCarryIn(Number(document.getElementById("carryInput").value || 0));
-      updateFinanceUI();
-      notify("تم حفظ المدوّر");
-    }
-
-    function closeShift() {
-      const t = calcTotals();
-      const box = document.getElementById("closeSummaryBox");
-      box.classList.remove("hidden");
-      box.innerHTML = `<b>ملخص إغلاق الكاش</b><br>المدوّر السابق: <b>${money(t.carryIn)}</b><br>إجمالي المبيعات: <b>${money(t.ts)}</b><br>مبيعات الكاش: <b>${money(t.cashSales)}</b><br>المصاريف: <b>${money(t.te)}</b><br>المدوّر المرحّل: <b style="color:var(--primary);">${money(t.carryOut)}</b>`;
-      setCarryIn(t.carryOut);
-      document.getElementById("carryInput").value = t.carryOut.toFixed(2);
-      updateFinanceUI();
-      notify("تم إغلاق الكاش وترحيل المدوّر");
-    }
-
-    function loadSettings() {
-      document.getElementById("cfgName").value = storeObj?.store_name || storeObj?.name || document.getElementById("storeName").textContent;
-      draftCategories = [...getCategories()];
-      renderDraftCats();
-    }
-
-    function renderDraftCats() {
-      document.getElementById("cfgCatsList").innerHTML = draftCategories.map((c, idx) =>
-        `<span class="cat-pill">${c} <button type="button" onclick="removeDraftCat(${idx})">×</button></span>`
-      ).join("");
-    }
-
-    function removeDraftCat(idx) {
-      draftCategories.splice(idx, 1);
-      renderDraftCats();
-    }
-
-    async function saveSettings() {
-      const newName = document.getElementById("cfgName").value.trim();
-      if (!newName || !draftCategories.length) return notify("أدخل اسم المتجر وقسماً واحداً على الأقل");
-
-      const primary = document.getElementById("cfgPrimaryColor").value;
-      const bg = document.getElementById("cfgBgColor").value;
-      localStorage.setItem(`zg_pos_theme_${storeId}`, JSON.stringify({ primary, bg }));
-      document.documentElement.style.setProperty("--primary", primary);
-      document.documentElement.style.setProperty("--bg", bg);
-      document.getElementById("storeName").textContent = newName;
-
-      try {
-        await dbPatch("stores", `id=eq.${encodeURIComponent(storeId)}`, { store_name: newName, categories: draftCategories });
-        storeObj = { ...(storeObj || {}), store_name: newName, categories: [...draftCategories] };
-        renderCats();
-        notify("تم حفظ الإعدادات");
-      } catch (e) {
-        notify("تم حفظ الألوان والاسم محلياً (تنبيه قاعدة البيانات: " + e.message + ")");
-      }
-    }
-
-    async function handleLogin() {
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
-      const btn = document.getElementById("loginBtn");
-      if (!email || !password) return setLog("Error: enter email and password.");
-
-      btn.disabled = true;
-      btn.textContent = "جاري الدخول...";
-      setLog("Sending login request...");
-
-      try {
-        const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": SUPABASE_KEY,
-            "Authorization": `Bearer ${SUPABASE_KEY}`
-          },
-          body: JSON.stringify({ email, password })
-        });
-        const raw = await res.text();
-        let data = {};
-        try { data = raw ? JSON.parse(raw) : {}; } catch (_) {}
-
-        if (!res.ok || !data.access_token) {
-          setLog(`HTTP ${res.status} - ${data.error_description || data.msg || raw || "Login failed"}`);
-          return;
-        }
-
-        token = data.access_token;
-        currentUser = data.user;
-        document.getElementById("userEmail").textContent = currentUser?.email || email;
-        document.getElementById("loginBox").classList.add("hidden");
-        document.getElementById("appBox").classList.remove("hidden");
-        await loadStoreAndProducts();
-      } catch (err) {
-        setLog("Error: " + (err?.message || String(err)));
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "دخول";
-      }
-    }
-
-    document.getElementById("loginBtn").addEventListener("click", handleLogin);
-    document.getElementById("logoutBtn").addEventListener("click", () => location.reload());
-    document.getElementById("seedBtn").addEventListener("click", seedPresets);
-    document.getElementById("clearBtn").addEventListener("click", () => { cart = []; renderCart(); });
-    document.getElementById("saveSaleBtn").addEventListener("click", saveSale);
-    document.getElementById("addProdBtn").addEventListener("click", addProduct);
-    document.getElementById("searchFinBtn").addEventListener("click", loadFinance);
-    document.getElementById("todayFinBtn").addEventListener("click", () => {
-      const t = toInputDate(new Date());
-      document.getElementById("dateFrom").value = t;
-      document.getElementById("dateTo").value = t;
-      loadFinance();
-    });
-    document.getElementById("saveCarryBtn").addEventListener("click", saveCarry);
-    document.getElementById("closeShiftBtn").addEventListener("click", closeShift);
-    document.getElementById("addExpBtn").addEventListener("click", addExpense);
-    document.getElementById("addCatBtn").addEventListener("click", () => {
-      const inp = document.getElementById("newCatInput");
-      const v = inp.value.trim();
-      if (!v) return;
-      if (!draftCategories.includes(v)) draftCategories.push(v);
-      inp.value = "";
-      renderDraftCats();
-    });
-    document.getElementById("saveCfgBtn").addEventListener("click", saveSettings);
-  </script>
-</body>
-</html>
+      
