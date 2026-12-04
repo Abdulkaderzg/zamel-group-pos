@@ -17,15 +17,16 @@
       --danger: #dc2626;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { max-width: 100%; overflow-x: hidden; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 78px; }
     .hidden { display: none !important; }
     .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; width: 100%; max-width: 420px; margin-bottom: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; width: 100%; max-width: 420px; margin-bottom: 12px; overflow: hidden; }
     .full-card { max-width: 100%; }
     label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 4px; }
-    input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #fff; color: var(--text); font-family: inherit; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #fff; color: var(--text); font-family: inherit; max-width: 100%; }
     input[type="color"] { padding: 4px; height: 42px; cursor: pointer; }
-    button { border: none; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    button { border: none; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; max-width: 100%; }
     .btn-primary { width: 100%; margin-top: 12px; background: var(--primary); color: #fff; }
     .btn-success { width: 100%; background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
@@ -33,9 +34,9 @@
     .btn-sm { padding: 6px 10px; font-size: 12px; }
     .log { margin-top: 12px; background: #0f172a; color: #f8fafc; padding: 10px; border-radius: 10px; font-size: 12px; direction: ltr; text-align: left; white-space: pre-wrap; word-break: break-word; min-height: 44px; }
     header { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    main { max-width: 1180px; margin: 0 auto; padding: 12px; }
+    main { max-width: 1180px; margin: 0 auto; padding: 12px; width: 100%; }
     .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
-    .chip { padding: 7px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .chip { padding: 7px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 12px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
     .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
     .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -43,15 +44,21 @@
     body.is-landscape #sec-pos { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; align-items: start; }
     body.is-landscape #sec-pos .card { margin-bottom: 0; }
 
-    .tile { background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 8px; text-align: center; cursor: pointer; min-width: 0; }
-    .tile-icon { font-size: 26px; height: 52px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 8px; background: #f8fafc; margin-bottom: 5px; }
-    .tile-icon img { width: 100%; height: 100%; object-fit: cover; }
+    .tile { background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 8px; text-align: center; cursor: pointer; min-width: 0; overflow: hidden; }
+    .tile-icon { font-size: 26px; height: 52px; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 8px; background: #f8fafc; margin-bottom: 5px; }
+    .tile-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .tile-name { font-weight: 800; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tile-sub { font-size: 10px; color: var(--muted); margin: 2px 0 4px; }
+    .tile-sub { font-size: 10px; color: var(--muted); margin: 2px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tile-price { font-size: 11px; font-weight: 800; color: var(--primary); }
 
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 13px; min-width: 0; }
     .row:last-child { border-bottom: none; }
+    .item-row-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .item-thumb { width: 44px; height: 44px; min-width: 44px; max-width: 44px; border-radius: 8px; background: #f8fafc; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 20px; overflow: hidden; flex-shrink: 0; }
+    .item-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .item-meta { min-width: 0; flex: 1; }
+    .item-meta b, .item-meta span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
     .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
     .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
     .close-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 12px; margin-top: 10px; font-size: 13px; line-height: 1.7; }
@@ -75,17 +82,17 @@
       <label for="password">كلمة المرور</label>
       <input id="password" type="password" autocomplete="current-password" />
       <button id="loginBtn" type="button" class="btn-primary">دخول</button>
-      <div id="statusLog" class="log">Ready full v1...</div>
+      <div id="statusLog" class="log">Ready full v2...</div>
     </div>
   </div>
 
   <div id="appBox" class="hidden">
     <header>
-      <div>
-        <div id="storeName" style="font-weight:800; font-size:15px;">Lumera Café &amp; Waffles</div>
-        <div id="userEmail" style="font-size:11px; color:var(--muted);"></div>
+      <div style="min-width:0;">
+        <div id="storeName" style="font-weight:800; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Lumera Café &amp; Waffles</div>
+        <div id="userEmail" style="font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
       </div>
-      <button id="logoutBtn" type="button" class="btn-outline btn-sm">خروج</button>
+      <button id="logoutBtn" type="button" class="btn-outline btn-sm" style="flex-shrink:0;">خروج</button>
     </header>
 
     <main>
@@ -429,9 +436,9 @@
       box.innerHTML = products.length ? products.map(p => {
         const pr = Array.isArray(p.sizes) && p.sizes[0] ? money(p.sizes[0].price) : money(0);
         return `<div class="row">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:20px; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; background:#f8fafc;">${renderVisual(p.image_url)}</span>
-            <div><b>${p.name}</b> (${p.category || ""})<br><span style="color:var(--muted);">${pr}</span></div>
+          <div class="item-row-left">
+            <span class="item-thumb">${renderVisual(p.image_url)}</span>
+            <div class="item-meta"><b>${p.name}</b><span>${p.category || ""} • ${pr}</span></div>
           </div>
         </div>`;
       }).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد أصناف</div>`;
@@ -456,8 +463,8 @@
       box.innerHTML = cart.map((item, idx) => {
         total += item.price * item.qty;
         return `<div class="row">
-          <div><b>${item.name}</b><br><span style="color:var(--muted);">${money(item.price)} × ${item.qty}</span></div>
-          <div>
+          <div class="item-meta"><b>${item.name}</b><span>${money(item.price)} × ${item.qty}</span></div>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
             <button type="button" class="btn-outline btn-sm" onclick="changeQty(${idx}, -1)">-</button>
             <button type="button" class="btn-outline btn-sm" onclick="changeQty(${idx}, 1)">+</button>
           </div>
@@ -564,183 +571,4 @@
 
     function calcTotals() {
       const carryIn = getCarryIn();
-      const ts = sales.reduce((a, b) => a + Number(b.total_amount || 0), 0);
-      const cashSales = sales.filter(s => s.payment_method === "cash").reduce((a, b) => a + Number(b.total_amount || 0), 0);
-      const te = expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
-      return { carryIn, ts, cashSales, te, carryOut: carryIn + cashSales - te };
-    }
-
-    function updateFinanceUI() {
-      const t = calcTotals();
-      document.getElementById("sumCarryIn").textContent = money(t.carryIn);
-      document.getElementById("sumSales").textContent = money(t.ts);
-      document.getElementById("sumExp").textContent = money(t.te);
-      document.getElementById("sumCarryOut").textContent = money(t.carryOut);
-    }
-
-    async function loadFinance() {
-      setDefaultDates();
-      const startIso = encodeURIComponent(new Date(`${document.getElementById("dateFrom").value}T00:00:00`).toISOString());
-      const endIso = encodeURIComponent(new Date(`${document.getElementById("dateTo").value}T23:59:59.999`).toISOString());
-      const sid = encodeURIComponent(storeId);
-
-      const [sRes, eRes] = await Promise.allSettled([
-        dbGet(`sales?store_id=eq.${sid}&created_at=gte.${startIso}&created_at=lte.${endIso}&order=created_at.desc`),
-        dbGet(`expenses?store_id=eq.${sid}&created_at=gte.${startIso}&created_at=lte.${endIso}&order=created_at.desc`)
-      ]);
-
-      sales = sRes.status === "fulfilled" && Array.isArray(sRes.value) ? sRes.value : [];
-      expenses = eRes.status === "fulfilled" && Array.isArray(eRes.value) ? eRes.value : [];
-      document.getElementById("carryInput").value = getCarryIn().toFixed(2);
-      updateFinanceUI();
-
-      document.getElementById("salesBox").innerHTML = sales.length ? sales.map(s =>
-        `<div class="row"><div><b>${money(s.total_amount)}</b> • ${s.payment_method === "cash" ? "كاش" : "بطاقة/تحويل"}<br><span style="color:var(--muted); font-size:11px;">${new Date(s.created_at).toLocaleString("ar-EG")}</span></div></div>`
-      ).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد مبيعات في هذه الفترة</div>`;
-
-      document.getElementById("expensesBox").innerHTML = expenses.length ? expenses.map(e =>
-        `<div class="row"><div><b>${e.title}</b></div><div><b style="color:var(--danger);">${money(e.amount)}</b></div></div>`
-      ).join("") : `<div style="color:var(--muted); font-size:13px;">لا توجد مصاريف في هذه الفترة</div>`;
-    }
-
-    async function addExpense() {
-      const title = document.getElementById("eTitle").value.trim();
-      const amount = Number(document.getElementById("eAmount").value);
-      if (!title || isNaN(amount) || amount <= 0) return notify("اكتب البيان والمبلغ");
-      try {
-        await dbPost("expenses", { store_id: storeId, created_by: currentUser.id, title, category: "تشغيلي", amount });
-        document.getElementById("eTitle").value = "";
-        document.getElementById("eAmount").value = "";
-        notify("تم حفظ المصروف");
-        await loadFinance();
-      } catch (e) {
-        notify("تعذر حفظ المصروف: " + e.message);
-      }
-    }
-
-    function saveCarry() {
-      setCarryIn(Number(document.getElementById("carryInput").value || 0));
-      updateFinanceUI();
-      notify("تم حفظ المدوّر");
-    }
-
-    function closeShift() {
-      const t = calcTotals();
-      const box = document.getElementById("closeSummaryBox");
-      box.classList.remove("hidden");
-      box.innerHTML = `<b>ملخص إغلاق الكاش</b><br>المدوّر السابق: <b>${money(t.carryIn)}</b><br>إجمالي المبيعات: <b>${money(t.ts)}</b><br>مبيعات الكاش: <b>${money(t.cashSales)}</b><br>المصاريف: <b>${money(t.te)}</b><br>المدوّر المرحّل: <b style="color:var(--primary);">${money(t.carryOut)}</b>`;
-      setCarryIn(t.carryOut);
-      document.getElementById("carryInput").value = t.carryOut.toFixed(2);
-      updateFinanceUI();
-      notify("تم إغلاق الكاش وترحيل المدوّر");
-    }
-
-    function loadSettings() {
-      document.getElementById("cfgName").value = storeObj?.store_name || storeObj?.name || document.getElementById("storeName").textContent;
-      draftCategories = [...getCategories()];
-      renderDraftCats();
-    }
-
-    function renderDraftCats() {
-      document.getElementById("cfgCatsList").innerHTML = draftCategories.map((c, idx) =>
-        `<span class="cat-pill">${c} <button type="button" onclick="removeDraftCat(${idx})">×</button></span>`
-      ).join("");
-    }
-
-    function removeDraftCat(idx) {
-      draftCategories.splice(idx, 1);
-      renderDraftCats();
-    }
-
-    async function saveSettings() {
-      const newName = document.getElementById("cfgName").value.trim();
-      if (!newName || !draftCategories.length) return notify("أدخل اسم المتجر وقسماً واحداً على الأقل");
-
-      const primary = document.getElementById("cfgPrimaryColor").value;
-      const bg = document.getElementById("cfgBgColor").value;
-      localStorage.setItem(`zg_pos_theme_${storeId}`, JSON.stringify({ primary, bg }));
-      document.documentElement.style.setProperty("--primary", primary);
-      document.documentElement.style.setProperty("--bg", bg);
-      document.getElementById("storeName").textContent = newName;
-
-      try {
-        await dbPatch("stores", `id=eq.${encodeURIComponent(storeId)}`, { store_name: newName, categories: draftCategories });
-        storeObj = { ...(storeObj || {}), store_name: newName, categories: [...draftCategories] };
-        renderCats();
-        notify("تم حفظ الإعدادات");
-      } catch (e) {
-        notify("تم حفظ الألوان والاسم محلياً (تنبيه قاعدة البيانات: " + e.message + ")");
-      }
-    }
-
-    async function handleLogin() {
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
-      const btn = document.getElementById("loginBtn");
-      if (!email || !password) return setLog("Error: enter email and password.");
-
-      btn.disabled = true;
-      btn.textContent = "جاري الدخول...";
-      setLog("Sending login request...");
-
-      try {
-        const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": SUPABASE_KEY,
-            "Authorization": `Bearer ${SUPABASE_KEY}`
-          },
-          body: JSON.stringify({ email, password })
-        });
-        const raw = await res.text();
-        let data = {};
-        try { data = raw ? JSON.parse(raw) : {}; } catch (_) {}
-
-        if (!res.ok || !data.access_token) {
-          setLog(`HTTP ${res.status} - ${data.error_description || data.msg || raw || "Login failed"}`);
-          return;
-        }
-
-        token = data.access_token;
-        currentUser = data.user;
-        document.getElementById("userEmail").textContent = currentUser?.email || email;
-        document.getElementById("loginBox").classList.add("hidden");
-        document.getElementById("appBox").classList.remove("hidden");
-        await loadStoreAndProducts();
-      } catch (err) {
-        setLog("Error: " + (err?.message || String(err)));
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "دخول";
-      }
-    }
-
-    document.getElementById("loginBtn").addEventListener("click", handleLogin);
-    document.getElementById("logoutBtn").addEventListener("click", () => location.reload());
-    document.getElementById("seedBtn").addEventListener("click", seedPresets);
-    document.getElementById("clearBtn").addEventListener("click", () => { cart = []; renderCart(); });
-    document.getElementById("saveSaleBtn").addEventListener("click", saveSale);
-    document.getElementById("addProdBtn").addEventListener("click", addProduct);
-    document.getElementById("searchFinBtn").addEventListener("click", loadFinance);
-    document.getElementById("todayFinBtn").addEventListener("click", () => {
-      const t = toInputDate(new Date());
-      document.getElementById("dateFrom").value = t;
-      document.getElementById("dateTo").value = t;
-      loadFinance();
-    });
-    document.getElementById("saveCarryBtn").addEventListener("click", saveCarry);
-    document.getElementById("closeShiftBtn").addEventListener("click", closeShift);
-    document.getElementById("addExpBtn").addEventListener("click", addExpense);
-    document.getElementById("addCatBtn").addEventListener("click", () => {
-      const inp = document.getElementById("newCatInput");
-      const v = inp.value.trim();
-      if (!v) return;
-      if (!draftCategories.includes(v)) draftCategories.push(v);
-      inp.value = "";
-      renderDraftCats();
-    });
-    document.getElementById("saveCfgBtn").addEventListener("click", saveSettings);
-  </script>
-</body>
-</html>
+      const ts = sales.
