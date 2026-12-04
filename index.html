@@ -110,7 +110,7 @@
     /* Main Container */
     main { padding: 12px; max-width: 1280px; margin: 0 auto; }
 
-    /* POS Split Layout */
+    /* POS Split Layout on Wide / Tablet / Landscape Screens */
     .pos-layout {
       display: grid;
       grid-template-columns: 1fr;
@@ -199,7 +199,7 @@
       border-color: var(--primary);
     }
 
-    /* POS Tile Grid */
+    /* POS Tile Grid (Touch-first like Restaurant / Cafe Kiosk) */
     .products-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
@@ -215,7 +215,7 @@
       align-items: center;
       text-align: center;
       cursor: pointer;
-      transition: transform 0.08s ease, border-color 0.15s ease;
+      transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .pos-tile:active {
       transform: scale(0.97);
@@ -266,7 +266,7 @@
       font-weight: 700;
     }
 
-    /* Quick Preset Buttons */
+    /* Quick Preset Buttons in Products Tab */
     .presets-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
@@ -290,7 +290,7 @@
     .preset-title { font-size: 12px; font-weight: 800; color: var(--text); display: block; }
     .preset-cat { font-size: 10px; color: var(--muted); display: block; margin-top: 2px; }
 
-    /* Cart & Cards */
+    /* Cart Box */
     .card-box {
       background: var(--card);
       border: 1px solid var(--border);
@@ -310,6 +310,7 @@
     .cart-item:last-child { border-bottom: none; }
     .qty-controls { display: flex; align-items: center; gap: 6px; }
 
+    /* Stats Grid */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -326,6 +327,7 @@
     .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     .stat-val { font-size: 15px; font-weight: 800; }
 
+    /* Bottom Navigation */
     nav.bottom-nav {
       position: fixed;
       bottom: 0;
@@ -377,18 +379,18 @@
       <span class="suite-badge">Zamel Group POS</span>
       <h1>تسجيل الدخول</h1>
       <p>أدخل بريدك الإلكتروني وكلمة المرور لفتح نظام الكاشير والمحاسبة</p>
-
-      <div class="form-group">
-        <label>البريد الإلكتروني</label>
-        <input type="email" id="loginEmail" autocomplete="username" placeholder="name@example.com" />
+      <div>
+        <div class="form-group">
+          <label>البريد الإلكتروني</label>
+          <input type="email" id="loginEmail" autocomplete="username" placeholder="name@example.com" />
+        </div>
+        <div class="form-group">
+          <label>كلمة المرور</label>
+          <input type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••" />
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="loginBtn" onclick="handleLoginClick()">دخول</button>
+        <div id="loginErrorBox" class="error-box hidden"></div>
       </div>
-      <div class="form-group">
-        <label>كلمة المرور</label>
-        <input type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••" />
-      </div>
-
-      <button type="button" class="btn btn-primary btn-block" id="loginBtn" onclick="handleLoginClick()">دخول</button>
-      <div id="loginErrorBox" class="error-box hidden"></div>
     </div>
   </div>
 
@@ -548,3 +550,167 @@
             <div class="form-group">
               <label>بيان المصروف</label>
               <input type="text" id="expTitle" placeholder="مثال: حليب، كاسات، صيانة..." />
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+              <div class="form-group">
+                <label>التصنيف</label>
+                <input type="text" id="expCategory" value="تشغيلي" />
+              </div>
+              <div class="form-group">
+                <label>المبلغ</label>
+                <input type="number" step="0.01" id="expAmount" placeholder="0.00" />
+              </div>
+            </div>
+            <button type="button" class="btn btn-danger btn-block" onclick="handleAddExpense()">إضافة المصروف</button>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <h3 style="margin:0 0 10px; font-size:16px;">آخر المبيعات</h3>
+          <div id="salesList"></div>
+        </div>
+
+        <div class="card-box">
+          <h3 style="margin:0 0 10px; font-size:16px;">آخر المصاريف</h3>
+          <div id="expensesList"></div>
+        </div>
+      </section>
+
+      <!-- 4. تبويب إعدادات المتجر -->
+      <section id="tab-settings" class="hidden">
+        <div class="card-box">
+          <h3 style="margin:0 0 12px; font-size:16px;">إعدادات المتجر</h3>
+          <div>
+            <div class="form-group">
+              <label>اسم المتجر / الفرع</label>
+              <input type="text" id="cfgStoreName" />
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+              <div class="form-group">
+                <label>رمز العملة</label>
+                <input type="text" id="cfgCurrency" placeholder="USD / SYP / SAR" />
+              </div>
+              <div class="form-group">
+                <label>اللون الأساسي</label>
+                <input type="color" id="cfgColor" style="height:44px; padding:4px;" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>الأقسام (افصل بين كل قسم بفاصلة)</label>
+              <input type="text" id="cfgCategories" />
+            </div>
+            <div class="form-group">
+              <label>رابط الشعار Logo URL (اختياري)</label>
+              <input type="url" id="cfgLogoUrl" placeholder="https://..." />
+            </div>
+            <button type="button" class="btn btn-primary btn-block" onclick="handleSaveSettings()">حفظ الإعدادات</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- الشريط السفلي للتنقل -->
+    <nav class="bottom-nav">
+      <button type="button" class="nav-btn active" data-tab="pos" onclick="switchTab('pos')">الكاشير</button>
+      <button type="button" class="nav-btn" data-tab="products" onclick="switchTab('products')">الأصناف</button>
+      <button type="button" class="nav-btn" data-tab="finance" onclick="switchTab('finance')">المالية</button>
+      <button type="button" class="nav-btn" data-tab="settings" onclick="switchTab('settings')">الإعدادات</button>
+    </nav>
+  </div>
+
+  <script>
+    const BRAND_SUITE_NAME = "Zamel Group";
+    const SUPABASE_URL = "https://ltdyfuudhudgrxbiujea.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
+
+    const db = (window.supabase && window.supabase.createClient)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    const PRESET_ITEMS = [
+      { emoji: "☕", name: "إسبريسو", category: "قهوة" },
+      { emoji: "🧋", name: "لاتيه", category: "قهوة" },
+      { emoji: "🥛", name: "كابتشينو", category: "قهوة" },
+      { emoji: "🍫", name: "موكا", category: "قهوة" },
+      { emoji: "🧇", name: "وافل نوتيلا", category: "وافل" },
+      { emoji: "🥜", name: "وافل فستق", category: "وافل" },
+      { emoji: "🥞", name: "كريب شوكولا", category: "كريب" },
+      { emoji: "🍨", name: "آيس كريم", category: "آيس كريم" },
+      { emoji: "🍰", name: "تشيز كيك", category: "وافل" },
+      { emoji: "🍹", name: "عصير فريش", category: "قهوة" },
+      { emoji: "🍵", name: "شاي بالنعناع", category: "قهوة" },
+      { emoji: "🥐", name: "كرواسون", category: "وافل" }
+    ];
+
+    let currentUser = null;
+    let storeUser = null;
+    let storeConfig = null;
+    let products = [];
+    let sales = [];
+    let expenses = [];
+    let cart = [];
+    let activeCategory = "الكل";
+    let selectedPresetIndex = 0;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    function showLoginError(msg) {
+      const box = document.getElementById("loginErrorBox");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    function clearLoginError() {
+      const box = document.getElementById("loginErrorBox");
+      box.textContent = "";
+      box.classList.add("hidden");
+    }
+
+    function fmtMoney(num) {
+      const n = Number(num || 0).toFixed(2);
+      return `${n} ${storeConfig?.currency || ""}`.trim();
+    }
+
+    function iconTag(emoji) {
+      return `icon:${emoji}`;
+    }
+
+    function parseIconTag(val) {
+      if (typeof val === "string" && val.startsWith("icon:")) {
+        return val.slice(5);
+      }
+      return null;
+    }
+
+    function renderPresetsGrid() {
+      const grid = document.getElementById("presetsGrid");
+      if (!grid) return;
+      grid.innerHTML = PRESET_ITEMS.map((item, idx) => {
+        const isSel = idx === selectedPresetIndex;
+        return `
+          <button type="button" class="preset-card ${isSel ? "selected" : ""}" onclick="applyPreset(${idx})">
+            <span class="preset-emoji">${item.emoji}</span>
+            <span class="preset-title">${item.name}</span>
+            <span class="preset-cat">${item.category}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function applyPreset(idx) {
+      const item = PRESET_ITEMS[idx];
+      if (!item) return;
+      selectedPresetIndex = idx;
+
+      document.getElementById("editProductId").value = "";
+      document.getElementById("productFormTitle").textContent = "إضافة صنف جديد";
+      document.getElementById("existingImageUrl").value = iconTag(item.emoji);
+      document.getElementById("selectedIconBadge").textContent = item.emoji;
+      document.getElementById("prodName").value = item.name;
+      document.getElementById("prod
