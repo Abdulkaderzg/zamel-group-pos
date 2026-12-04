@@ -3,25 +3,84 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#ea580c" />
   <title>Zamel Group POS</title>
   <style>
-    :root {
-      --primary: #ea580c;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --success: #16a34a;
-      --danger: #dc2626;
-    }
-    * { box-sizing: border-box; }
-    html, body { width: 100%; max-width: 100%; overflow-x: clip; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 78px; }
-    .hidden { display: none !important; }
-    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; width: 100%; max-width: 420px; margin-bottom: 12px; overflow: hidden; }
-    .full-card { max-width: 100%; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f1f5f9; color: #0f172a; padding: 16px; }
+    .box { max-width: 420px; margin: 24px auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; }
     label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 4px; }
-    input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #fff; color: var(--text); font-family: inherit; max-width: 100%; }
+    input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    button { width: 100%; padding: 11px; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+    .btn-main { background: #ea580c; color: #fff; }
+    .btn-sec { background: #e2e8f0; color: #0f172a; }
+    .log { margin-top: 12px; background: #0f172a; color: #f8fafc; padding: 10px; border-radius: 8px; font-size: 12px; direction: ltr; text-align: left; white-space: pre-wrap; min-height: 70px; }
+  </style>
+</head>
+<body>
+  <div class="box" id="loginView">
+    <h2 style="margin:0 0 8px;">Zamel Group POS</h2>
+    <label for="email">البريد الإلكتروني</label>
+    <input id="email" type="email" />
+    <label for="password">كلمة المرور</label>
+    <input id="password" type="password" />
+    <button type="button" class="btn-main" id="loginBtn">دخول</button>
+    <button type="button" class="btn-sec" id="pingBtn">فحص الاتصال بالسيرفر</button>
+    <div class="log" id="log">Ready v15...</div>
+  </div>
+
+  <div class="box" id="appView" style="display:none;">
+    <h3 style="margin:0 0 8px;">تم تسجيل الدخول بنجاح</h3>
+    <div id="userInfo" style="font-size:13px; margin-bottom:12px;"></div>
+    <button type="button" class="btn-sec" id="logoutBtn">خروج</button>
+  </div>
+
+  <script>
+    const URL_BASE = "https://ltdyfuudhudgrxbiujea.supabase.co";
+    const API_KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
+
+    function showLog(msg) {
+      document.getElementById("log").textContent = msg;
+    }
+
+    document.getElementById("pingBtn").addEventListener("click", async () => {
+      showLog("Pinging...");
+      try {
+        const r = await fetch(`${URL_BASE}/rest/v1/`, {
+          headers: { apikey: API_KEY, Authorization: `Bearer ${API_KEY}` }
+        });
+        showLog("Ping status: " + r.status);
+      } catch (e) {
+        showLog("Ping error: " + e.message);
+      }
+    });
+
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      showLog("Sending login request...");
+      try {
+        const r = await fetch(`${URL_BASE}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: API_KEY,
+            Authorization: `Bearer ${API_KEY}`
+          },
+          body: JSON.stringify({ email, password })
+        });
+        const txt = await r.text();
+        showLog(`HTTP ${r.status}\n${txt.slice(0, 220)}`);
+        const data = JSON.parse(txt || "{}");
+        if (r.ok && data.access_token) {
+          document.getElementById("loginView").style.display = "none";
+          document.getElementById("appView").style.display = "block";
+          document.getElementById("userInfo").textContent = data.user?.email || email;
+        }
+      } catch (e) {
+        showLog("Login error: " + e.message);
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => location.reload());
+  </script>
+</body>
+</html>
