@@ -646,7 +646,11 @@
 
     function fmtMoney(num) {
       const n = Number(num || 0).toFixed(2);
-      return `${n} ${storeConfig?.currency \vert{}\vert{} ""}`.trim(); }  function iconTag(emoji) { return `icon:${emoji}`;
+      return `${n} ${storeConfig?.currency || ""}`.trim();
+    }
+
+    function iconTag(emoji) {
+      return `icon:${emoji}`;
     }
 
     function parseIconTag(val) {
@@ -691,7 +695,7 @@
 
       renderPresetsGrid();
       document.getElementById("size1Price").focus();
-      showToast(`تم اختيار ${item.name}${item.emoji}`);
+      showToast(`تم اختيار ${item.name} ${item.emoji}`);
     }
 
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
@@ -733,7 +737,18 @@
         .single();
 
       if (suErr || !su) {
-        return showToast("الحساب غير مرتبط بمتجر بعد" + (suErr?.message ? `: ${suErr.message}` : "")); } storeUser = su;  const { data: st, error: stErr } = await db .from("stores") .select("*") .eq("id", storeUser.store_id) .single();  if (stErr \vert{}\vert{} !st) { return showToast("تعذر جلب بيانات المتجر" + (stErr?.message ? `: ${stErr.message}` : ""));
+        return showToast("الحساب غير مرتبط بمتجر بعد" + (suErr?.message ? `: ${suErr.message}` : ""));
+      }
+      storeUser = su;
+
+      const { data: st, error: stErr } = await db
+        .from("stores")
+        .select("*")
+        .eq("id", storeUser.store_id)
+        .single();
+
+      if (stErr || !st) {
+        return showToast("تعذر جلب بيانات المتجر" + (stErr?.message ? `: ${stErr.message}` : ""));
       }
       if (st.is_active === false) {
         return showToast("المتجر غير مفعل حالياً");
@@ -756,14 +771,22 @@
 
     function applyStoreTheme() {
       const displayName = storeConfig.store_name || storeConfig.name || "المتجر";
-      document.title = `${BRAND_SUITE_NAME} -${displayName}`;
+      document.title = `${BRAND_SUITE_NAME} - ${displayName}`;
       document.documentElement.style.setProperty("--primary", storeConfig.primary_color || "#ea580c");
       document.getElementById("headerStoreName").textContent = displayName;
-      document.getElementById("headerUserInfo").textContent = `${storeUser.full_name \vert{}\vert{} currentUser.email} •${storeUser.role}`;
+      document.getElementById("headerUserInfo").textContent = `${storeUser.full_name || currentUser.email} • ${storeUser.role}`;
 
       const logoEl = document.getElementById("headerLogo");
       if (storeConfig.logo_url) {
-        logoEl.innerHTML = `<img src="${storeConfig.logo_url}" style="width:100\%;height:100\%;object-fit:cover;border-radius:10px;" />`; } else { logoEl.textContent = "ZG"; } }  function switchTab(tabName) { document.querySelectorAll("main > section").forEach(sec => sec.classList.add("hidden")); document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+        logoEl.innerHTML = `<img src="${storeConfig.logo_url}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;" />`;
+      } else {
+        logoEl.textContent = "ZG";
+      }
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll("main > section").forEach(sec => sec.classList.add("hidden"));
+      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
 
       document.querySelectorAll(".nav-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.tab === tabName);
@@ -784,279 +807,4 @@
     function renderCategories() {
       const cats = ["الكل", ...getCategories()];
       const bar = document.getElementById("categoriesBar");
-      bar.innerHTML = cats.map(cat => `
-        <button class="cat-chip ${activeCategory === cat ? "active" : ""}" onclick="selectCategory('${cat.replace(/'/g, "\\'")}')">${cat}</button>
-      `).join("");
-
-      const prodCatSelect = document.getElementById("prodCategory");
-      prodCatSelect.innerHTML = getCategories().map(cat => `<option value="${cat}">${cat}</option>`).join("");
-    }
-
-    function selectCategory(cat) {
-      activeCategory = cat;
-      renderCategories();
-      renderProducts();
-    }
-
-    async function loadProducts() {
-      const { data, error } = await db
-        .from("products")
-        .select("*")
-        .eq("store_id", storeConfig.id)
-        .order("created_at", { ascending: false });
-
-      if (!error) products = data || [];
-      renderManageProducts();
-    }
-
-    function renderTileMedia(p) {
-      const emoji = parseIconTag(p.image_url);
-      if (emoji) {
-        return `<div class="pos-tile-thumb">${emoji}</div>`;
-      }
-      if (p.image_url) {
-        return `<div class="pos-tile-thumb"><img src="${p.image_url}" alt="${p.name}" /></div>`;
-      }
-      return `<div class="pos-tile-thumb">☕</div>`;
-    }
-
-    function onTileClick(productId) {
-      const prod = products.find(p => p.id === productId);
-      if (!prod) return;
-      const sizes = Array.isArray(prod.sizes) ? prod.sizes : [];
-      if (!sizes.length) return;
-      addToCart(productId, 0);
-    }
-
-    function renderProducts() {
-      const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
-      const grid = document.getElementById("productsGrid");
-
-      const filtered = products.filter(p => {
-        if (p.is_active === false) return false;
-        const matchCat = activeCategory === "الكل" || p.category === activeCategory;
-        const matchQ = !q || p.name.toLowerCase().includes(q) || (p.description || "").toLowerCase().includes(q);
-        return matchCat && matchQ;
-      });
-
-      if (!filtered.length) {
-        grid.innerHTML = `<div class="card-box" style="grid-column: 1 / -1; text-align:center; color:var(--muted); font-size:13px;">لا توجد أصناف بعد — انتقل إلى تبويب <strong>الأصناف</strong> واختر قالباً جاهزاً بضغطة واحدة.</div>`;
-        return;
-      }
-
-      grid.innerHTML = filtered.map(p => {
-        const sizes = Array.isArray(p.sizes) ? p.sizes : [];
-        const mediaHtml = renderTileMedia(p);
-
-        const sizesHtml = sizes.map((s, idx) => `
-          <span class="pos-mini-price" onclick="event.stopPropagation(); addToCart('${p.id}',${idx})">${s.label} •${fmtMoney(s.price)}</span>
-        `).join("");
-
-        return `
-          <div class="pos-tile" onclick="onTileClick('${p.id}')">
-            ${mediaHtml}
-            <h4 class="pos-tile-name">${p.name}</h4>
-            <div class="pos-tile-sub">${p.category}</div>
-            <div class="pos-tile-sizes">${sizesHtml}</div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function addToCart(productId, sizeIndex) {
-      const prod = products.find(p => p.id === productId);
-      if (!prod) return;
-      const sizeObj = (prod.sizes || [])[sizeIndex];
-      if (!sizeObj) return;
-
-      const key = `${productId}__${sizeObj.label}`;
-      const existing = cart.find(item => item.key === key);
-      if (existing) {
-        existing.qty += 1;
-      } else {
-        cart.push({
-          key,
-          product_id: prod.id,
-          name: prod.name,
-          size: sizeObj.label,
-          price: Number(sizeObj.price),
-          qty: 1
-        });
-      }
-      renderCart();
-      showToast(`+ ${prod.name} (${sizeObj.label})`);
-    }
-
-    function changeQty(key, delta) {
-      const idx = cart.findIndex(i => i.key === key);
-      if (idx === -1) return;
-      cart[idx].qty += delta;
-      if (cart[idx].qty <= 0) cart.splice(idx, 1);
-      renderCart();
-    }
-
-    function clearCart() {
-      cart = [];
-      document.getElementById("orderNotes").value = "";
-      renderCart();
-    }
-
-    function renderCart() {
-      const container = document.getElementById("cartItems");
-      const totalEl = document.getElementById("cartTotal");
-
-      if (!cart.length) {
-        container.innerHTML = `<p style="color:var(--muted); font-size:13px;">اضغط على أي صنف لإضافته مباشرة</p>`;
-        totalEl.textContent = fmtMoney(0);
-        return;
-      }
-
-      let total = 0;
-      container.innerHTML = cart.map(item => {
-        const lineTotal = item.price * item.qty;
-        total += lineTotal;
-        return `
-          <div class="cart-item">
-            <div>
-              <strong>${item.name}</strong> <span style="color:var(--muted);">(${item.size})</span><br/>
-              <span style="color:var(--muted);">${fmtMoney(item.price)} × ${item.qty} = <strong>${fmtMoney(lineTotal)}</strong></span>
-            </div>
-            <div class="qty-controls">
-              <button class="btn btn-outline btn-sm" onclick="changeQty('${item.key}', -1)">-</button>
-              <button class="btn btn-outline btn-sm" onclick="changeQty('${item.key}', 1)">+</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-
-      totalEl.textContent = fmtMoney(total);
-    }
-
-    async function checkoutOrder() {
-      if (!cart.length) return showToast("الفاتورة فارغة");
-      const btn = document.getElementById("checkoutBtn");
-      btn.disabled = true;
-      btn.textContent = "جاري الحفظ...";
-
-      const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-      const payment_method = document.getElementById("paymentMethod").value;
-      const notes = document.getElementById("orderNotes").value.trim() || null;
-
-      const { error } = await db.from("sales").insert({
-        store_id: storeConfig.id,
-        created_by: currentUser.id,
-        items: cart,
-        total_amount: total,
-        payment_method,
-        notes
-      });
-
-      btn.disabled = false;
-      btn.textContent = "إتمام الفاتورة";
-
-      if (error) return showToast("حدث خطأ أثناء حفظ الفاتورة");
-
-      clearCart();
-      showToast("تم تسجيل الفاتورة بنجاح");
-      await loadFinanceData();
-    }
-
-    document.getElementById("productForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("saveProdBtn");
-      btn.disabled = true;
-      btn.textContent = "جاري الحفظ...";
-
-      const sizes = [];
-      for (let i = 1; i <= 3; i++) {
-        const label = document.getElementById(`size${i}Label`).value.trim();
-        const priceVal = document.getElementById(`size${i}Price`).value; if (label && priceVal !== "" && !isNaN(Number(priceVal))) { sizes.push({ label, price: Number(priceVal) }); } }  if (!sizes.length) { btn.disabled = false; btn.textContent = "حفظ الصنف"; return showToast("أدخل سعراً لحجم واحد على الأقل"); }  let imageUrl = document.getElementById("existingImageUrl").value \vert{}\vert{} iconTag(PRESET_ITEMS[selectedPresetIndex].emoji); const fileInput = document.getElementById("prodImageFile"); if (fileInput.files && fileInput.files[0]) { const file = fileInput.files[0]; const ext = file.name.split(".").pop() \vert{}\vert{} "jpg"; const path = `${storeConfig.id}/${Date.now()}.${ext}`;
-
-        const { error: upErr } = await db.storage.from("product-images").upload(path, file, { upsert: true });
-        if (upErr) {
-          btn.disabled = false;
-          btn.textContent = "حفظ الصنف";
-          return showToast("فشل رفع الصورة");
-        }
-        const { data: pub } = db.storage.from("product-images").getPublicUrl(path);
-        imageUrl = pub.publicUrl;
-      }
-
-      const editId = document.getElementById("editProductId").value;
-      const payload = {
-        store_id: storeConfig.id,
-        name: document.getElementById("prodName").value.trim(),
-        category: document.getElementById("prodCategory").value,
-        description: document.getElementById("prodDesc").value.trim() || null,
-        image_url: imageUrl,
-        sizes
-      };
-
-      let res;
-      if (editId) {
-        res = await db.from("products").update(payload).eq("id", editId);
-      } else {
-        res = await db.from("products").insert(payload);
-      }
-
-      btn.disabled = false;
-      btn.textContent = "حفظ الصنف";
-
-      if (res.error) return showToast("تعذر حفظ الصنف");
-
-      resetProductForm();
-      showToast("تم حفظ الصنف بنجاح");
-      await loadProducts();
-      renderProducts();
-    });
-
-    function editProduct(id) {
-      const p = products.find(item => item.id === id);
-      if (!p) return;
-
-      document.getElementById("productFormTitle").textContent = "تعديل الصنف";
-      document.getElementById("editProductId").value = p.id;
-      document.getElementById("existingImageUrl").value = p.image_url || iconTag(PRESET_ITEMS[0].emoji);
-      document.getElementById("prodName").value = p.name;
-      document.getElementById("prodCategory").value = p.category;
-      document.getElementById("prodDesc").value = p.description || "";
-      document.getElementById("prodImageFile").value = "";
-
-      const parsedEmoji = parseIconTag(p.image_url) || "☕";
-      document.getElementById("selectedIconBadge").textContent = parsedEmoji;
-
-      for (let i = 1; i <= 3; i++) {
-        const s = (p.sizes || [])[i - 1];
-        document.getElementById(`size${i}Label`).value = s ? s.label : (i === 1 ? "صغير" : i === 2 ? "وسط" : "كبير"); document.getElementById(`size${i}Price`).value = s ? s.price : "";
-      }
-
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function resetProductForm() {
-      document.getElementById("productFormTitle").textContent = "إضافة / تعديل صنف";
-      document.getElementById("productForm").reset();
-      document.getElementById("editProductId").value = "";
-      const def = PRESET_ITEMS[selectedPresetIndex] || PRESET_ITEMS[0];
-      document.getElementById("existingImageUrl").value = iconTag(def.emoji);
-      document.getElementById("selectedIconBadge").textContent = def.emoji;
-      document.getElementById("size1Label").value = "صغير";
-      document.getElementById("size2Label").value = "وسط";
-      document.getElementById("size3Label").value = "كبير";
-    }
-
-    function renderManageProducts() {
-      const box = document.getElementById("manageProductsList");
-      if (!products.length) {
-        box.innerHTML = `<p style="color:var(--muted); font-size:13px;">لا توجد أصناف مضافة بعد</p>`;
-        return;
-      }
-
-      box.innerHTML = products.map(p => {
-        const emoji = parseIconTag(p.image_url) || "☕";
-        const sizesText = (p.sizes || []).map(s => `${s.label}:${fmtMoney(s.price)}`).join(" | ");
-        return `
-          <div class="cart-item">
-            <div>
-              <span style="font-size:18px; margin-left:6px;">${emoji}</span>
-              <strong>${p.name}</strong> <span style="color:var(--primary); font-size:12
+      bar.innerHTML = cats.map(cat => 
