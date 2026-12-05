@@ -57,9 +57,9 @@
     for (const box of containers) {
       const els = box.querySelectorAll(".row, .item, .cart-item, tr, li, div");
       els.forEach((el) => {
-        if (el.children.length > 4) return;
+        if (el.children.length > 5) return;
         const txt = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ");
-        if (!txt || txt.length > 140) return;
+        if (!txt || txt.length > 150) return;
         if (/\d/.test(txt) && !/المجموع|الإجمالي|إتمام|خصم/i.test(txt) && !items.includes(txt)) {
           items.push(txt);
         }
@@ -167,7 +167,7 @@
       pendingCheckoutBtn = null;
       setTimeout(() => {
         bypassNextCheckout = false;
-      }, 400);
+      }, 450);
     }
     showGreenCheckHalfSec();
   }
@@ -182,7 +182,7 @@
       position:fixed;
       inset:0;
       background:rgba(15,23,42,0.72);
-      z-index:99999;
+      z-index:2147483646;
       align-items:center;
       justify-content:center;
       padding:14px;
@@ -306,6 +306,12 @@
     }, 80);
   }
 
+  function isCheckoutButton(btn) {
+    const label = ((btn.innerText || btn.textContent || "") + " " + (btn.id || "") + " " + (btn.className || "")).trim();
+    return /إتمام الفاتورة|تأكيد البيع|إتمام البيع|إتمام|دفع|checkout|pay/i.test(label) &&
+      !/إغلاق|إلغاء|مسح|إفراغ/i.test(label);
+  }
+
   function hookCheckoutTriggers() {
     document.addEventListener(
       "click",
@@ -315,8 +321,7 @@
         if (!btn) return;
         if (btn.closest("#zgCheckoutCalcModal")) return;
 
-        const label = (btn.textContent || "").trim();
-        if (/إتمام الفاتورة|تأكيد البيع|إتمام البيع|دفع/i.test(label)) {
+        if (isCheckoutButton(btn)) {
           e.preventDefault();
           e.stopPropagation();
           e.stopImmediatePropagation();
