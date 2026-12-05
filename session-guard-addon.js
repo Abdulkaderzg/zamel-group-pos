@@ -6,6 +6,9 @@
   const API_KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
   const STORE_ID = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
 
+  let restoredCart = [];
+  let activeCat = "الكل";
+
   function readSession() {
     try {
       const raw = localStorage.getItem(SESSION_KEY);
@@ -39,43 +42,190 @@
     try {
       localStorage.removeItem(SESSION_KEY);
       localStorage.removeItem(CART_DRAFT_KEY);
+      restoredCart = [];
     } catch (_) {}
   }
 
-  function saveCartDraftFromDOM() {
+  function readStockMap() {
     try {
-      const cartBox = document.getElementById("cartBox");
-      if (!cartBox) return;
-      const rows = Array.from(cartBox.querySelectorAll(".row"));
-      if (!rows.length) {
+      return JSON.parse(localStorage.getItem(`zg_stock_${STORE_ID}`) || "{}");
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveStockMap(m) {
+    try {
+      localStorage.setItem(`zg_stock_${STORE_ID}`, JSON.stringify(m));
+    } catch (_) {}
+  }
+
+  function money(n) {
+    return `${Number(n || 0).toFixed(2)} ل.س`;
+  }
+
+  function saveCartDraft() {
+    try {
+      if (!restoredCart.length) {
         localStorage.removeItem(CART_DRAFT_KEY);
         return;
       }
-      const items = rows.map((r) => (r.innerText || r.textContent || "").trim()).filter(Boolean);
-      if (items.length) {
-        localStorage.setItem(CART_DRAFT_KEY, JSON.stringify(items));
-      }
+      localStorage.setItem(CART_DRAFT_KEY, JSON.stringify(restoredCart));
     } catch (_) {}
   }
 
-  function restoreCartDraftIfEmpty() {
+  function loadCartDraft() {
     try {
-      const cartBox = document.getElementById("cartBox");
-      if (!cartBox) return;
-      const currentText = (cartBox.textContent || "").trim();
-      if (currentText && currentText !== "الفاتورة فارغة") return;
-
       const raw = localStorage.getItem(CART_DRAFT_KEY);
-      if (!raw) return;
-      const items = JSON.parse(raw);
-      if (!Array.isArray(items) || !items.length) return;
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
 
-      cartBox.innerHTML = items
-        .map(
-          (line) =>
-            `<div class="row"><div><b>${line}</b><div style="font-size:11px; color:#64748b;">مسودة محفوظة</div></div></div>`
-        )
-        .join("");
+  function renderFallbackCart() {
+    const cartBox = document.getElementById("cartBox");
+    if (!cartBox) return;
+
+    if (!restoredCart.length) {
+      cartBox.textContent = "الفاتورة فارغة";
+      const subEl = document.getElementById("subText");
+      const discEl = document.getElementById("discText");
+      const totEl = document.getElementById("totalText");
+      if (subEl) subEl.textContent = money(0);
+      if (discEl) discEl.textContent = `- ${money(0)}`;
+      if (totEl) totEl.textContent = money(0);
+      return;
+    }
+
+    cartBox.innerHTML = restoredCart
+      .map(
+        (item, idx) => `
+        <div class="row">
+          <div>
+            <b>${item.name}</b>
+            <div style="font-size:11px; color:#64748b;">${money(item.price)} × ${item.qty}</div>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="sec sm" data-cart-step="${idx}" data-delta="-1">-</button>
+            <button type="button" class="sec sm" data-cart-step="${idx}" data-delta="1">+</button>
+          </div>
+        </div>`
+      )
+      .join("");
+
+    const sub = restoredCart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 0), 0);
+    const pct = Math.min(100, Math.max(0, Number(document.getElementById("discountPct")?.value || 0)));
+    const disc = (sub * pct) / 100;
+    const total = Math.max(0, sub - disc);
+
+    const subEl = document.getElementById("subText");
+    const discEl = document.getElementById("discText");
+    const totEl = document.getElementById("totalText");
+    if (subEl) subEl.textContent = money(sub);
+    if (discEl) discEl.textContent = `- ${money(disc)}`;
+    if (totEl) totEl.textContent = money(total);
+  }
+
+  function renderFallbackCats(items) {
+    const catsBar = document.getElementById("catsBar");
+    if (!catsBar) return;
+    const baseCats = ["الكل", "مشروبات", "وافل وكريب", "مواد جاهزة"];
+    const extraCats = Array.from(new Set((items || []).map((p) => p.category).filter(Boolean)));
+    const allCats = Array.from(new Set([...baseCats, ...extraCats]));
+
+    catsBar.innerHTML = allCats
+      .map(
+        (c) =>
+          `<button type="button" class="chip ${activeCat === c ? "active" : ""}" data-zg-cat="${c}">${c}</button>`
+      )
+      .join("");
+  }
+
+  function renderFallbackCatalog(items) {
+    window.__lumeraProducts = items;
+    renderFallbackCats(items);
+
+    const grid = document.getElementById("itemsGrid");
+    if (grid) {
+      const filtered = items.filter((p) => activeCat === "الكل" || p.category === activeCat);
+      grid.innerHTML = filtered.length
+        ? filtered
+            .map(
+              (p) => `
+              <div class="tile" data-zg-pid="${p.id}">
+                <div style="font-weight:800; font-size:13px;">${p.name}</div>
+                <div style="color:#ea580c; font-weight:800; font-size:12px; margin-top:4px;">${money(p.price)}</div>
+                <div style="font-size:11px; color:#64748b; margin-top:4px;">${
+                  p.countable ? `العدد: ${p.qty ?? 0}` : "عدد لا نهائي"
+                }</div>
+              </div>`
+            )
+            .join("")
+        : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف في هذا القسم.</div>`;
+    }
+
+    const listEl = document.getElementById("itemsList");
+    if (listEl) {
+      listEl.innerHTML = items.length
+        ? items
+            .map(
+              (p) => `
+              <div class="row">
+                <div>
+                  <b>${p.name}</b>
+                  <div style="font-size:11px; color:#64748b;">${p.category} • ${money(p.price)} • ${
+                p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"
+              }</div>
+                </div>
+              </div>`
+            )
+            .join("")
+        : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف</div>`;
+    }
+  }
+
+  async function fetchAndRenderProducts(sess, force = false) {
+    if (!sess?.access_token) return;
+    const grid = document.getElementById("itemsGrid");
+    if (!grid) return;
+    if (!force && grid.querySelector(".tile")) return;
+
+    try {
+      const res = await fetch(
+        `${SUPABASE_BASE}/rest/v1/products?store_id=eq.${encodeURIComponent(STORE_ID)}&order=created_at.desc`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            apikey: API_KEY,
+            Authorization: `Bearer ${sess.access_token}`
+          }
+        }
+      );
+      if (!res.ok) return;
+      const rows = await res.json();
+      if (!Array.isArray(rows)) return;
+
+      const stockMap = readStockMap();
+      const items = rows.map((r) => {
+        const s = stockMap[r.id];
+        const price =
+          Array.isArray(r.sizes) && r.sizes[0]
+            ? Number(r.sizes[0].price || 0)
+            : Number(r.price || 0);
+        return {
+          id: r.id,
+          name: r.name || "",
+          category: r.category || "مشروبات",
+          price,
+          countable: s ? Boolean(s.countable) : false,
+          qty: s && s.countable ? Math.max(0, Number(s.qty || 0)) : null
+        };
+      });
+
+      renderFallbackCatalog(items);
     } catch (_) {}
   }
 
@@ -139,13 +289,69 @@
       dTo.value = today;
     }
 
-    restoreCartDraftIfEmpty();
+    restoredCart = loadCartDraft();
+    if (restoredCart.length) {
+      renderFallbackCart();
+    }
+
+    fetchAndRenderProducts(sess, true);
+    setTimeout(() => fetchAndRenderProducts(sess, false), 600);
+    setTimeout(() => fetchAndRenderProducts(sess, false), 1500);
   }
 
   function bindEvents() {
     document.addEventListener(
       "click",
       (e) => {
+        const catBtn = e.target && e.target.closest("[data-zg-cat]");
+        if (catBtn) {
+          activeCat = catBtn.getAttribute("data-zg-cat") || "الكل";
+          renderFallbackCatalog(window.__lumeraProducts || []);
+          return;
+        }
+
+        const tile = e.target && e.target.closest("[data-zg-pid]");
+        if (tile) {
+          const pid = tile.getAttribute("data-zg-pid");
+          const list = window.__lumeraProducts || [];
+          const prod = list.find((x) => String(x.id) === String(pid));
+          if (prod) {
+            if (prod.countable && Number(prod.qty || 0) <= 0) return;
+            const existing = restoredCart.find((x) => String(x.id) === String(prod.id));
+            const nextQty = (existing ? existing.qty : 0) + 1;
+            if (prod.countable && nextQty > Number(prod.qty || 0)) return;
+            if (existing) {
+              existing.qty = nextQty;
+            } else {
+              restoredCart.push({
+                id: prod.id,
+                name: prod.name,
+                price: prod.price,
+                qty: 1,
+                countable: prod.countable
+              });
+            }
+            saveCartDraft();
+            renderFallbackCart();
+          }
+          return;
+        }
+
+        const stepBtn = e.target && e.target.closest("[data-cart-step]");
+        if (stepBtn) {
+          const idx = Number(stepBtn.getAttribute("data-cart-step"));
+          const delta = Number(stepBtn.getAttribute("data-delta"));
+          const item = restoredCart[idx];
+          if (item) {
+            const next = item.qty + delta;
+            if (next <= 0) restoredCart.splice(idx, 1);
+            else item.qty = next;
+            saveCartDraft();
+            renderFallbackCart();
+          }
+          return;
+        }
+
         const btn = e.target && e.target.closest("button");
         if (!btn) return;
         const txt = (btn.textContent || "").trim();
@@ -161,15 +367,13 @@
         }
 
         if (txt === "تفريغ" || txt === "✓ أكمل" || txt === "إتمام الفاتورة") {
+          restoredCart = [];
           localStorage.removeItem(CART_DRAFT_KEY);
+          renderFallbackCart();
         }
       },
       true
     );
-
-    document.addEventListener("click", () => {
-      setTimeout(saveCartDraftFromDOM, 80);
-    });
   }
 
   function boot() {
