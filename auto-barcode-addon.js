@@ -5,6 +5,8 @@
   const ITEMS_OVERRIDE_KEY = `zg_items_overrides_${STORE_ID}`;
   const START_CODE = 202100000;
 
+  const MAIN_CATEGORIES = ["مشروبات", "وافل وكريب", "مواد جاهزة"];
+
   let lastClickedId = "";
   let lastClickedRowEl = null;
 
@@ -48,74 +50,40 @@
 
   function inferCategory(rawName, currentCat) {
     const cat = String(currentCat || "").trim();
-    if (cat && !isPriceOrNumberOnly(cat)) return cat;
+    if (MAIN_CATEGORIES.includes(cat)) return cat;
 
     const name = String(rawName || "").trim();
-    if (!name) return "";
+    const lower = `${name} ${cat}`.toLowerCase();
 
-    const categoryRules = [
-      { category: "وافل", keywords: ["وافل", "waffle"] },
-      { category: "كريب", keywords: ["كريب", "crepe"] },
-      { category: "بانكيك", keywords: ["بانكيك", "pancake"] },
-      {
-        category: "مشروبات",
-        keywords: [
-          "مشروبات",
-          "مشروب",
-          "عصير",
-          "موهيتو",
-          "ميلك شيك",
-          "فرابتشينو",
-          "لاتيه",
-          "كابتشينو",
-          "إسبريسو",
-          "اسبريسو",
-          "موكا",
-          "قهوة",
-          "شاي",
-          "هوت شوكولا",
-          "سلاش",
-          "آيس",
-          "ايس"
-        ]
-      },
-      {
-        category: "حلويات",
-        keywords: [
-          "حلويات",
-          "حلو",
-          "كيك",
-          "تشيز",
-          "تارت",
-          "بوظة",
-          "آيس كريم",
-          "ايس كريم",
-          "تيراميسو"
-        ]
-      },
-      {
-        category: "إضافات",
-        keywords: ["إضافات", "اضافات", "إضافة", "اضافة", "صوص", "نوتيلا", "لوتس", "كراميل"]
-      }
+    const waffleCrepeKw = ["وافل", "كريب", "waffle", "crepe", "بانكيك", "pancake"];
+    if (waffleCrepeKw.some((kw) => lower.includes(kw.toLowerCase()))) {
+      return "وافل وكريب";
+    }
+
+    const drinksKw = [
+      "مشروبات",
+      "مشروب",
+      "عصير",
+      "موهيتو",
+      "ميلك شيك",
+      "فرابتشينو",
+      "لاتيه",
+      "كابتشينو",
+      "إسبريسو",
+      "اسبريسو",
+      "موكا",
+      "قهوة",
+      "شاي",
+      "هوت شوكولا",
+      "سلاش",
+      "آيس",
+      "ايس"
     ];
-
-    const lower = name.toLowerCase();
-    for (let i = 0; i < categoryRules.length; i++) {
-      const rule = categoryRules[i];
-      if (rule.keywords.some((kw) => lower.includes(kw.toLowerCase()))) {
-        return rule.category;
-      }
+    if (drinksKw.some((kw) => lower.includes(kw.toLowerCase()))) {
+      return "مشروبات";
     }
 
-    const parts = name.split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
-      const last = parts[parts.length - 1];
-      if (last && !isPriceOrNumberOnly(last) && last.length >= 3) {
-        return last;
-      }
-    }
-
-    return "";
+    return "مواد جاهزة";
   }
 
   function getBarcodeForItem(rawName) {
@@ -142,10 +110,30 @@
     const nameInput = document.getElementById("lumeraEditName");
     const catInput = document.getElementById("lumeraEditCategory");
     if (!catInput) return;
-    const inferred = inferCategory((nameInput && nameInput.value) || "", catInput.value);
-    if (isPriceOrNumberOnly(catInput.value)) {
-      catInput.value = inferred || "";
+    const targetCat = inferCategory((nameInput && nameInput.value) || "", catInput.value);
+    if (catInput.value !== targetCat) {
+      catInput.value = targetCat;
     }
+  }
+
+  function collectAllProductArrays() {
+    const arrays = [];
+    for (const key of Object.keys(window)) {
+      try {
+        const val = window[key];
+        if (
+          Array.isArray(val) &&
+          val.length > 0 &&
+          val[0] &&
+          typeof val[0] === "object" &&
+          ("name" in val[0] || "title" in val[0]) &&
+          ("price" in val[0] || "id" in val[0])
+        ) {
+          arrays.push(val);
+        }
+      } catch (_) {}
+    }
+    return arrays;
   }
 
   function findProductIdByName(nameStr) {
@@ -154,20 +142,24 @@
         lastClickedRowEl.getAttribute("data-id") ||
         lastClickedRowEl.getAttribute("data-item-id") ||
         lastClickedRowEl.getAttribute("data-product-id") ||
-        (lastClickedRowEl.dataset && (lastClickedRowEl.dataset.id || lastClickedRowEl.dataset.itemId));
+        (lastClickedRowEl.dataset &&
+          (lastClickedRowEl.dataset.id || lastClickedRowEl.dataset.itemId));
       if (directId) return String(directId);
     }
 
     const clean = cleanName(nameStr);
-    const list = Array.isArray(window.__lumeraProducts) ? window.__lumeraProducts : [];
-    const match = list.find((p) => {
-      if (!p) return false;
-      const pName = cleanName(p.name || p.title || "");
-      return pName && (pName === clean || clean.startsWith(pName));
-    });
-    if (match && (match.id || match.product_id)) {
-      return String(match.id || match.product_id);
+    const arrays = collectAllProductArrays();
+    for (let a = 0; a < arrays.length; a++) {
+      const found = arrays[a].find((p) => {
+        if (!p) return false;
+        const pName = cleanName(p.name || p.title || "");
+        return pName && (pName === clean || clean.startsWith(pName) || pName.startsWith(clean));
+      });
+      if (found && (found.id || found.product_id)) {
+        return String(found.id || found.product_id);
+      }
     }
+
     if (lastClickedId) return lastClickedId;
     return clean ? `local_${clean}` : "";
   }
@@ -181,8 +173,14 @@
     modal.dataset.productId = pid;
     modal.dataset.itemId = pid;
     modal.dataset.id = pid;
-    if (window.__lumeraEditingProduct && typeof window.__lumeraEditingProduct === "object") {
-      if (!window.__lumeraEditingProduct.id) window.__lumeraEditingProduct.id = pid;
+
+    for (const key of Object.keys(window)) {
+      try {
+        const val = window[key];
+        if (val && typeof val === "object" && !Array.isArray(val) && "name" in val) {
+          if (!val.id) val.id = pid;
+        }
+      } catch (_) {}
     }
   }
 
@@ -217,8 +215,9 @@
     };
     writeJson(ITEMS_OVERRIDE_KEY, overrides);
 
-    if (Array.isArray(window.__lumeraProducts)) {
-      window.__lumeraProducts.forEach((p) => {
+    const arrays = collectAllProductArrays();
+    arrays.forEach((arr) => {
+      arr.forEach((p) => {
         if (!p) return;
         const pName = cleanName(p.name || p.title || "");
         if (pName === name || (id && String(p.id) === String(id))) {
@@ -229,16 +228,14 @@
           if (cost !== "") p.cost = Number(cost) || cost;
         }
       });
-    }
+    });
 
     if (modal) {
       const errNode = Array.from(modal.querySelectorAll("div, p, span, small")).find((el) =>
         (el.textContent || "").includes("تعذر الحفظ")
       );
       if (errNode) {
-        errNode.textContent = `تم حفظ التعديلات والباركود (${barcode})${
-          category ? ` والقسم (${category})` : ""
-        } محلياً.`;
+        errNode.textContent = `تم حفظ التعديلات والباركود (${barcode}) والقسم (${category}) محلياً.`;
         errNode.style.color = "#15803d";
       }
     }
