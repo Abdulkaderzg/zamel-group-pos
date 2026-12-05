@@ -4,7 +4,6 @@
   const BC_SEQ_KEY = `zg_auto_barcode_seq_${STORE_ID}`;
   const START_CODE = 202100000;
   const PREFIX = "2021";
-  const MAIN_CATEGORIES = ["مشروبات", "وافل وكريب", "مواد جاهزة"];
 
   function readMap() {
     try {
@@ -21,33 +20,25 @@
     } catch (_) {}
   }
 
-  function isValid2021Barcode(code) {
+  function isValid2021(code) {
     const s = String(code || "").trim();
     if (!s.startsWith(PREFIX)) return false;
     const n = Number(s);
     return Number.isFinite(n) && n >= START_CODE;
   }
 
-  function syncSeqWithExistingMap(map) {
+  function getNext2021Barcode() {
+    const map = readMap();
     let seq = Number(localStorage.getItem(BC_SEQ_KEY));
     if (!Number.isFinite(seq) || seq < START_CODE) {
       seq = START_CODE;
     }
-    Object.values(map || {}).forEach((val) => {
-      if (isValid2021Barcode(val)) {
-        const n = Number(String(val).trim());
-        if (n >= seq) {
-          seq = n + 1;
-        }
+    Object.values(map).forEach((v) => {
+      if (isValid2021(v)) {
+        const n = Number(String(v).trim());
+        if (n >= seq) seq = n + 1;
       }
     });
-    localStorage.setItem(BC_SEQ_KEY, String(seq));
-    return seq;
-  }
-
-  function getNextSequentialBarcode() {
-    const map = readMap();
-    let seq = syncSeqWithExistingMap(map);
     const assigned = seq;
     localStorage.setItem(BC_SEQ_KEY, String(assigned + 1));
     return String(assigned);
@@ -60,72 +51,57 @@
       .trim();
   }
 
-  function inferCategory(rawName, currentCat) {
-    const cat = String(currentCat || "").trim();
-    if (MAIN_CATEGORIES.includes(cat)) return cat;
-
-    const text = `${String(rawName || "")} ${cat}`.toLowerCase();
-
-    const waffleCrepeKw = ["وافل", "كريب", "waffle", "crepe", "بانكيك", "pancake"];
-    if (waffleCrepeKw.some((kw) => text.includes(kw.toLowerCase()))) {
-      return "وافل وكريب";
-    }
-
-    const drinksKw = [
-      "مشروبات",
-      "مشروب",
-      "عصير",
-      "موهيتو",
-      "ميلك شيك",
-      "فرابتشينو",
-      "لاتيه",
-      "كابتشينو",
-      "إسبريسو",
-      "اسبريسو",
-      "موكا",
-      "قهوة",
-      "شاي",
-      "هوت شوكولا",
-      "سلاش",
-      "آيس",
-      "ايس"
-    ];
-    if (drinksKw.some((kw) => text.includes(kw.toLowerCase()))) {
-      return "مشروبات";
-    }
-
-    return "مواد جاهزة";
-  }
-
-  function getOrAssign2021Barcode(rawName) {
+  function getBarcodeForName(rawName) {
     const name = cleanName(rawName);
-    if (!name) return "";
-
     const map = readMap();
-    if (map[name] && isValid2021Barcode(map[name])) {
+    if (name && map[name] && isValid2021(map[name])) {
       return String(map[name]).trim();
     }
-
-    const nextCode = getNextSequentialBarcode();
-    map[name] = nextCode;
-    writeMap(map);
-    return nextCode;
+    const code = getNext2021Barcode();
+    if (name) {
+      map[name] = code;
+      writeMap(map);
+    }
+    return code;
   }
 
-  function save2021BarcodeForName(rawName, bcVal) {
-    const name = cleanName(rawName);
-    const bc = String(bcVal || "").trim();
-    if (!name) return;
+  function findAddBarcodeInput() {
+    const labels = Array.from(document.querySelectorAll("label"));
+    const bcLabel = labels.find((l) => (l.textContent || "").includes("باركود الصنف"));
+    if (bcLabel) {
+      if (bcLabel.htmlFor) {
+        const el = document.getElementById(bcLabel.htmlFor);
+        if (el) return el;
+      }
+      const parent = bcLabel.parentElement;
+      if (parent) {
+        const inp = parent.querySelector("input");
+        if (inp) return inp;
+      }
+    }
+    return null;
+  }
 
-    const map = readMap();
-    if (isValid2021Barcode(bc)) {
-      map[name] = bc;
-      writeMap(map);
-      syncSeqWithExistingMap(map);
+  function syncAddFormBarcode() {
+    const bcInput = findAddBarcodeInput();
+    if (!bcInput) return;
+
+    const labels = Array.from(document.querySelectorAll("label"));
+    const nameLabel = labels.find((l) => (l.textContent || "").trim() === "اسم الصنف");
+    let itemName = "";
+    if (nameLabel && nameLabel.parentElement) {
+      const nInp = nameLabel.parentElement.querySelector("input");
+      if (nInp) itemName = cleanName(nInp.value);
+    }
+
+    if (!isValid2021(bcInput.value)) {
+      bcInput.value = getBarcodeForName(itemName);
+      bcInput.dispatchEvent(new Event("input", { bubbles: true }));
+      bcInput.dispatchEvent(new Event("change", { bubbles: true }));
     }
   }
 
-  function fixEditModal() {
+  function syncEditModalBarcode() {
     const nameInput = document.getElementById("lumeraEditName");
     if (!nameInput) return;
 
@@ -144,100 +120,49 @@
       nameInput.parentNode.insertBefore(wrap, nameInput.nextSibling);
       bcInput = document.getElementById("lumeraEditBarcode");
 
-      bcInput.addEventListener("input", () => {
-        save2021BarcodeForName(nameInput.value, bcInput.value);
-      });
-
       const genBtn = document.getElementById("lumeraGenSeqBtn");
       if (genBtn) {
         genBtn.addEventListener("click", () => {
-          const nextCode = getNextSequentialBarcode();
-          bcInput.value = nextCode;
-          save2021BarcodeForName(nameInput.value, nextCode);
+          const code = getNext2021Barcode();
+          bcInput.value = code;
+          const nm = cleanName(nameInput.value);
+          if (nm) {
+            const map = readMap();
+            map[nm] = code;
+            writeMap(map);
+          }
         });
       }
     }
 
-    const itemName = cleanName(nameInput.value);
-    if (itemName && bcInput) {
-      const code = getOrAssign2021Barcode(itemName);
-      if (bcInput.value !== code) {
-        bcInput.value = code;
-      }
-    }
-
-    const catInput = document.getElementById("lumeraEditCategory");
-    if (catInput) {
-      catInput.value = inferCategory(itemName, catInput.value);
+    const nm = cleanName(nameInput.value);
+    if (!isValid2021(bcInput.value)) {
+      bcInput.value = getBarcodeForName(nm);
     }
   }
 
-  function fixCartBarcodes() {
-    const headings = Array.from(document.querySelectorAll("h2, h3, div, b, strong")).filter(
-      (el) => (el.textContent || "").trim() === "الفاتورة الحالية"
-    );
-    const cartBox = headings.length
-      ? headings[0].closest(".card, section, div[class*='card'], div[class*='cart']") ||
-        headings[0].parentElement
-      : null;
+  function runSync() {
+    syncAddFormBarcode();
+    syncEditModalBarcode();
+  }
 
-    const scope = cartBox || document.body;
-    const allBold = scope.querySelectorAll("b, strong");
-
-    for (let i = 0; i < allBold.length; i++) {
-      const bEl = allBold[i];
-      const txt = cleanName(bEl.textContent);
-      if (!txt || txt === "الفاتورة الحالية" || txt.length > 60) continue;
-
-      const code = getOrAssign2021Barcode(txt);
-      if (!code) continue;
-
-      const nextEl = bEl.nextElementSibling;
-      if (nextEl && nextEl.classList && nextEl.classList.contains("lumera-cart-bc")) {
-        nextEl.textContent = `🔖 ${code}`;
-      } else {
-        const bcDiv = document.createElement("div");
-        bcDiv.className = "lumera-cart-bc";
-        bcDiv.textContent = `🔖 ${code}`;
-        bcDiv.style.cssText =
-          "font-size:11px;color:#475569;font-weight:700;margin-top:2px;margin-bottom:2px;";
-        bEl.parentNode.insertBefore(bcDiv, bEl.nextSibling);
-      }
+  document.addEventListener("click", (e) => {
+    const txt = (e.target && e.target.textContent) || "";
+    if (txt.includes("توليد") || txt.includes("حفظ الصنف") || txt.includes("تعديل")) {
+      setTimeout(runSync, 40);
+      setTimeout(runSync, 180);
+    } else {
+      setTimeout(runSync, 120);
     }
-  }
+  });
 
-  function runAll() {
-    fixEditModal();
-    fixCartBarcodes();
-  }
+  document.addEventListener("input", () => {
+    setTimeout(syncAddFormBarcode, 50);
+  });
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      runAll();
-      setTimeout(runAll, 200);
-      setTimeout(runAll, 600);
-    });
+    document.addEventListener("DOMContentLoaded", () => setTimeout(runSync, 200));
   } else {
-    runAll();
-    setTimeout(runAll, 200);
-    setTimeout(runAll, 600);
+    setTimeout(runSync, 200);
   }
-
-  document.addEventListener("click", () => {
-    setTimeout(runAll, 60);
-    setTimeout(runAll, 300);
-  });
-
-  document.addEventListener("input", (e) => {
-    if (e.target && e.target.id === "lumeraEditName") {
-      const catInput = document.getElementById("lumeraEditCategory");
-      if (catInput) {
-        catInput.value = inferCategory(e.target.value, "");
-      }
-      const bcInput = document.getElementById("lumeraEditBarcode");
-      if (bcInput && cleanName(e.target.value)) {
-        bcInput.value = getOrAssign2021Barcode(e.target.value);
-      }
-    }
-  });
 })();
