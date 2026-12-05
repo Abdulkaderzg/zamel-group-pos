@@ -7,7 +7,8 @@
   let currentEditingProduct = null;
   let currentRowSwapBtn = null;
   let injectTimer = null;
-  let isInjecting = false;
+  let listObserver = null;
+  let isApplying = false;
 
   function harvestHeadersFromInit(init) {
     if (!init || !init.headers) return;
@@ -319,16 +320,14 @@
   }
 
   function injectEditButtons() {
-    if (isInjecting) return;
+    if (isApplying) return;
     const container = document.getElementById("itemsList");
     if (!container) return;
 
-    isInjecting = true;
+    isApplying = true;
     try {
       const rows = container.querySelectorAll(".row");
-      const targetRows = rows.length ? rows : container.children;
-
-      Array.from(targetRows).forEach((row) => {
+      rows.forEach((row) => {
         if (!(row instanceof HTMLElement)) return;
         if (!(row.textContent || "").trim()) return;
 
@@ -357,27 +356,36 @@
         }
       });
     } finally {
-      isInjecting = false;
+      isApplying = false;
     }
   }
 
   function scheduleInject() {
     clearTimeout(injectTimer);
-    injectTimer = setTimeout(injectEditButtons, 250);
+    injectTimer = setTimeout(injectEditButtons, 200);
+  }
+
+  function observeItemsList() {
+    const container = document.getElementById("itemsList");
+    if (!container || listObserver) return;
+    listObserver = new MutationObserver(() => {
+      if (!isApplying) scheduleInject();
+    });
+    listObserver.observe(container, { childList: true, subtree: true });
+    injectEditButtons();
   }
 
   function start() {
     hookFetchForAuth();
     buildEditModal();
-    injectEditButtons();
+    observeItemsList();
 
-    const obs = new MutationObserver(() => {
-      if (isInjecting) return;
-      if (document.getElementById("itemsList")) {
-        scheduleInject();
+    const rootObs = new MutationObserver(() => {
+      if (document.getElementById("itemsList") && !listObserver) {
+        observeItemsList();
       }
     });
-    obs.observe(document.body, { childList: true, subtree: true });
+    rootObs.observe(document.documentElement, { childList: true, subtree: true });
   }
 
   if (document.readyState === "loading") {
