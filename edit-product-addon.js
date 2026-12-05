@@ -1,6 +1,7 @@
 (function () {
   const STORE_ID = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
   const SUPABASE_URL = "https://ltdyfuudhudgrxbiujea.supabase.co";
+  const MAIN_CATEGORIES = ["مشروبات", "وافل وكريب", "مواد جاهزة"];
 
   let capturedHeaders = {};
   let currentEditingProduct = null;
@@ -22,7 +23,6 @@
       });
     }
   }
-
 
   function hookFetchForAuth() {
     if (typeof window.fetch !== "function" || window.__lumeraEditAuthHooked) return;
@@ -70,6 +70,40 @@
     return headers;
   }
 
+  function inferCategory(rawName, currentCat) {
+    const cat = String(currentCat || "").trim();
+    if (MAIN_CATEGORIES.includes(cat)) return cat;
+
+    const text = `${String(rawName || "")} ${cat}`.toLowerCase();
+    if (["وافل", "كريب", "waffle", "crepe", "بانكيك", "pancake"].some((k) => text.includes(k))) {
+      return "وافل وكريب";
+    }
+    if (
+      [
+        "مشروبات",
+        "مشروب",
+        "عصير",
+        "موهيتو",
+        "ميلك شيك",
+        "فرابتشينو",
+        "لاتيه",
+        "كابتشينو",
+        "إسبريسو",
+        "اسبريسو",
+        "موكا",
+        "قهوة",
+        "شاي",
+        "هوت شوكولا",
+        "سلاش",
+        "آيس",
+        "ايس"
+      ].some((k) => text.includes(k))
+    ) {
+      return "مشروبات";
+    }
+    return "مواد جاهزة";
+  }
+
   function findProductRecord(rowEl) {
     const nameEl = rowEl.querySelector("b");
     const rowName = (nameEl ? nameEl.textContent : "").trim();
@@ -80,16 +114,28 @@
       matched = list.find((p) => rowName.startsWith(String(p.name || "").trim()));
     }
 
+    const rowId =
+      rowEl.getAttribute("data-zg-pid") ||
+      rowEl.getAttribute("data-id") ||
+      rowEl.getAttribute("data-item-id") ||
+      (matched && (matched.id || matched.product_id)) ||
+      "";
+
     if (matched) {
-      return { ...matched };
+      return {
+        ...matched,
+        id: rowId || matched.id || "",
+        category: inferCategory(matched.name || rowName, matched.category || "")
+      };
     }
 
     const parts = (rowEl.innerText || "").split("•").map((s) => s.trim());
     const priceMatch = (rowEl.innerText || "").match(/([0-9]+(?:\.[0-9]+)?)/);
+    const name = rowName || parts[0] || "";
     return {
-      id: rowEl.getAttribute("data-zg-pid") || "",
-      name: rowName || parts[0] || "",
-      category: parts[1] || "",
+      id: rowId,
+      name,
+      category: inferCategory(name, parts[1] || ""),
       price: priceMatch ? Number(priceMatch[1]) : 0,
       cost: "",
       barcode: ""
@@ -151,9 +197,14 @@
 
       const newName = (document.getElementById("lumeraEditName").value || "").trim();
       const newPrice = Number(document.getElementById("lumeraEditPrice").value);
-      const newCategory = (document.getElementById("lumeraEditCategory").value || "").trim();
+      const newCategory = inferCategory(
+        newName,
+        document.getElementById("lumeraEditCategory").value || ""
+      );
       const rawCost = document.getElementById("lumeraEditCost").value;
       const newCost = rawCost === "" ? undefined : Number(rawCost);
+
+      document.getElementById("lumeraEditCategory").value = newCategory;
 
       if (!newName || Number.isNaN(newPrice)) {
         statusEl.style.color = "#b91c1c";
@@ -163,9 +214,9 @@
 
       const payload = {
         name: newName,
-        price: newPrice
+        price: newPrice,
+        category: newCategory
       };
-      if (newCategory) payload.category = newCategory;
       if (newCost !== undefined && !Number.isNaN(newCost)) payload.cost = newCost;
 
       saveBtn.disabled = true;
@@ -223,11 +274,14 @@
     currentEditingProduct = product;
     document.getElementById("lumeraEditName").value = product.name || "";
     document.getElementById("lumeraEditPrice").value = product.price ?? "";
-    document.getElementById("lumeraEditCategory").value = product.category || "";
+    document.getElementById("lumeraEditCategory").value = inferCategory(
+      product.name || "",
+      product.category || ""
+    );
     document.getElementById("lumeraEditCost").value = product.cost ?? "";
     document.getElementById("lumeraEditStatus").textContent = "";
-    document.getElementById("lumeraImgSwapModal") &&
-      (document.getElementById("lumeraImgSwapModal").style.display = "none");
+    const swapModal = document.getElementById("lumeraImgSwapModal");
+    if (swapModal) swapModal.style.display = "none";
     document.getElementById("lumeraEditProductModal").style.display = "flex";
   }
 
@@ -259,9 +313,6 @@
     hookFetchForAuth();
     buildEditModal();
     injectEditButtons();
-
-    const obs = new MutationObserver(() => injectEditButtons());
-    obs.observe(document.body, { childList: true, subtree: true });
 
     setTimeout(injectEditButtons, 500);
     setTimeout(injectEditButtons, 1500);
