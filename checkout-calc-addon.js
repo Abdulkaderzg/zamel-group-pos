@@ -1,8 +1,9 @@
 (function () {
   const STORE_NAME = "Lumera Café & Waffles";
-  let pendingCheckoutBtn = null;
+  let pendingTriggerEl = null;
   let lastSnapshot = null;
-  let bypassNextCheckout = false;
+  let bypassNextClick = false;
+  let modalOpen = false;
 
   function showGreenCheckHalfSec() {
     let badge = document.getElementById("zgCalcGreenCheck");
@@ -55,12 +56,13 @@
     );
 
     for (const box of containers) {
+      if (box.id === "zgCheckoutCalcModal") continue;
       const els = box.querySelectorAll(".row, .item, .cart-item, tr, li, div");
       els.forEach((el) => {
         if (el.children.length > 5) return;
         const txt = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ");
         if (!txt || txt.length > 150) return;
-        if (/\d/.test(txt) && !/المجموع|الإجمالي|إتمام|خصم/i.test(txt) && !items.includes(txt)) {
+        if (/\d/.test(txt) && !/المجموع|الإجمالي|إتمام|خصم|حذف|مسح/i.test(txt) && !items.includes(txt)) {
           items.push(txt);
         }
       });
@@ -73,6 +75,7 @@
       document.querySelectorAll("#cartTotal, #totalAmount, .total, [id*='total'], [class*='total']")
     );
     for (const el of totalEls) {
+      if (el.closest && el.closest("#zgCheckoutCalcModal")) continue;
       const raw = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ");
       const n = parseNumeric(raw);
       if (n > 0) {
@@ -160,13 +163,16 @@
   function completeOriginalCheckout() {
     const modal = document.getElementById("zgCheckoutCalcModal");
     if (modal) modal.style.display = "none";
+    modalOpen = false;
 
-    if (pendingCheckoutBtn) {
-      bypassNextCheckout = true;
-      pendingCheckoutBtn.click();
-      pendingCheckoutBtn = null;
+    if (pendingTriggerEl) {
+      bypassNextClick = true;
+      try {
+        pendingTriggerEl.click();
+      } catch (_) {}
+      pendingTriggerEl = null;
       setTimeout(() => {
-        bypassNextCheckout = false;
+        bypassNextClick = false;
       }, 450);
     }
     showGreenCheckHalfSec();
@@ -181,7 +187,7 @@
       display:none;
       position:fixed;
       inset:0;
-      background:rgba(15,23,42,0.72);
+      background:rgba(15,23,42,0.75);
       z-index:2147483646;
       align-items:center;
       justify-content:center;
@@ -245,7 +251,8 @@
 
     closeBtn.onclick = () => {
       modal.style.display = "none";
-      pendingCheckoutBtn = null;
+      modalOpen = false;
+      pendingTriggerEl = null;
     };
 
     document.getElementById("zgBtnPrintOnly").onclick = () => {
@@ -265,7 +272,8 @@
     };
   }
 
-  function openCheckoutCalcForButton(btn) {
+  function openCheckoutCalcForTrigger(el) {
+    if (modalOpen) return;
     ensureCheckoutCalcModal();
     const snap = readCartAndTotal();
     const req = Number(snap.totalNum || 0);
@@ -300,33 +308,41 @@
 
     paidInput.dispatchEvent(new Event("input"));
     modal.style.display = "flex";
+    modalOpen = true;
     setTimeout(() => {
       paidInput.focus();
       paidInput.select();
     }, 80);
   }
 
-  function isCheckoutButton(btn) {
-    const label = ((btn.innerText || btn.textContent || "") + " " + (btn.id || "") + " " + (btn.className || "")).trim();
-    return /إتمام الفاتورة|تأكيد البيع|إتمام البيع|إتمام|دفع|checkout|pay/i.test(label) &&
-      !/إغلاق|إلغاء|مسح|إفراغ/i.test(label);
+  function isLikelyCheckoutTrigger(el) {
+    if (!el) return false;
+    if (el.closest("#zgCheckoutCalcModal")) return false;
+    const tag = (el.tagName || "").toLowerCase();
+    const role = (el.getAttribute && el.getAttribute("role")) || "";
+    const isClickable = tag === "button" || tag === "a" || role === "button" || el.type === "submit";
+    if (!isClickable) return false;
+
+    const label = ((el.innerText || el.textContent || "") + " " + (el.id || "") + " " + (el.className || "")).trim();
+    if (/إغلاق|إلغاء|مسح|إفراغ|حذف|تعديل|إضافة|بحث|دخول|خروج/i.test(label)) return false;
+
+    return /إتمام|فاتورة|بيع|دفع|حفظ|تأكيد|checkout|pay|sell|invoice|complete/i.test(label);
   }
 
   function hookCheckoutTriggers() {
     document.addEventListener(
       "click",
       (e) => {
-        if (bypassNextCheckout) return;
-        const btn = e.target && e.target.closest("button");
-        if (!btn) return;
-        if (btn.closest("#zgCheckoutCalcModal")) return;
+        if (bypassNextClick || modalOpen) return;
+        const candidate = e.target && e.target.closest("button, a, [role='button'], input[type='submit']");
+        if (!candidate) return;
 
-        if (isCheckoutButton(btn)) {
+        if (isLikelyCheckoutTrigger(candidate)) {
           e.preventDefault();
           e.stopPropagation();
           e.stopImmediatePropagation();
-          pendingCheckoutBtn = btn;
-          openCheckoutCalcForButton(btn);
+          pendingTriggerEl = candidate;
+          openCheckoutCalcForTrigger(candidate);
         }
       },
       true
