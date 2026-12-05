@@ -4,7 +4,7 @@
   const BC_SEQ_KEY = `zg_auto_barcode_seq_${STORE_ID}`;
   const START_CODE = 202100000;
 
-  let lastClickedRowId = "";
+  let lastClickedId = "";
 
   function readMap() {
     try {
@@ -38,51 +38,30 @@
       .trim();
   }
 
-  function getBarcodeForItem(rawName, forceSeq = false) {
+  function getBarcodeForItem(rawName) {
     const name = cleanName(rawName);
     if (!name) return "";
     const map = readMap();
-    if (!forceSeq && map[name] && String(map[name]).startsWith("2021")) {
-      return String(map[name]);
-    }
+    if (map[name]) return String(map[name]);
     const code = getNextSequentialBarcode();
     map[name] = code;
     writeMap(map);
     return code;
   }
 
+  function saveCurrentBarcodeNow() {
+    const name = cleanName(((document.getElementById("lumeraEditName") || {}).value) || "");
+    const bc = (((document.getElementById("lumeraEditBarcode") || {}).value) || "").trim();
+    if (!name || !bc) return;
+    const map = readMap();
+    map[name] = bc;
+    writeMap(map);
+  }
+
   function isPriceString(val) {
     const t = String(val || "").trim();
     if (!t) return false;
     return /ل\.س|ر\.س|\$|€|sar|aed|usd/i.test(t) || /^\d+(\.\d+)?$/.test(t);
-  }
-
-  function resolveProductId(nameText) {
-    const clean = cleanName(nameText);
-    const list = Array.isArray(window.__lumeraProducts) ? window.__lumeraProducts : [];
-    const found = list.find((p) => {
-      if (!p) return false;
-      const pName = cleanName(p.name || p.title || "");
-      return pName && (pName === clean || clean.startsWith(pName));
-    });
-    if (found && (found.id || found.product_id)) {
-      return String(found.id || found.product_id);
-    }
-    if (lastClickedRowId) return lastClickedRowId;
-    return "";
-  }
-
-  function syncProductIdOnModal(modal) {
-    if (!modal) return;
-    const nameVal = ((document.getElementById("lumeraEditName") || {}).value) || "";
-    const resolvedId = resolveProductId(nameVal);
-    if (!resolvedId) return;
-
-    modal.dataset.productId = resolvedId;
-    modal.dataset.itemId = resolvedId;
-    if (window.__lumeraEditingProduct && typeof window.__lumeraEditingProduct === "object") {
-      if (!window.__lumeraEditingProduct.id) window.__lumeraEditingProduct.id = resolvedId;
-    }
   }
 
   function cleanCategoryField() {
@@ -92,12 +71,40 @@
     }
   }
 
+  function findProductIdByName(nameStr) {
+    const clean = cleanName(nameStr);
+    const list = Array.isArray(window.__lumeraProducts) ? window.__lumeraProducts : [];
+    const match = list.find((p) => {
+      if (!p) return false;
+      const pName = cleanName(p.name || p.title || "");
+      return pName && (pName === clean || clean.startsWith(pName));
+    });
+    if (match && (match.id || match.product_id)) {
+      return String(match.id || match.product_id);
+    }
+    return lastClickedId || "";
+  }
+
+  function attachIdEverywhere(modal) {
+    if (!modal) return;
+    const nameVal = (((document.getElementById("lumeraEditName") || {}).value) || "");
+    const pid = findProductIdByName(nameVal);
+    if (!pid) return;
+
+    modal.dataset.productId = pid;
+    modal.dataset.itemId = pid;
+    modal.dataset.id = pid;
+    if (window.__lumeraEditingProduct && typeof window.__lumeraEditingProduct === "object") {
+      if (!window.__lumeraEditingProduct.id) window.__lumeraEditingProduct.id = pid;
+    }
+  }
+
   function fixEditModal() {
     const modal = document.getElementById("lumeraEditProductModal");
     const nameInput = document.getElementById("lumeraEditName");
     if (!modal || !nameInput) return;
 
-    syncProductIdOnModal(modal);
+    attachIdEverywhere(modal);
 
     let bcInput = document.getElementById("lumeraEditBarcode");
     if (!bcInput) {
@@ -114,27 +121,22 @@
       nameInput.parentNode.insertBefore(wrap, nameInput.nextSibling);
       bcInput = document.getElementById("lumeraEditBarcode");
 
+      bcInput.addEventListener("input", saveCurrentBarcodeNow);
+      bcInput.addEventListener("change", saveCurrentBarcodeNow);
+
       const genBtn = document.getElementById("lumeraGenSeqBtn");
       if (genBtn) {
         genBtn.addEventListener("click", () => {
-          const currentName = cleanName((document.getElementById("lumeraEditName") || {}).value);
           const nextCode = getNextSequentialBarcode();
           if (bcInput) bcInput.value = nextCode;
-          if (currentName) {
-            const map = readMap();
-            map[currentName] = nextCode;
-            writeMap(map);
-          }
+          saveCurrentBarcodeNow();
         });
       }
     }
 
     const itemName = cleanName(nameInput.value);
-    if (itemName && bcInput) {
-      const code = getBarcodeForItem(itemName, false);
-      if (bcInput.value !== code) {
-        bcInput.value = code;
-      }
+    if (itemName && bcInput && !bcInput.value.trim()) {
+      bcInput.value = getBarcodeForItem(itemName);
     }
 
     cleanCategoryField();
@@ -143,14 +145,8 @@
     if (saveBtn && !saveBtn.dataset.bcBound) {
       saveBtn.dataset.bcBound = "1";
       saveBtn.addEventListener("click", () => {
-        syncProductIdOnModal(modal);
-        const finalName = cleanName((document.getElementById("lumeraEditName") || {}).value);
-        const finalBc = ((document.getElementById("lumeraEditBarcode") || {}).value || "").trim();
-        if (finalName && finalBc) {
-          const map = readMap();
-          map[finalName] = finalBc;
-          writeMap(map);
-        }
+        attachIdEverywhere(modal);
+        saveCurrentBarcodeNow();
         cleanCategoryField();
       });
     }
@@ -173,7 +169,7 @@
       const txt = cleanName(bEl.textContent);
       if (!txt || txt === "الفاتورة الحالية" || txt.length > 60) continue;
 
-      const code = getBarcodeForItem(txt, false);
+      const code = getBarcodeForItem(txt);
       if (!code) continue;
 
       const nextEl = bEl.nextElementSibling;
@@ -210,8 +206,8 @@
   document.addEventListener("click", (e) => {
     const row = e.target.closest("[data-id], [data-item-id], .row, .item-row");
     if (row) {
-      lastClickedRowId =
-        row.getAttribute("data-id") || row.getAttribute("data-item-id") || lastClickedRowId;
+      lastClickedId =
+        row.getAttribute("data-id") || row.getAttribute("data-item-id") || lastClickedId;
     }
     setTimeout(runAll, 60);
     setTimeout(runAll, 300);
