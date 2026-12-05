@@ -3,6 +3,10 @@
   const BASE_URL = (window.ZG_CORE && window.ZG_CORE.url) || "https://ltdyfuudhudgrxbiujea.supabase.co";
   const API_KEY = (window.ZG_CORE && window.ZG_CORE.key) || "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
 
+  let cachedDbProducts = [];
+  let isFetchingProds = false;
+  let isRenderingBadges = false;
+
   function costMapKey() {
     return `zg_item_costs_${STORE_ID}`;
   }
@@ -27,7 +31,10 @@
     return (window.ZG_CORE && window.ZG_CORE.token) || window.token || API_KEY;
   }
 
-  async function fetchDbProducts() {
+  async function fetchDbProducts(force = false) {
+    if (!force && cachedDbProducts.length > 0) return cachedDbProducts;
+    if (isFetchingProds) return cachedDbProducts;
+    isFetchingProds = true;
     try {
       const res = await fetch(
         `${BASE_URL}/rest/v1/products?store_id=eq.${encodeURIComponent(STORE_ID)}&select=id,name,sizes`,
@@ -38,11 +45,14 @@
           }
         }
       );
-      if (!res.ok) return [];
+      if (!res.ok) return cachedDbProducts;
       const rows = await res.json();
-      return Array.isArray(rows) ? rows : [];
+      if (Array.isArray(rows)) cachedDbProducts = rows;
+      return cachedDbProducts;
     } catch (_) {
-      return [];
+      return cachedDbProducts;
+    } finally {
+      isFetchingProds = false;
     }
   }
 
@@ -103,7 +113,7 @@
       if (costInput) costInput.value = "";
 
       setTimeout(async () => {
-        const dbProds = await fetchDbProducts();
+        const dbProds = await fetchDbProducts(true);
         const latestMap = getCostMap();
         dbProds.forEach((p) => {
           if (p.name && latestMap[`name:${p.name.trim()}`] !== undefined) {
@@ -118,66 +128,72 @@
   }
 
   async function renderCostBadgesInItemsList(prefetchedRows) {
+    if (isRenderingBadges) return;
     const listBox = document.getElementById("itemsList");
     if (!listBox) return;
 
-    const rows = prefetchedRows || (await fetchDbProducts());
-    const map = getCostMap();
-    const idByName = new Map();
-    rows.forEach((r) => {
-      if (r.name) idByName.set(r.name.trim(), r.id);
-    });
+    isRenderingBadges = true;
+    try {
+      const rows = prefetchedRows || (await fetchDbProducts(false));
+      const map = getCostMap();
+      const idByName = new Map();
+      rows.forEach((r) => {
+        if (r.name) idByName.set(r.name.trim(), r.id);
+      });
 
-    const rowEls = Array.from(listBox.querySelectorAll(".row"));
-    rowEls.forEach((rowEl) => {
-      const titleEl = rowEl.querySelector("b");
-      if (!titleEl) return;
-      const nameText = titleEl.textContent.trim();
-      const prodId = idByName.get(nameText);
-      const currentCost = prodId && map[`id:${prodId}`] !== undefined
-        ? Number(map[`id:${prodId}`])
-        : (map[`name:${nameText}`] !== undefined ? Number(map[`name:${nameText}`]) : 0);
+      const rowEls = Array.from(listBox.querySelectorAll(".row"));
+      rowEls.forEach((rowEl) => {
+        const titleEl = rowEl.querySelector("b");
+        if (!titleEl) return;
+        const nameText = (titleEl.textContent || "").split("•")[0].trim();
+        const prodId = idByName.get(nameText);
+        const currentCost = prodId && map[`id:${prodId}`] !== undefined
+          ? Number(map[`id:${prodId}`])
+          : (map[`name:${nameText}`] !== undefined ? Number(map[`name:${nameText}`]) : 0);
 
-      let badge = rowEl.querySelector("[data-zg-cost-badge='1']");
-      if (!badge) {
-        badge = document.createElement("div");
-        badge.setAttribute("data-zg-cost-badge", "1");
-        badge.style.fontSize = "11px";
-        badge.style.color = "#0f766e";
-        badge.style.fontWeight = "700";
-        badge.style.marginTop = "2px";
-        titleEl.parentNode.appendChild(badge);
-      }
-      badge.textContent = `الكلفة: ${fmt(currentCost)}`;
-
-      let btn = rowEl.querySelector("[data-zg-cost-btn='1']");
-      if (!btn) {
-        btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "sec sm";
-        btn.setAttribute("data-zg-cost-btn", "1");
-        btn.textContent = "الكلفة";
-        btn.onclick = (ev) => {
-          ev.stopPropagation();
-          const input = prompt(`أدخل كلفة "${nameText}" (ل.س):`, String(currentCost));
-          if (input === null) return;
-          const val = Number(input);
-          if (isNaN(val) || val < 0) return;
-          const nextMap = getCostMap();
-          nextMap[`name:${nameText}`] = val;
-          if (prodId) nextMap[`id:${prodId}`] = val;
-          saveCostMap(nextMap);
-          renderCostBadgesInItemsList(rows);
-          refreshProfitCard();
-        };
-        const actionGroup = rowEl.querySelector("div:last-child");
-        if (actionGroup && actionGroup !== titleEl.parentNode) {
-          actionGroup.appendChild(btn);
-        } else {
-          rowEl.appendChild(btn);
+        let badge = rowEl.querySelector("[data-zg-cost-badge='1']");
+        if (!badge) {
+          badge = document.createElement("div");
+          badge.setAttribute("data-zg-cost-badge", "1");
+          badge.style.fontSize = "11px";
+          badge.style.color = "#0f766e";
+          badge.style.fontWeight = "700";
+          badge.style.marginTop = "2px";
+          titleEl.parentNode.appendChild(badge);
         }
-      }
-    });
+        badge.textContent = `الكلفة: ${fmt(currentCost)}`;
+
+        let btn = rowEl.querySelector("[data-zg-cost-btn='1']");
+        if (!btn) {
+          btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sec sm";
+          btn.setAttribute("data-zg-cost-btn", "1");
+          btn.textContent = "الكلفة";
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            const input = prompt(`أدخل كلفة "${nameText}" (ل.س):`, String(currentCost));
+            if (input === null) return;
+            const val = Number(input);
+            if (isNaN(val) || val < 0) return;
+            const nextMap = getCostMap();
+            nextMap[`name:${nameText}`] = val;
+            if (prodId) nextMap[`id:${prodId}`] = val;
+            saveCostMap(nextMap);
+            renderCostBadgesInItemsList(rows);
+            refreshProfitCard();
+          };
+          const actionGroup = rowEl.querySelector("div:last-child");
+          if (actionGroup && actionGroup !== titleEl.parentNode) {
+            actionGroup.appendChild(btn);
+          } else {
+            rowEl.appendChild(btn);
+          }
+        }
+      });
+    } finally {
+      isRenderingBadges = false;
+    }
   }
 
   function ensureProfitBoxInFinance() {
@@ -255,7 +271,12 @@
 
     const itemsList = document.getElementById("itemsList");
     if (itemsList) {
-      new MutationObserver(() => renderCostBadgesInItemsList()).observe(itemsList, { childList: true });
+      let badgeTimer = null;
+      new MutationObserver(() => {
+        if (isRenderingBadges) return;
+        clearTimeout(badgeTimer);
+        badgeTimer = setTimeout(() => renderCostBadgesInItemsList(), 150);
+      }).observe(itemsList, { childList: true });
     }
 
     const finSec = document.getElementById("sec-finance");
