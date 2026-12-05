@@ -5,6 +5,7 @@
 
   let capturedHeaders = {};
   let currentEditingProduct = null;
+  let injectTimer = null;
 
   function harvestHeadersFromInit(init) {
     if (!init || !init.headers) return;
@@ -259,6 +260,7 @@
           modal.style.display = "none";
           currentEditingProduct = null;
           statusEl.textContent = "";
+          scheduleInject();
         }, 450);
       } catch (err) {
         statusEl.style.color = "#b91c1c";
@@ -309,11 +311,17 @@
     });
   }
 
+  function scheduleInject() {
+    clearTimeout(injectTimer);
+    injectTimer = setTimeout(injectEditButtons, 80);
+  }
+
   function start() {
     hookFetchForAuth();
     buildEditModal();
     injectEditButtons();
 
+    document.addEventListener("click", scheduleInject);
     setTimeout(injectEditButtons, 500);
     setTimeout(injectEditButtons, 1500);
   }
