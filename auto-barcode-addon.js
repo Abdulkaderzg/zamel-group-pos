@@ -3,6 +3,7 @@
   const BC_MAP_KEY = `zg_auto_barcodes_${STORE_ID}`;
   const BC_SEQ_KEY = `zg_auto_barcode_seq_${STORE_ID}`;
   const START_CODE = 202100000;
+  const PREFIX = "2021";
   const MAIN_CATEGORIES = ["مشروبات", "وافل وكريب", "مواد جاهزة"];
 
   function readMap() {
@@ -20,11 +21,33 @@
     } catch (_) {}
   }
 
-  function getNextSequentialBarcode() {
+  function isValid2021Barcode(code) {
+    const s = String(code || "").trim();
+    if (!s.startsWith(PREFIX)) return false;
+    const n = Number(s);
+    return Number.isFinite(n) && n >= START_CODE;
+  }
+
+  function syncSeqWithExistingMap(map) {
     let seq = Number(localStorage.getItem(BC_SEQ_KEY));
     if (!Number.isFinite(seq) || seq < START_CODE) {
       seq = START_CODE;
     }
+    Object.values(map || {}).forEach((val) => {
+      if (isValid2021Barcode(val)) {
+        const n = Number(String(val).trim());
+        if (n >= seq) {
+          seq = n + 1;
+        }
+      }
+    });
+    localStorage.setItem(BC_SEQ_KEY, String(seq));
+    return seq;
+  }
+
+  function getNextSequentialBarcode() {
+    const map = readMap();
+    let seq = syncSeqWithExistingMap(map);
     const assigned = seq;
     localStorage.setItem(BC_SEQ_KEY, String(assigned + 1));
     return String(assigned);
@@ -74,35 +97,32 @@
     return "مواد جاهزة";
   }
 
-  function getOrAssignBarcode(rawName, existingBarcode) {
+  function getOrAssign2021Barcode(rawName) {
     const name = cleanName(rawName);
-    const map = readMap();
+    if (!name) return "";
 
-    if (existingBarcode && String(existingBarcode).trim()) {
-      const val = String(existingBarcode).trim();
-      if (name && !map[name]) {
-        map[name] = val;
-        writeMap(map);
-      }
-      return val;
+    const map = readMap();
+    if (map[name] && isValid2021Barcode(map[name])) {
+      return String(map[name]).trim();
     }
 
-    if (!name) return "";
-    if (map[name]) return String(map[name]);
-
-    const code = getNextSequentialBarcode();
-    map[name] = code;
+    const nextCode = getNextSequentialBarcode();
+    map[name] = nextCode;
     writeMap(map);
-    return code;
+    return nextCode;
   }
 
-  function saveBarcodeForName(rawName, bcVal) {
+  function save2021BarcodeForName(rawName, bcVal) {
     const name = cleanName(rawName);
     const bc = String(bcVal || "").trim();
-    if (!name || !bc) return;
+    if (!name) return;
+
     const map = readMap();
-    map[name] = bc;
-    writeMap(map);
+    if (isValid2021Barcode(bc)) {
+      map[name] = bc;
+      writeMap(map);
+      syncSeqWithExistingMap(map);
+    }
   }
 
   function fixEditModal() {
@@ -116,7 +136,7 @@
       wrap.style.cssText = "margin-top:10px;";
       wrap.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
-          <label for="lumeraEditBarcode" style="font-size:12px;margin:0;">الباركود (من 202100000 وتصاعدياً)</label>
+          <label for="lumeraEditBarcode" style="font-size:12px;margin:0;">الباركود (تصاعدي من 202100000)</label>
           <button id="lumeraGenSeqBtn" type="button" class="sec sm" style="padding:2px 8px;font-size:11px;">ترقيم 2021...</button>
         </div>
         <input id="lumeraEditBarcode" type="text" style="width:100%;" />
@@ -125,7 +145,7 @@
       bcInput = document.getElementById("lumeraEditBarcode");
 
       bcInput.addEventListener("input", () => {
-        saveBarcodeForName(nameInput.value, bcInput.value);
+        save2021BarcodeForName(nameInput.value, bcInput.value);
       });
 
       const genBtn = document.getElementById("lumeraGenSeqBtn");
@@ -133,14 +153,17 @@
         genBtn.addEventListener("click", () => {
           const nextCode = getNextSequentialBarcode();
           bcInput.value = nextCode;
-          saveBarcodeForName(nameInput.value, nextCode);
+          save2021BarcodeForName(nameInput.value, nextCode);
         });
       }
     }
 
     const itemName = cleanName(nameInput.value);
-    if (itemName && bcInput && !bcInput.value.trim()) {
-      bcInput.value = getOrAssignBarcode(itemName, "");
+    if (itemName && bcInput) {
+      const code = getOrAssign2021Barcode(itemName);
+      if (bcInput.value !== code) {
+        bcInput.value = code;
+      }
     }
 
     const catInput = document.getElementById("lumeraEditCategory");
@@ -166,7 +189,7 @@
       const txt = cleanName(bEl.textContent);
       if (!txt || txt === "الفاتورة الحالية" || txt.length > 60) continue;
 
-      const code = getOrAssignBarcode(txt, "");
+      const code = getOrAssign2021Barcode(txt);
       if (!code) continue;
 
       const nextEl = bEl.nextElementSibling;
@@ -210,6 +233,10 @@
       const catInput = document.getElementById("lumeraEditCategory");
       if (catInput) {
         catInput.value = inferCategory(e.target.value, "");
+      }
+      const bcInput = document.getElementById("lumeraEditBarcode");
+      if (bcInput && cleanName(e.target.value)) {
+        bcInput.value = getOrAssign2021Barcode(e.target.value);
       }
     }
   });
