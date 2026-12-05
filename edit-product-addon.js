@@ -1,0 +1,274 @@
+(function () {
+  const STORE_ID = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
+  const SUPABASE_URL = "https://ltdyfuudhudgrxbiujea.supabase.co";
+
+  let capturedHeaders = {};
+  let currentEditingProduct = null;
+
+  function harvestHeadersFromInit(init) {
+    if (!init || !init.headers) return;
+    const h = init.headers;
+    if (typeof h.forEach === "function") {
+      h.forEach((v, k) => {
+        if (k && v) capturedHeaders[k.toLowerCase()] = String(v);
+      });
+    } else if (Array.isArray(h)) {
+      h.forEach(([k, v]) => {
+        if (k && v) capturedHeaders[String(k).toLowerCase()] = String(v);
+      });
+    } else if (typeof h === "object") {
+      Object.keys(h).forEach((k) => {
+        if (h[k]) capturedHeaders[k.toLowerCase()] = String(h[k]);
+      });
+    }
+  }
+
+  function hookFetchForAuth() {
+    if (typeof window.fetch !== "function" || window.__lumeraEditAuthHooked) return;
+    window.__lumeraEditAuthHooked = true;
+    const origFetch = window.fetch.bind(window);
+
+    window.fetch = async function (input, init = {}) {
+      const url = typeof input === "string" ? input : (input && input.url) || "";
+      if (url.includes("supabase.co")) {
+        harvestHeadersFromInit(init);
+        if (input && input.headers) harvestHeadersFromInit({ headers: input.headers });
+      }
+      return origFetch(input, init);
+    };
+  }
+
+  function getAuthHeaders() {
+    const headers = {
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    };
+    if (capturedHeaders["apikey"]) headers["apikey"] = capturedHeaders["apikey"];
+    if (capturedHeaders["authorization"]) headers["authorization"] = capturedHeaders["authorization"];
+
+    if (!headers["apikey"] || !headers["authorization"]) {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        const val = localStorage.getItem(key) || "";
+        if (val.includes("access_token")) {
+          try {
+            const parsed = JSON.parse(val);
+            const token =
+              parsed?.access_token ||
+              parsed?.currentSession?.access_token ||
+              parsed?.session?.access_token ||
+              "";
+            if (token && !headers["authorization"]) {
+              headers["authorization"] = `Bearer ${token}`;
+            }
+          } catch (_) {}
+        }
+      }
+    }
+    return headers;
+  }
+
+  function findProductRecord(rowEl) {
+    const nameEl = rowEl.querySelector("b");
+    const rowName = (nameEl ? nameEl.textContent : "").trim();
+    const list = Array.isArray(window.__lumeraProducts) ? window.__lumeraProducts : [];
+
+    let matched = list.find((p) => String(p.name || "").trim() === rowName);
+    if (!matched && rowName) {
+      matched = list.find((p) => rowName.startsWith(String(p.name || "").trim()));
+    }
+
+    if (matched) {
+      return { ...matched };
+    }
+
+    const parts = (rowEl.innerText || "").split("•").map((s) => s.trim());
+    const priceMatch = (rowEl.innerText || "").match(/([0-9]+(?:\.[0-9]+)?)/);
+    return {
+      id: rowEl.getAttribute("data-zg-pid") || "",
+      name: rowName || parts[0] || "",
+      category: parts[1] || "",
+      price: priceMatch ? Number(priceMatch[1]) : 0,
+      cost: "",
+      barcode: ""
+    };
+  }
+
+  function buildEditModal() {
+    if (document.getElementById("lumeraEditProductModal")) return;
+
+    const modal = document.createElement("div");
+    modal.id = "lumeraEditProductModal";
+    modal.style.cssText = [
+      "display:none",
+      "position:fixed",
+      "inset:0",
+      "background:rgba(15,23,42,0.72)",
+      "z-index:2147483647",
+      "align-items:center",
+      "justify-content:center",
+      "padding:14px"
+    ].join(";");
+
+    modal.innerHTML = `
+      <div style="background:#fff;color:#0f172a;width:100%;max-width:390px;border-radius:14px;padding:16px;box-shadow:0 18px 36px rgba(0,0,0,0.35);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <b style="font-size:15px;">تعديل بيانات الصنف</b>
+          <button id="lumeraEditCloseBtn" type="button" class="sec sm">إغلاق</button>
+        </div>
+
+        <label for="lumeraEditName">اسم الصنف</label>
+        <input id="lumeraEditName" type="text" />
+
+        <label for="lumeraEditPrice" style="margin-top:10px;">سعر البيع</label>
+        <input id="lumeraEditPrice" type="number" step="0.01" />
+
+        <label for="lumeraEditCategory" style="margin-top:10px;">القسم / الفئة</label>
+        <input id="lumeraEditCategory" type="text" />
+
+        <label for="lumeraEditCost" style="margin-top:10px;">كلفة الصنف (اختياري)</label>
+        <input id="lumeraEditCost" type="number" step="0.01" />
+
+        <div id="lumeraEditStatus" style="margin-top:8px;font-size:12px;min-height:18px;color:#475569;"></div>
+
+        <button id="lumeraEditSaveBtn" type="button" class="main" style="margin-top:10px;">حفظ التعديلات</button>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById("lumeraEditCloseBtn").onclick = () => {
+      modal.style.display = "none";
+      currentEditingProduct = null;
+    };
+
+    document.getElementById("lumeraEditSaveBtn").onclick = async () => {
+      if (!currentEditingProduct) return;
+      const statusEl = document.getElementById("lumeraEditStatus");
+      const saveBtn = document.getElementById("lumeraEditSaveBtn");
+
+      const newName = (document.getElementById("lumeraEditName").value || "").trim();
+      const newPrice = Number(document.getElementById("lumeraEditPrice").value);
+      const newCategory = (document.getElementById("lumeraEditCategory").value || "").trim();
+      const rawCost = document.getElementById("lumeraEditCost").value;
+      const newCost = rawCost === "" ? undefined : Number(rawCost);
+
+      if (!newName || Number.isNaN(newPrice)) {
+        statusEl.style.color = "#b91c1c";
+        statusEl.textContent = "يرجى إدخال اسم صحيح وسعر صالح.";
+        return;
+      }
+
+      const payload = {
+        name: newName,
+        price: newPrice
+      };
+      if (newCategory) payload.category = newCategory;
+      if (newCost !== undefined && !Number.isNaN(newCost)) payload.cost = newCost;
+
+      saveBtn.disabled = true;
+      statusEl.style.color = "#475569";
+      statusEl.textContent = "جاري حفظ التعديل...";
+
+      try {
+        const pid = currentEditingProduct.id;
+        if (!pid) {
+          throw new Error("معرف الصنف غير متوفر في الذاكرة الحالية.");
+        }
+
+        const endpoint = `${SUPABASE_URL}/rest/v1/products?id=eq.${encodeURIComponent(pid)}&store_id=eq.${encodeURIComponent(STORE_ID)}`;
+        const res = await fetch(endpoint, {
+          method: "PATCH",
+          headers: getAuthHeaders(),
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(errText || `فشل التحديث (${res.status})`);
+        }
+
+        if (Array.isArray(window.__lumeraProducts)) {
+          window.__lumeraProducts = window.__lumeraProducts.map((item) =>
+            String(item.id) === String(pid) ? { ...item, ...payload } : item
+          );
+        }
+
+        if (typeof window.loadProducts === "function") {
+          await window.loadProducts();
+        } else if (typeof window.renderAll === "function") {
+          window.renderAll();
+        }
+
+        statusEl.style.color = "#15803d";
+        statusEl.textContent = "تم حفظ التعديل بنجاح.";
+        setTimeout(() => {
+          modal.style.display = "none";
+          currentEditingProduct = null;
+          statusEl.textContent = "";
+        }, 450);
+      } catch (err) {
+        statusEl.style.color = "#b91c1c";
+        statusEl.textContent = `تعذر الحفظ: ${err.message || "خطأ غير معروف"}`;
+      } finally {
+        saveBtn.disabled = false;
+      }
+    };
+  }
+
+  function openEditModal(product) {
+    buildEditModal();
+    currentEditingProduct = product;
+    document.getElementById("lumeraEditName").value = product.name || "";
+    document.getElementById("lumeraEditPrice").value = product.price ?? "";
+    document.getElementById("lumeraEditCategory").value = product.category || "";
+    document.getElementById("lumeraEditCost").value = product.cost ?? "";
+    document.getElementById("lumeraEditStatus").textContent = "";
+    document.getElementById("lumeraImgSwapModal") &&
+      (document.getElementById("lumeraImgSwapModal").style.display = "none");
+    document.getElementById("lumeraEditProductModal").style.display = "flex";
+  }
+
+  function injectEditButtons() {
+    document.querySelectorAll("#itemsList .row").forEach((row) => {
+      if (row.querySelector(".lumera-edit-item-btn")) return;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sec sm lumera-edit-item-btn";
+      btn.textContent = "✏️ تعديل";
+      btn.style.flexShrink = "0";
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const record = findProductRecord(row);
+        openEditModal(record);
+      };
+
+      const swapBtn = row.querySelector(".lumera-swap-btn");
+      if (swapBtn && swapBtn.parentNode === row) {
+        row.insertBefore(btn, swapBtn);
+      } else {
+        row.appendChild(btn);
+      }
+    });
+  }
+
+  function start() {
+    hookFetchForAuth();
+    buildEditModal();
+    injectEditButtons();
+
+    const obs = new MutationObserver(() => injectEditButtons());
+    obs.observe(document.body, { childList: true, subtree: true });
+
+    setTimeout(injectEditButtons, 500);
+    setTimeout(injectEditButtons, 1500);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+})();
