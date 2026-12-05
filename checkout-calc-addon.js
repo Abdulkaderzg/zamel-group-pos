@@ -51,37 +51,55 @@
 
   function readCartAndTotal() {
     const items = [];
-    const containers = Array.from(
-      document.querySelectorAll("#cartList, #cartItems, .cart-items, .cart-list, [id*='cart'], [class*='cart']")
-    );
+    const secPos = document.getElementById("sec-pos") || document.body;
 
-    for (const box of containers) {
-      if (box.id === "zgCheckoutCalcModal") continue;
-      const els = box.querySelectorAll(".row, .item, .cart-item, tr, li, div");
-      els.forEach((el) => {
-        if (el.children.length > 5) return;
-        const txt = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ");
-        if (!txt || txt.length > 150) return;
-        if (/\d/.test(txt) && !/المجموع|الإجمالي|إتمام|خصم|حذف|مسح/i.test(txt) && !items.includes(txt)) {
-          items.push(txt);
+    // البحث عن عناصر السلة التي تحتوي على أسعار أو أزرار + / -
+    const allEls = Array.from(secPos.querySelectorAll("div, li, tr"));
+    for (const el of allEls) {
+      if (el.closest && el.closest("#zgCheckoutCalcModal")) continue;
+      if (el.children.length > 6) continue;
+      const txt = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ");
+      if (!txt || txt.length > 160) continue;
+      if (/ل\.س/.test(txt) && /\d/.test(txt) && !/المجموع|الخصم|الإجمالي|إتمام الفاتورة|تعديل التوتال|إعادة ضبط/i.test(txt)) {
+        const cleanItem = txt.replace(/^\+\s*-\s*|\+\s*|\-\s*/g, "").trim();
+        if (cleanItem && !items.includes(cleanItem)) {
+          items.push(cleanItem);
         }
-      });
-      if (items.length) break;
+      }
     }
 
     let totalNum = 0;
     let totalRaw = "";
-    const totalEls = Array.from(
-      document.querySelectorAll("#cartTotal, #totalAmount, .total, [id*='total'], [class*='total']")
-    );
-    for (const el of totalEls) {
-      if (el.closest && el.closest("#zgCheckoutCalcModal")) continue;
-      const raw = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ");
-      const n = parseNumeric(raw);
-      if (n > 0) {
-        totalNum = n;
-        totalRaw = raw;
-        break;
+
+    // قراءة الإجمالي النهائي من السطر الذي يحتوي "الإجمالي:"
+    const totalLine = Array.from(secPos.querySelectorAll("div, span, b, strong, p")).find((el) => {
+      if (el.closest && el.closest("#zgCheckoutCalcModal")) return false;
+      const t = (el.innerText || el.textContent || "").trim();
+      return /^الإجمالي\s*:/.test(t) && t.length < 80;
+    });
+
+    if (totalLine) {
+      const parentTxt = (totalLine.parentElement ? totalLine.parentElement.innerText : totalLine.innerText || "").replace(/\s+/g, " ").trim();
+      const match = parentTxt.match(/الإجمالي\s*:\s*([\d.,]+(?:\s*ل\.س)?)/i);
+      if (match) {
+        totalRaw = match[1].trim();
+        totalNum = parseNumeric(totalRaw);
+      }
+    }
+
+    if (!totalNum) {
+      const fallbackEls = Array.from(
+        document.querySelectorAll("#cartTotal, #totalAmount, .total, [id*='total'], [class*='total']")
+      );
+      for (const el of fallbackEls) {
+        if (el.closest && el.closest("#zgCheckoutCalcModal")) continue;
+        const raw = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ");
+        const n = parseNumeric(raw);
+        if (n > 0) {
+          totalNum = n;
+          totalRaw = raw;
+          break;
+        }
       }
     }
 
@@ -160,21 +178,37 @@
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
-  function completeOriginalCheckout() {
+  function triggerCheckoutAndRefresh(snap) {
     const modal = document.getElementById("zgCheckoutCalcModal");
     if (modal) modal.style.display = "none";
     modalOpen = false;
 
-    if (pendingTriggerEl) {
+    const btnToFire = pendingTriggerEl;
+    pendingTriggerEl = null;
+
+    if (btnToFire) {
       bypassNextClick = true;
+      // تجربة تشغيل معالج النقر أو استدعاء دوال إتمام البيع إن وجدت
+      if (typeof btnToFire.onclick === "function") {
+        try { btnToFire.onclick(new MouseEvent("click", { bubbles: true })); } catch (_) {}
+      }
       try {
-        pendingTriggerEl.click();
+        btnToFire.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
       } catch (_) {}
-      pendingTriggerEl = null;
       setTimeout(() => {
         bypassNextClick = false;
       }, 450);
     }
+
+    // محاولة استدعاء دوال التحديث العامة في الصفحة إن كانت متاحة في window
+    setTimeout(() => {
+      try {
+        if (typeof window.loadFinance === "function") window.loadFinance();
+        if (typeof window.renderCart === "function") window.renderCart();
+        if (typeof window.clearCart === "function") window.clearCart();
+      } catch (_) {}
+    }, 250);
+
     showGreenCheckHalfSec();
   }
 
@@ -258,17 +292,18 @@
     document.getElementById("zgBtnPrintOnly").onclick = () => {
       const snap = readCartAndTotal();
       printReceipt(snap);
-      completeOriginalCheckout();
+      triggerCheckoutAndRefresh(snap);
     };
 
     document.getElementById("zgBtnWaOnly").onclick = () => {
       const snap = readCartAndTotal();
       sendWhatsAppReceipt(snap);
-      completeOriginalCheckout();
+      triggerCheckoutAndRefresh(snap);
     };
 
     document.getElementById("zgBtnCompleteNoPrint").onclick = () => {
-      completeOriginalCheckout();
+      const snap = readCartAndTotal();
+      triggerCheckoutAndRefresh(snap);
     };
   }
 
@@ -324,9 +359,9 @@
     if (!isClickable) return false;
 
     const label = ((el.innerText || el.textContent || "") + " " + (el.id || "") + " " + (el.className || "")).trim();
-    if (/إغلاق|إلغاء|مسح|إفراغ|حذف|تعديل|إضافة|بحث|دخول|خروج/i.test(label)) return false;
+    if (/إغلاق|إلغاء|مسح|إفراغ|حذف|تعديل|إضافة|بحث|دخول|خروج|إعادة ضبط/i.test(label)) return false;
 
-    return /إتمام|فاتورة|بيع|دفع|حفظ|تأكيد|checkout|pay|sell|invoice|complete/i.test(label);
+    return /إتمام الفاتورة|تأكيد البيع|إتمام البيع|إتمام|دفع|checkout|pay|invoice|complete/i.test(label);
   }
 
   function hookCheckoutTriggers() {
