@@ -4,6 +4,8 @@
   const BC_SEQ_KEY = `zg_auto_barcode_seq_${STORE_ID}`;
   const START_CODE = 202100000;
 
+  let lastClickedRowId = "";
+
   function readMap() {
     try {
       const d = JSON.parse(localStorage.getItem(BC_MAP_KEY) || "{}");
@@ -36,11 +38,11 @@
       .trim();
   }
 
-  function getBarcodeForItem(rawName, forceSequential = false) {
+  function getBarcodeForItem(rawName, forceSeq = false) {
     const name = cleanName(rawName);
     if (!name) return "";
     const map = readMap();
-    if (!forceSequential && map[name]) {
+    if (!forceSeq && map[name] && String(map[name]).startsWith("2021")) {
       return String(map[name]);
     }
     const code = getNextSequentialBarcode();
@@ -55,6 +57,34 @@
     return /ل\.س|ر\.س|\$|€|sar|aed|usd/i.test(t) || /^\d+(\.\d+)?$/.test(t);
   }
 
+  function resolveProductId(nameText) {
+    const clean = cleanName(nameText);
+    const list = Array.isArray(window.__lumeraProducts) ? window.__lumeraProducts : [];
+    const found = list.find((p) => {
+      if (!p) return false;
+      const pName = cleanName(p.name || p.title || "");
+      return pName && (pName === clean || clean.startsWith(pName));
+    });
+    if (found && (found.id || found.product_id)) {
+      return String(found.id || found.product_id);
+    }
+    if (lastClickedRowId) return lastClickedRowId;
+    return "";
+  }
+
+  function syncProductIdOnModal(modal) {
+    if (!modal) return;
+    const nameVal = ((document.getElementById("lumeraEditName") || {}).value) || "";
+    const resolvedId = resolveProductId(nameVal);
+    if (!resolvedId) return;
+
+    modal.dataset.productId = resolvedId;
+    modal.dataset.itemId = resolvedId;
+    if (window.__lumeraEditingProduct && typeof window.__lumeraEditingProduct === "object") {
+      if (!window.__lumeraEditingProduct.id) window.__lumeraEditingProduct.id = resolvedId;
+    }
+  }
+
   function cleanCategoryField() {
     const catInput = document.getElementById("lumeraEditCategory");
     if (catInput && isPriceString(catInput.value)) {
@@ -63,8 +93,11 @@
   }
 
   function fixEditModal() {
+    const modal = document.getElementById("lumeraEditProductModal");
     const nameInput = document.getElementById("lumeraEditName");
-    if (!nameInput) return;
+    if (!modal || !nameInput) return;
+
+    syncProductIdOnModal(modal);
 
     let bcInput = document.getElementById("lumeraEditBarcode");
     if (!bcInput) {
@@ -74,7 +107,7 @@
       wrap.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
           <label for="lumeraEditBarcode" style="font-size:12px;margin:0;">الباركود (تصاعدي من 202100000 / قابل للتعديل)</label>
-          <button id="lumeraGenSeqBtn" type="button" class="sec sm" style="padding:2px 8px;font-size:11px;">توليد 2021...</button>
+          <button id="lumeraGenSeqBtn" type="button" class="sec sm" style="padding:2px 8px;font-size:11px;">ترقيم 2021...</button>
         </div>
         <input id="lumeraEditBarcode" type="text" style="width:100%;" />
       `;
@@ -84,12 +117,12 @@
       const genBtn = document.getElementById("lumeraGenSeqBtn");
       if (genBtn) {
         genBtn.addEventListener("click", () => {
-          const itemName = cleanName((document.getElementById("lumeraEditName") || {}).value);
+          const currentName = cleanName((document.getElementById("lumeraEditName") || {}).value);
           const nextCode = getNextSequentialBarcode();
           if (bcInput) bcInput.value = nextCode;
-          if (itemName) {
+          if (currentName) {
             const map = readMap();
-            map[itemName] = nextCode;
+            map[currentName] = nextCode;
             writeMap(map);
           }
         });
@@ -97,8 +130,11 @@
     }
 
     const itemName = cleanName(nameInput.value);
-    if (itemName && bcInput && !bcInput.value.trim()) {
-      bcInput.value = getBarcodeForItem(itemName, false);
+    if (itemName && bcInput) {
+      const code = getBarcodeForItem(itemName, false);
+      if (bcInput.value !== code) {
+        bcInput.value = code;
+      }
     }
 
     cleanCategoryField();
@@ -107,6 +143,7 @@
     if (saveBtn && !saveBtn.dataset.bcBound) {
       saveBtn.dataset.bcBound = "1";
       saveBtn.addEventListener("click", () => {
+        syncProductIdOnModal(modal);
         const finalName = cleanName((document.getElementById("lumeraEditName") || {}).value);
         const finalBc = ((document.getElementById("lumeraEditBarcode") || {}).value || "").trim();
         if (finalName && finalBc) {
@@ -161,19 +198,24 @@
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
       runAll();
-      setTimeout(runAll, 250);
-      setTimeout(runAll, 700);
+      setTimeout(runAll, 200);
+      setTimeout(runAll, 600);
     });
   } else {
     runAll();
-    setTimeout(runAll, 250);
-    setTimeout(runAll, 700);
+    setTimeout(runAll, 200);
+    setTimeout(runAll, 600);
   }
 
-  document.addEventListener("click", () => {
-    setTimeout(runAll, 80);
-    setTimeout(runAll, 350);
-    setTimeout(cleanCategoryField, 600);
+  document.addEventListener("click", (e) => {
+    const row = e.target.closest("[data-id], [data-item-id], .row, .item-row");
+    if (row) {
+      lastClickedRowId =
+        row.getAttribute("data-id") || row.getAttribute("data-item-id") || lastClickedRowId;
+    }
+    setTimeout(runAll, 60);
+    setTimeout(runAll, 300);
+    setTimeout(cleanCategoryField, 550);
   });
 
   document.addEventListener("focusin", (e) => {
