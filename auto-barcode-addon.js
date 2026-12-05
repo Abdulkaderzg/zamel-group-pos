@@ -68,16 +68,8 @@
   function findAddBarcodeInput() {
     const labels = Array.from(document.querySelectorAll("label"));
     const bcLabel = labels.find((l) => (l.textContent || "").includes("باركود الصنف"));
-    if (bcLabel) {
-      if (bcLabel.htmlFor) {
-        const el = document.getElementById(bcLabel.htmlFor);
-        if (el) return el;
-      }
-      const parent = bcLabel.parentElement;
-      if (parent) {
-        const inp = parent.querySelector("input");
-        if (inp) return inp;
-      }
+    if (bcLabel && bcLabel.parentElement) {
+      return bcLabel.parentElement.querySelector("input");
     }
     return null;
   }
@@ -85,19 +77,11 @@
   function syncAddFormBarcode() {
     const bcInput = findAddBarcodeInput();
     if (!bcInput) return;
-
-    const labels = Array.from(document.querySelectorAll("label"));
-    const nameLabel = labels.find((l) => (l.textContent || "").trim() === "اسم الصنف");
-    let itemName = "";
-    if (nameLabel && nameLabel.parentElement) {
-      const nInp = nameLabel.parentElement.querySelector("input");
-      if (nInp) itemName = cleanName(nInp.value);
-    }
-
     if (!isValid2021(bcInput.value)) {
-      bcInput.value = getBarcodeForName(itemName);
-      bcInput.dispatchEvent(new Event("input", { bubbles: true }));
-      bcInput.dispatchEvent(new Event("change", { bubbles: true }));
+      const labels = Array.from(document.querySelectorAll("label"));
+      const nameLabel = labels.find((l) => (l.textContent || "").trim() === "اسم الصنف");
+      const nameInp = nameLabel && nameLabel.parentElement ? nameLabel.parentElement.querySelector("input") : null;
+      bcInput.value = getBarcodeForName(nameInp ? nameInp.value : "");
     }
   }
 
@@ -141,28 +125,19 @@
     }
   }
 
-  function runSync() {
-    syncAddFormBarcode();
-    syncEditModalBarcode();
-  }
-
   document.addEventListener("click", (e) => {
-    const txt = (e.target && e.target.textContent) || "";
-    if (txt.includes("توليد") || txt.includes("حفظ الصنف") || txt.includes("تعديل")) {
-      setTimeout(runSync, 40);
-      setTimeout(runSync, 180);
-    } else {
-      setTimeout(runSync, 120);
+    const txt = ((e.target && e.target.textContent) || "").trim();
+    if (txt.includes("حفظ الصنف")) return;
+    if (txt.includes("توليد")) {
+      setTimeout(syncAddFormBarcode, 50);
+    } else if (txt.includes("تعديل")) {
+      setTimeout(syncEditModalBarcode, 120);
     }
   });
 
-  document.addEventListener("input", () => {
-    setTimeout(syncAddFormBarcode, 50);
-  });
-
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(runSync, 200));
+    document.addEventListener("DOMContentLoaded", () => setTimeout(syncAddFormBarcode, 300));
   } else {
-    setTimeout(runSync, 200);
+    setTimeout(syncAddFormBarcode, 300);
   }
 })();
