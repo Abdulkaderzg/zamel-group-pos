@@ -5,6 +5,36 @@
   const START_CODE = 202100000;
   const PREFIX = "2021";
 
+  function toEnglishDigits(str) {
+    return String(str || "")
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+      .replace(/,/g, ".")
+      .trim();
+  }
+
+  function normalizeNumberInput(el) {
+    if (!el || el.tagName !== "INPUT") return;
+    if (el.id === "pPrice" || el.id === "pQty" || el.id === "pCost" || el.type === "number") {
+      const cleaned = toEnglishDigits(el.value);
+      if (cleaned !== el.value) {
+        el.value = cleaned;
+      }
+    }
+  }
+
+  document.addEventListener("input", (e) => normalizeNumberInput(e.target), true);
+  document.addEventListener("change", (e) => normalizeNumberInput(e.target), true);
+  document.addEventListener(
+    "click",
+    () => {
+      normalizeNumberInput(document.getElementById("pPrice"));
+      normalizeNumberInput(document.getElementById("pQty"));
+      normalizeNumberInput(document.getElementById("pCost"));
+    },
+    true
+  );
+
   function readMap() {
     try {
       const d = JSON.parse(localStorage.getItem(BC_MAP_KEY) || "{}");
