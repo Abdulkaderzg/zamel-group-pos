@@ -106,8 +106,8 @@
   }
 
   function findProductRecord(rowEl) {
-    const nameEl = rowEl.querySelector("b");
-    const rowName = (nameEl ? nameEl.textContent : "").trim();
+    const nameEl = rowEl.querySelector("b, strong");
+    const rowName = (nameEl ? nameEl.textContent : "").split("•")[0].trim();
     const list = Array.isArray(window.__lumeraProducts) ? window.__lumeraProducts : [];
 
     let matched = list.find((p) => String(p.name || "").trim() === rowName);
@@ -204,6 +204,8 @@
       );
       const rawCost = document.getElementById("lumeraEditCost").value;
       const newCost = rawCost === "" ? undefined : Number(rawCost);
+      const bcEl = document.getElementById("lumeraEditBarcode");
+      const newBarcode = (bcEl ? bcEl.value : currentEditingProduct.barcode || "").trim();
 
       document.getElementById("lumeraEditCategory").value = newCategory;
 
@@ -218,6 +220,7 @@
         price: newPrice,
         category: newCategory
       };
+      if (newBarcode) payload.barcode = newBarcode;
       if (newCost !== undefined && !Number.isNaN(newCost)) payload.cost = newCost;
 
       saveBtn.disabled = true;
@@ -281,6 +284,8 @@
       product.category || ""
     );
     document.getElementById("lumeraEditCost").value = product.cost ?? "";
+    const bcEl = document.getElementById("lumeraEditBarcode");
+    if (bcEl && product.barcode) bcEl.value = product.barcode;
     document.getElementById("lumeraEditStatus").textContent = "";
     const swapModal = document.getElementById("lumeraImgSwapModal");
     if (swapModal) swapModal.style.display = "none";
@@ -288,8 +293,13 @@
   }
 
   function injectEditButtons() {
-    document.querySelectorAll("#itemsList .row").forEach((row) => {
+    const container = document.getElementById("itemsList");
+    if (!container) return;
+
+    const rows = container.querySelectorAll(".row, > div");
+    rows.forEach((row) => {
       if (row.querySelector(".lumera-edit-item-btn")) return;
+      if (!(row.textContent || "").trim()) return;
 
       const btn = document.createElement("button");
       btn.type = "button";
