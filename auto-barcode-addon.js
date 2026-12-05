@@ -26,7 +26,7 @@
     return `290${String(hash).padStart(8, "0")}`;
   }
 
-  function ensureBarcode(key) {
+  function getOrCreateBarcode(key) {
     const clean = String(key || "").trim();
     if (!clean) return "";
     const map = readMap();
@@ -37,55 +37,96 @@
     return code;
   }
 
-  function applyOnce() {
-    const list = Array.isArray(window.__lumeraProducts) ? window.__lumeraProducts : [];
-    list.forEach((p) => {
-      if (!p) return;
-      const existing = p.barcode || p.sku || p.code;
-      const code = existing ? String(existing).trim() : ensureBarcode(p.id || p.name);
-      if (!p.barcode && code) p.barcode = code;
-      if (p.id) ensureBarcode(p.id);
-      if (p.name) ensureBarcode(p.name);
-    });
+  function ensureEditModalBarcodeField() {
+    const modal = document.getElementById("lumeraEditProductModal");
+    const nameInput = document.getElementById("lumeraEditName");
+    if (!modal || !nameInput) return;
 
-    const rows = document.querySelectorAll("#itemsList .row");
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      if (row.querySelector(".lumera-bc-tag")) continue;
-      const nameEl = row.querySelector("b");
-      const name = (nameEl ? nameEl.textContent : "").trim();
-      if (!name) continue;
-      const code = ensureBarcode(name);
-      const badge = document.createElement("span");
-      badge.className = "lumera-bc-tag";
-      badge.textContent = `🔖 ${code}`;
-      badge.style.cssText =
-        "font-size:11px;padding:2px 6px;border-radius:6px;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;flex-shrink:0;";
-      if (nameEl && nameEl.parentNode) {
-        nameEl.parentNode.appendChild(badge);
-      }
+    let bcInput = document.getElementById("lumeraEditBarcode");
+    if (!bcInput) {
+      const wrap = document.createElement("div");
+      wrap.id = "lumeraEditBarcodeWrap";
+      wrap.style.cssText = "margin-top:10px;";
+      wrap.innerHTML = `
+        <label for="lumeraEditBarcode" style="display:block;font-size:12px;margin-bottom:4px;">الباركود (تلقائي / قابل للتعديل)</label>
+        <input id="lumeraEditBarcode" type="text" style="width:100%;" />
+      `;
+      nameInput.parentNode.insertBefore(wrap, nameInput.nextSibling);
+      bcInput = document.getElementById("lumeraEditBarcode");
+    }
+
+    const itemName = (nameInput.value || "").trim();
+    if (itemName && bcInput) {
+      bcInput.value = getOrCreateBarcode(itemName);
     }
 
     const catInput = document.getElementById("lumeraEditCategory");
-    if (catInput && catInput.value.includes("ل.س")) {
+    if (catInput && (catInput.value.includes("ل.س") || /^\d+(\.\d+)?\s*ل\.س/.test(catInput.value.trim()))) {
       catInput.value = "";
+    }
+
+    const saveBtn = document.getElementById("lumeraEditSave");
+    if (saveBtn && !saveBtn.dataset.bcHooked) {
+      saveBtn.dataset.bcHooked = "1";
+      saveBtn.addEventListener("click", () => {
+        const finalName = ((document.getElementById("lumeraEditName") || {}).value || "").trim();
+        const finalBc = ((document.getElementById("lumeraEditBarcode") || {}).value || "").trim();
+        if (finalName && finalBc) {
+          const map = readMap();
+          map[finalName] = finalBc;
+          writeMap(map);
+        }
+      });
     }
   }
 
-  function scheduleRun() {
-    setTimeout(applyOnce, 300);
-    setTimeout(applyOnce, 1200);
+  function tagItemRows() {
+    const list = Array.isArray(window.__lumeraProducts) ? window.__lumeraProducts : [];
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      if (!p) continue;
+      const code = p.barcode || p.sku || p.code || getOrCreateBarcode(p.id || p.name);
+      if (code && !p.barcode) p.barcode = code;
+      if (p.name) getOrCreateBarcode(p.name);
+    }
+
+    const rows = document.querySelectorAll("#itemsList .row, #itemsList > div, .item-row, [data-item-id]");
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      if (row.querySelector(".lumera-bc-tag")) continue;
+      const titleEl = row.querySelector("b, strong, h3, h4, .name, .item-name");
+      const name = (titleEl ? titleEl.textContent : "").replace(/🔖\s*290\d+/g, "").trim();
+      if (!name || name.length > 80) continue;
+      const code = getOrCreateBarcode(name);
+      if (!code) continue;
+
+      const tag = document.createElement("span");
+      tag.className = "lumera-bc-tag";
+      tag.textContent = `🔖 ${code}`;
+      tag.style.cssText =
+        "display:inline-block;margin-inline-start:6px;font-size:11px;padding:2px 6px;border-radius:6px;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;";
+      if (titleEl && titleEl.parentNode) {
+        titleEl.parentNode.appendChild(tag);
+      }
+    }
+
+    ensureEditModalBarcodeField();
+  }
+
+  function runLight() {
+    setTimeout(tagItemRows, 200);
+    setTimeout(tagItemRows, 900);
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", scheduleRun, { once: true });
+    document.addEventListener("DOMContentLoaded", runLight, { once: true });
   } else {
-    scheduleRun();
+    runLight();
   }
 
   document.addEventListener("click", (e) => {
-    if (e.target.closest("button, [role='tab'], .tab")) {
-      setTimeout(applyOnce, 250);
+    if (e.target.closest("button, [role='tab'], .tab, .row")) {
+      setTimeout(tagItemRows, 200);
     }
   });
 })();
