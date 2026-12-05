@@ -26,61 +26,33 @@
     return `290${String(hash).padStart(8, "0")}`;
   }
 
-  function getStableBarcode(key) {
-    const clean = String(key || "").split("•")[0].replace(/🔖\s*290\d+/g, "").trim();
-    if (!clean) return "";
+  function cleanName(raw) {
+    return String(raw || "")
+      .split("•")[0]
+      .replace(/🔖\s*290\d+/g, "")
+      .trim();
+  }
+
+  function getStableBarcode(rawName) {
+    const name = cleanName(rawName);
+    if (!name) return "";
     const map = readMap();
-    if (map[clean]) return map[clean];
-    const code = generateCode(`${STORE_ID}_${clean}`);
-    map[clean] = code;
+    if (map[name]) return map[name];
+    const code = generateCode(`${STORE_ID}_${name}`);
+    map[name] = code;
     writeMap(map);
     return code;
   }
 
-  function isPriceText(val) {
+  function isPriceString(val) {
     const t = String(val || "").trim();
     if (!t) return false;
     return /ل\.س|ر\.س|\$|€|sar|aed|usd/i.test(t) || /^\d+(\.\d+)?$/.test(t);
   }
 
-  function cleanCategoryField() {
-    const catInput = document.getElementById("lumeraEditCategory");
-    if (catInput && isPriceText(catInput.value)) {
-      catInput.value = "";
-    }
-  }
-
-  function tagCartItems() {
-    const cartRoot = document.getElementById("cart") || document.body;
-    const rows = cartRoot.querySelectorAll(".row, .cart-item, #cartItems > div, #cartList > div");
-
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      if (row.querySelector(".lumera-cart-bc")) continue;
-
-      const nameEl = row.querySelector("b, strong, .name, .item-name");
-      const name = (nameEl ? nameEl.textContent : "").split("•")[0].replace(/🔖\s*290\d+/g, "").trim();
-      if (!name || name.length > 80) continue;
-
-      const code = getStableBarcode(name);
-      if (!code) continue;
-
-      const sub = document.createElement("div");
-      sub.className = "lumera-cart-bc";
-      sub.textContent = `🔖 ${code}`;
-      sub.style.cssText =
-        "margin-top:2px;font-size:11px;color:#475569;font-weight:600;line-height:1.2;";
-
-      if (nameEl && nameEl.parentNode) {
-        nameEl.parentNode.insertBefore(sub, nameEl.nextSibling);
-      }
-    }
-  }
-
-  function syncEditModal() {
-    const modal = document.getElementById("lumeraEditProductModal");
+  function fixEditModal() {
     const nameInput = document.getElementById("lumeraEditName");
-    if (!modal || !nameInput) return;
+    if (!nameInput) return;
 
     let bcInput = document.getElementById("lumeraEditBarcode");
     if (!bcInput) {
@@ -95,60 +67,95 @@
       bcInput = document.getElementById("lumeraEditBarcode");
     }
 
-    const rawName = (nameInput.value || "").split("•")[0].replace(/🔖\s*290\d+/g, "").trim();
-    if (rawName && bcInput) {
-      const existingMap = readMap();
-      if (existingMap[rawName]) {
-        bcInput.value = existingMap[rawName];
-      } else if (!bcInput.value.trim()) {
-        bcInput.value = getStableBarcode(rawName);
+    const itemName = cleanName(nameInput.value);
+    if (itemName && bcInput) {
+      const code = getStableBarcode(itemName);
+      if (bcInput.value !== code) {
+        bcInput.value = code;
       }
     }
 
-    cleanCategoryField();
+    const catInput = document.getElementById("lumeraEditCategory");
+    if (catInput && isPriceString(catInput.value)) {
+      catInput.value = "";
+    }
 
     const saveBtn = document.getElementById("lumeraEditSave");
-    if (saveBtn && !saveBtn.dataset.bcHooked) {
-      saveBtn.dataset.bcHooked = "1";
+    if (saveBtn && !saveBtn.dataset.bcBound) {
+      saveBtn.dataset.bcBound = "1";
       saveBtn.addEventListener("click", () => {
-        const finalName = (((document.getElementById("lumeraEditName") || {}).value) || "")
-          .split("•")[0]
-          .trim();
-        const finalBc = (((document.getElementById("lumeraEditBarcode") || {}).value) || "").trim();
+        const finalName = cleanName((document.getElementById("lumeraEditName") || {}).value);
+        const finalBc = ((document.getElementById("lumeraEditBarcode") || {}).value || "").trim();
         if (finalName && finalBc) {
           const map = readMap();
           map[finalName] = finalBc;
           writeMap(map);
         }
-        cleanCategoryField();
+        const cInp = document.getElementById("lumeraEditCategory");
+        if (cInp && isPriceString(cInp.value)) cInp.value = "";
       });
     }
   }
 
-  function runLight() {
-    setTimeout(() => {
-      tagCartItems();
-      syncEditModal();
-    }, 150);
-    setTimeout(() => {
-      tagCartItems();
-      syncEditModal();
-    }, 550);
+  function fixCartBarcodes() {
+    const headings = Array.from(document.querySelectorAll("h2, h3, div, b, strong")).filter(
+      (el) => (el.textContent || "").trim() === "الفاتورة الحالية"
+    );
+    const cartBox = headings.length
+      ? headings[0].closest(".card, section, div[class*='card'], div[class*='cart']") ||
+        headings[0].parentElement
+      : null;
+
+    const scope = cartBox || document.body;
+    const allBold = scope.querySelectorAll("b, strong");
+
+    for (let i = 0; i < allBold.length; i++) {
+      const bEl = allBold[i];
+      const txt = cleanName(bEl.textContent);
+      if (!txt || txt === "الفاتورة الحالية" || txt.length > 60) continue;
+
+      const nextEl = bEl.nextElementSibling;
+      const code = getStableBarcode(txt);
+      if (!code) continue;
+
+      if (nextEl && nextEl.classList && nextEl.classList.contains("lumera-cart-bc")) {
+        nextEl.textContent = `🔖 ${code}`;
+      } else {
+        const bcDiv = document.createElement("div");
+        bcDiv.className = "lumera-cart-bc";
+        bcDiv.textContent = `🔖 ${code}`;
+        bcDiv.style.cssText =
+          "font-size:11px;color:#475569;font-weight:700;margin-top:2px;margin-bottom:2px;";
+        bEl.parentNode.insertBefore(bcDiv, bEl.nextSibling);
+      }
+    }
+  }
+
+  function runAll() {
+    fixEditModal();
+    fixCartBarcodes();
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", runLight, { once: true });
+    document.addEventListener("DOMContentLoaded", () => {
+      runAll();
+      setTimeout(runAll, 200);
+      setTimeout(runAll, 600);
+    });
   } else {
-    runLight();
+    runAll();
+    setTimeout(runAll, 200);
+    setTimeout(runAll, 600);
   }
 
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("button, [role='tab'], .tab, .row, .card, .product-card")) {
-      setTimeout(() => {
-        tagCartItems();
-        syncEditModal();
-      }, 150);
-      setTimeout(tagCartItems, 450);
+  document.addEventListener("click", () => {
+    setTimeout(runAll, 50);
+    setTimeout(runAll, 250);
+  });
+
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.id === "lumeraEditCategory" && isPriceString(e.target.value)) {
+      e.target.value = "";
     }
   });
 })();
