@@ -26,8 +26,8 @@
     return `290${String(hash).padStart(8, "0")}`;
   }
 
-  function getOrCreateBarcode(key) {
-    const clean = String(key || "").trim();
+  function getStableBarcode(key) {
+    const clean = String(key || "").split("•")[0].replace(/🔖\s*290\d+/g, "").trim();
     if (!clean) return "";
     const map = readMap();
     if (map[clean]) return map[clean];
@@ -37,7 +37,47 @@
     return code;
   }
 
-  function ensureEditModalBarcodeField() {
+  function isPriceText(val) {
+    const t = String(val || "").trim();
+    if (!t) return false;
+    return /ل\.س|ر\.س|\$|€|sar|aed|usd/i.test(t) || /^\d+(\.\d+)?$/.test(t);
+  }
+
+  function cleanCategoryField() {
+    const catInput = document.getElementById("lumeraEditCategory");
+    if (catInput && isPriceText(catInput.value)) {
+      catInput.value = "";
+    }
+  }
+
+  function tagCartItems() {
+    const cartRoot = document.getElementById("cart") || document.body;
+    const rows = cartRoot.querySelectorAll(".row, .cart-item, #cartItems > div, #cartList > div");
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      if (row.querySelector(".lumera-cart-bc")) continue;
+
+      const nameEl = row.querySelector("b, strong, .name, .item-name");
+      const name = (nameEl ? nameEl.textContent : "").split("•")[0].replace(/🔖\s*290\d+/g, "").trim();
+      if (!name || name.length > 80) continue;
+
+      const code = getStableBarcode(name);
+      if (!code) continue;
+
+      const sub = document.createElement("div");
+      sub.className = "lumera-cart-bc";
+      sub.textContent = `🔖 ${code}`;
+      sub.style.cssText =
+        "margin-top:2px;font-size:11px;color:#475569;font-weight:600;line-height:1.2;";
+
+      if (nameEl && nameEl.parentNode) {
+        nameEl.parentNode.insertBefore(sub, nameEl.nextSibling);
+      }
+    }
+  }
+
+  function syncEditModal() {
     const modal = document.getElementById("lumeraEditProductModal");
     const nameInput = document.getElementById("lumeraEditName");
     if (!modal || !nameInput) return;
@@ -55,67 +95,45 @@
       bcInput = document.getElementById("lumeraEditBarcode");
     }
 
-    const itemName = (nameInput.value || "").trim();
-    if (itemName && bcInput) {
-      bcInput.value = getOrCreateBarcode(itemName);
+    const rawName = (nameInput.value || "").split("•")[0].replace(/🔖\s*290\d+/g, "").trim();
+    if (rawName && bcInput) {
+      const existingMap = readMap();
+      if (existingMap[rawName]) {
+        bcInput.value = existingMap[rawName];
+      } else if (!bcInput.value.trim()) {
+        bcInput.value = getStableBarcode(rawName);
+      }
     }
 
-    const catInput = document.getElementById("lumeraEditCategory");
-    if (catInput && (catInput.value.includes("ل.س") || /^\d+(\.\d+)?\s*ل\.س/.test(catInput.value.trim()))) {
-      catInput.value = "";
-    }
+    cleanCategoryField();
 
     const saveBtn = document.getElementById("lumeraEditSave");
     if (saveBtn && !saveBtn.dataset.bcHooked) {
       saveBtn.dataset.bcHooked = "1";
       saveBtn.addEventListener("click", () => {
-        const finalName = ((document.getElementById("lumeraEditName") || {}).value || "").trim();
-        const finalBc = ((document.getElementById("lumeraEditBarcode") || {}).value || "").trim();
+        const finalName = (((document.getElementById("lumeraEditName") || {}).value) || "")
+          .split("•")[0]
+          .trim();
+        const finalBc = (((document.getElementById("lumeraEditBarcode") || {}).value) || "").trim();
         if (finalName && finalBc) {
           const map = readMap();
           map[finalName] = finalBc;
           writeMap(map);
         }
+        cleanCategoryField();
       });
     }
   }
 
-  function tagItemRows() {
-    const list = Array.isArray(window.__lumeraProducts) ? window.__lumeraProducts : [];
-    for (let i = 0; i < list.length; i++) {
-      const p = list[i];
-      if (!p) continue;
-      const code = p.barcode || p.sku || p.code || getOrCreateBarcode(p.id || p.name);
-      if (code && !p.barcode) p.barcode = code;
-      if (p.name) getOrCreateBarcode(p.name);
-    }
-
-    const rows = document.querySelectorAll("#itemsList .row, #itemsList > div, .item-row, [data-item-id]");
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      if (row.querySelector(".lumera-bc-tag")) continue;
-      const titleEl = row.querySelector("b, strong, h3, h4, .name, .item-name");
-      const name = (titleEl ? titleEl.textContent : "").replace(/🔖\s*290\d+/g, "").trim();
-      if (!name || name.length > 80) continue;
-      const code = getOrCreateBarcode(name);
-      if (!code) continue;
-
-      const tag = document.createElement("span");
-      tag.className = "lumera-bc-tag";
-      tag.textContent = `🔖 ${code}`;
-      tag.style.cssText =
-        "display:inline-block;margin-inline-start:6px;font-size:11px;padding:2px 6px;border-radius:6px;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;";
-      if (titleEl && titleEl.parentNode) {
-        titleEl.parentNode.appendChild(tag);
-      }
-    }
-
-    ensureEditModalBarcodeField();
-  }
-
   function runLight() {
-    setTimeout(tagItemRows, 200);
-    setTimeout(tagItemRows, 900);
+    setTimeout(() => {
+      tagCartItems();
+      syncEditModal();
+    }, 150);
+    setTimeout(() => {
+      tagCartItems();
+      syncEditModal();
+    }, 550);
   }
 
   if (document.readyState === "loading") {
@@ -125,8 +143,12 @@
   }
 
   document.addEventListener("click", (e) => {
-    if (e.target.closest("button, [role='tab'], .tab, .row")) {
-      setTimeout(tagItemRows, 200);
+    if (e.target.closest("button, [role='tab'], .tab, .row, .card, .product-card")) {
+      setTimeout(() => {
+        tagCartItems();
+        syncEditModal();
+      }, 150);
+      setTimeout(tagCartItems, 450);
     }
   });
 })();
