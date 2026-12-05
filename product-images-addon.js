@@ -1,64 +1,52 @@
 (function () {
   const STORE_ID = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
-  const IMG_MAP_KEY = `zg_product_images_v4_${STORE_ID}`;
-  const ALT_IDX_KEY = `zg_product_alt_idx_v4_${STORE_ID}`;
+  const IMG_MAP_KEY = `zg_product_images_v5_${STORE_ID}`;
+  const ALT_IDX_KEY = `zg_product_alt_idx_v5_${STORE_ID}`;
 
   let activePickerTarget = null;
 
-  function makeSvgDataUrl(label, bg1, bg2, badge) {
-    const safeLabel = String(label || "LUMERA").slice(0, 14).replace(/[<>&"]/g, "");
-    const safeBadge = String(badge || "☕").replace(/[<>&"]/g, "");
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-      <defs>
-        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${bg1}"/>
-          <stop offset="100%" stop-color="${bg2}"/>
-        </linearGradient>
-      </defs>
-      <rect width="320" height="200" rx="18" fill="url(#g)"/>
-      <circle cx="160" cy="76" r="38" fill="rgba(255,255,255,0.22)"/>
-      <text x="160" y="90" text-anchor="middle" font-size="38">${safeBadge}</text>
-      <rect x="26" y="132" width="268" height="42" rx="12" fill="rgba(15,23,42,0.45)"/>
-      <text x="160" y="159" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="19" font-weight="bold">${safeLabel}</text>
-    </svg>`;
-    return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-  }
-
-  const PRESET_POOLS = {
+  const PHOTO_POOLS = {
     latte: [
-      makeSvgDataUrl("Latte", "#9a5b32", "#5c3317", "🥛"),
-      makeSvgDataUrl("Creamy Latte", "#b47446", "#6b3e1e", "☕"),
-      makeSvgDataUrl("Hot Latte", "#854b27", "#4a2711", "🤎")
+      "https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1551030173-122aabc4489c?auto=format&fit=crop&w=450&q=80"
     ],
     espresso: [
-      makeSvgDataUrl("Espresso", "#3b2314", "#1c0f08", "⚡"),
-      makeSvgDataUrl("Double Shot", "#4e2e19", "#24140a", "☕"),
-      makeSvgDataUrl("Crema Shot", "#663d22", "#2d190d", "🫘")
+      "https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=450&q=80"
     ],
     cappuccino: [
-      makeSvgDataUrl("Cappuccino", "#a8683b", "#583218", "🫧"),
-      makeSvgDataUrl("Foam Cap", "#c27d4b", "#6e3f1e", "☕"),
-      makeSvgDataUrl("Classic Cap", "#8f552e", "#472712", "🤎")
+      "https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1534778101976-62847782c213?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=450&q=80"
     ],
     mocha: [
-      makeSvgDataUrl("Mocha", "#6d3b27", "#36190e", "🍫"),
-      makeSvgDataUrl("Choco Mocha", "#844830", "#421f12", "🤎"),
-      makeSvgDataUrl("Dark Mocha", "#522a1b", "#26120a", "☕")
+      "https://images.unsplash.com/photo-1578314675249-a6910f80cc4e?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1579954115545-a95591f28bfc?auto=format&fit=crop&w=450&q=80"
     ],
     waffle: [
-      makeSvgDataUrl("Waffle", "#d97706", "#92400e", "🧇"),
-      makeSvgDataUrl("Nutella Waffle", "#b45309", "#5c2606", "🍫"),
-      makeSvgDataUrl("Sweet Waffle", "#ea580c", "#7c2d12", "🍯")
+      "https://images.unsplash.com/photo-1562376552-0d160a2f238d?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=450&q=80"
     ],
     snacks: [
-      makeSvgDataUrl("Snack", "#ca8a04", "#713f12", "🥨"),
-      makeSvgDataUrl("Crunch", "#eab308", "#854d0e", "🍪"),
-      makeSvgDataUrl("Treat", "#d97706", "#78350f", "🍿")
+      "https://images.unsplash.com/photo-1566478989037-eec170784d0b?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1621939514649-280e2ee25f60?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1581600140682-d4e68c8cde32?auto=format&fit=crop&w=450&q=80"
     ],
     drinks: [
-      makeSvgDataUrl("Drink", "#0284c7", "#0c4a6e", "🥤"),
-      makeSvgDataUrl("Cold Drink", "#0ea5e9", "#075985", "🧊"),
-      makeSvgDataUrl("Refresh", "#0369a1", "#082f49", "🍹")
+      "https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1527153818091-1a9638521e2a?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1499638673689-79a0b5115d87?auto=format&fit=crop&w=450&q=80",
+      "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=450&q=80"
     ]
   };
 
@@ -94,27 +82,29 @@
 
   function detectPool(name = "", category = "") {
     const n = `${name} ${category}`.toLowerCase();
-    if (n.includes("لاتيه") || n.includes("latte")) return PRESET_POOLS.latte;
-    if (n.includes("اسبريسو") || n.includes("إسبريسو") || n.includes("espresso") || n.includes("قهوة")) {
-      return PRESET_POOLS.espresso;
+    if (n.includes("كلاسيك") || n.includes("classic")) return PHOTO_POOLS.latte.slice(1).concat(PHOTO_POOLS.latte[0]);
+    if (n.includes("لاتيه") || n.includes("latte")) return PHOTO_POOLS.latte;
+    if (n.includes("إسبريسو") || n.includes("اسبريسو") || n.includes("espresso") || n.includes("قهوة")) {
+      return PHOTO_POOLS.espresso;
     }
-    if (n.includes("كابتشينو") || n.includes("cappuccino")) return PRESET_POOLS.cappuccino;
-    if (n.includes("موكا") || n.includes("شوكولا") || n.includes("mocha") || n.includes("chocolate")) {
-      return PRESET_POOLS.mocha;
+    if (n.includes("كابتشينو") || n.includes("cappuccino")) return PHOTO_POOLS.cappuccino;
+    if (n.includes("موكا") || n.includes("هوت شوكولا") || n.includes("شوكولا") || n.includes("mocha") || n.includes("chocolate")) {
+      return PHOTO_POOLS.mocha;
     }
-    if (n.includes("وافل") || n.includes("كريب") || n.includes("waffle") || n.includes("crepe")) {
-      return PRESET_POOLS.waffle;
+    if (n.includes("وافل") || n.includes("كريب") || n.includes("بانكيك") || n.includes("waffle") || n.includes("crepe")) {
+      return PHOTO_POOLS.waffle;
     }
-    if (n.includes("شيبس") || n.includes("بسكوت") || n.includes("chips") || n.includes("biscuit")) {
-      return PRESET_POOLS.snacks;
+    if (n.includes("شيبس") || n.includes("بسكوت") || n.includes("كيك") || n.includes("chips") || n.includes("biscuit")) {
+      return PHOTO_POOLS.snacks;
     }
     if (n.includes("بيبسي") || n.includes("كولا") || n.includes("عصير") || n.includes("مشروب")) {
-      return PRESET_POOLS.drinks;
+      return PHOTO_POOLS.drinks;
     }
     return [
-      makeSvgDataUrl(name || "Item", "#ea580c", "#7c2d12", "✨"),
-      makeSvgDataUrl(name || "Item", "#b45309", "#451a03", "☕"),
-      makeSvgDataUrl(name || "Item", "#0284c7", "#1e3a8a", "🍽️")
+      ...PHOTO_POOLS.latte.slice(0, 1),
+      ...PHOTO_POOLS.waffle.slice(0, 1),
+      ...PHOTO_POOLS.mocha.slice(0, 1),
+      ...PHOTO_POOLS.drinks.slice(0, 1)
     ];
   }
 
@@ -153,7 +143,7 @@
     renderAllImages();
   }
 
-  function compressFile(file, maxSize = 260, quality = 0.72) {
+  function compressFile(file, maxSize = 320, quality = 0.75) {
     return new Promise((resolve) => {
       if (!file || !file.type.startsWith("image/")) return resolve("");
       const reader = new FileReader();
@@ -206,12 +196,12 @@
         </div>
 
         <div style="text-align:center;margin-bottom:10px;">
-          <img id="lumeraSwapPreview" alt="" style="width:140px;height:90px;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1;" />
+          <img id="lumeraSwapPreview" alt="" style="width:150px;height:105px;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1;" />
         </div>
 
-        <button id="lumeraSwapAutoBtn" type="button" class="main" style="margin-top:0;">🔄 تبديل إلى شكل بديل</button>
+        <button id="lumeraSwapAutoBtn" type="button" class="main" style="margin-top:0;">🌐 تبديل بصورة أخرى من النت</button>
 
-        <label for="lumeraSwapUrlInput" style="margin-top:10px;">أو ضع رابط صورة من الإنترنت:</label>
+        <label for="lumeraSwapUrlInput" style="margin-top:10px;">أو ضع رابط صورة مباشرة:</label>
         <div style="display:flex;gap:6px;">
           <input id="lumeraSwapUrlInput" type="url" placeholder="https://..." />
           <button id="lumeraSwapUrlSave" type="button" class="sec sm">حفظ الرابط</button>
@@ -308,8 +298,16 @@
           img = document.createElement("img");
           img.className = "lumera-tile-img";
           img.alt = meta.name;
+          img.loading = "lazy";
           img.style.cssText =
-            "width:100%;height:74px;object-fit:cover;border-radius:8px;margin-bottom:6px;display:block;";
+            "width:100%;aspect-ratio:4/3;max-height:92px;object-fit:cover;border-radius:10px;margin-bottom:7px;display:block;background:#f1f5f9;";
+          img.onerror = () => {
+            const alt = getAutoUrl(meta.pid || meta.name, meta.name, meta.category, 1);
+            if (alt && img.src !== alt) {
+              saveCustomImage(meta.pid, meta.name, alt);
+              img.src = alt;
+            }
+          };
           tile.insertBefore(img, tile.firstChild);
         }
         if (img.getAttribute("src") !== src) img.src = src;
@@ -328,8 +326,9 @@
           avatar = document.createElement("img");
           avatar.className = "lumera-list-img";
           avatar.alt = meta.name;
+          avatar.loading = "lazy";
           avatar.style.cssText =
-            "width:42px;height:42px;object-fit:cover;border-radius:8px;flex-shrink:0;border:1px solid #cbd5e1;";
+            "width:44px;height:44px;object-fit:cover;border-radius:10px;flex-shrink:0;border:1px solid #cbd5e1;background:#f1f5f9;";
           row.insertBefore(avatar, row.firstChild);
         }
         if (avatar.getAttribute("src") !== src) avatar.src = src;
