@@ -6,6 +6,7 @@
   let capturedHeaders = {};
   let currentEditingProduct = null;
   let injectTimer = null;
+  let listObserver = null;
 
   function harvestHeadersFromInit(init) {
     if (!init || !init.headers) return;
@@ -296,8 +297,11 @@
     const container = document.getElementById("itemsList");
     if (!container) return;
 
-    const rows = container.querySelectorAll(".row, > div");
-    rows.forEach((row) => {
+    const rows = container.querySelectorAll(".row");
+    const targetRows = rows.length ? rows : container.children;
+
+    Array.from(targetRows).forEach((row) => {
+      if (!(row instanceof HTMLElement)) return;
       if (row.querySelector(".lumera-edit-item-btn")) return;
       if (!(row.textContent || "").trim()) return;
 
@@ -323,17 +327,31 @@
 
   function scheduleInject() {
     clearTimeout(injectTimer);
-    injectTimer = setTimeout(injectEditButtons, 80);
+    injectTimer = setTimeout(injectEditButtons, 150);
+  }
+
+  function attachListObserver() {
+    const container = document.getElementById("itemsList");
+    if (!container || listObserver) return;
+    listObserver = new MutationObserver(() => {
+      scheduleInject();
+    });
+    listObserver.observe(container, { childList: true });
   }
 
   function start() {
     hookFetchForAuth();
     buildEditModal();
     injectEditButtons();
+    attachListObserver();
 
-    document.addEventListener("click", scheduleInject);
-    setTimeout(injectEditButtons, 500);
-    setTimeout(injectEditButtons, 1500);
+    const bodyObs = new MutationObserver(() => {
+      if (document.getElementById("itemsList") && !listObserver) {
+        attachListObserver();
+        scheduleInject();
+      }
+    });
+    bodyObs.observe(document.body, { childList: true, subtree: true });
   }
 
   if (document.readyState === "loading") {
