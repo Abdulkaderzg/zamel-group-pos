@@ -1,8 +1,8 @@
 (function () {
   const STORE_NAME = "Lumera Café & Waffles";
-  let pendingTriggerEl = null;
+  let pendingCheckoutBtn = null;
   let lastSnapshot = null;
-  let bypassNextClick = false;
+  let allowNativeOnce = false;
   let modalOpen = false;
 
   function showGreenCheckHalfSec() {
@@ -51,57 +51,23 @@
 
   function readCartAndTotal() {
     const items = [];
-    const secPos = document.getElementById("sec-pos") || document.body;
-
-    // البحث عن عناصر السلة التي تحتوي على أسعار أو أزرار + / -
-    const allEls = Array.from(secPos.querySelectorAll("div, li, tr"));
-    for (const el of allEls) {
-      if (el.closest && el.closest("#zgCheckoutCalcModal")) continue;
-      if (el.children.length > 6) continue;
-      const txt = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ");
-      if (!txt || txt.length > 160) continue;
-      if (/ل\.س/.test(txt) && /\d/.test(txt) && !/المجموع|الخصم|الإجمالي|إتمام الفاتورة|تعديل التوتال|إعادة ضبط/i.test(txt)) {
-        const cleanItem = txt.replace(/^\+\s*-\s*|\+\s*|\-\s*/g, "").trim();
-        if (cleanItem && !items.includes(cleanItem)) {
-          items.push(cleanItem);
+    const cartBox = document.getElementById("cartBox");
+    if (cartBox) {
+      const rows = cartBox.querySelectorAll(".row");
+      rows.forEach((r) => {
+        const txt = (r.innerText || r.textContent || "")
+          .replace(/\s+/g, " ")
+          .replace(/\s*-\s*\+\s*$/g, "")
+          .trim();
+        if (txt && !items.includes(txt)) {
+          items.push(txt);
         }
-      }
+      });
     }
 
-    let totalNum = 0;
-    let totalRaw = "";
-
-    // قراءة الإجمالي النهائي من السطر الذي يحتوي "الإجمالي:"
-    const totalLine = Array.from(secPos.querySelectorAll("div, span, b, strong, p")).find((el) => {
-      if (el.closest && el.closest("#zgCheckoutCalcModal")) return false;
-      const t = (el.innerText || el.textContent || "").trim();
-      return /^الإجمالي\s*:/.test(t) && t.length < 80;
-    });
-
-    if (totalLine) {
-      const parentTxt = (totalLine.parentElement ? totalLine.parentElement.innerText : totalLine.innerText || "").replace(/\s+/g, " ").trim();
-      const match = parentTxt.match(/الإجمالي\s*:\s*([\d.,]+(?:\s*ل\.س)?)/i);
-      if (match) {
-        totalRaw = match[1].trim();
-        totalNum = parseNumeric(totalRaw);
-      }
-    }
-
-    if (!totalNum) {
-      const fallbackEls = Array.from(
-        document.querySelectorAll("#cartTotal, #totalAmount, .total, [id*='total'], [class*='total']")
-      );
-      for (const el of fallbackEls) {
-        if (el.closest && el.closest("#zgCheckoutCalcModal")) continue;
-        const raw = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ");
-        const n = parseNumeric(raw);
-        if (n > 0) {
-          totalNum = n;
-          totalRaw = raw;
-          break;
-        }
-      }
-    }
+    const totalEl = document.getElementById("totalText");
+    const totalRaw = totalEl ? (totalEl.innerText || totalEl.textContent || "").trim() : "";
+    const totalNum = parseNumeric(totalRaw);
 
     if (!items.length && !totalNum && lastSnapshot) {
       return lastSnapshot;
@@ -113,6 +79,7 @@
       totalText: totalRaw || `${totalNum.toFixed(2)} ل.س`,
       time: new Date().toLocaleString("ar-SY")
     };
+
     if (items.length || totalNum > 0) {
       lastSnapshot = snap;
     }
@@ -121,7 +88,7 @@
 
   function printReceipt(snap) {
     const rowsHtml = (snap.items && snap.items.length ? snap.items : ["أصناف الفاتورة"])
-      .map((r) => `<div style="padding:4px 0; border-bottom:1px dotted #cbd5e1;">${r}</div>`)
+      .map((r) => `<div style="padding:5px 0; border-bottom:1px dotted #cbd5e1;">${r}</div>`)
       .join("");
 
     const win = window.open("", "_blank", "width=360,height=520");
@@ -178,36 +145,32 @@
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
-  function triggerCheckoutAndRefresh(snap) {
+  async function finalizeSaleNow() {
     const modal = document.getElementById("zgCheckoutCalcModal");
     if (modal) modal.style.display = "none";
     modalOpen = false;
 
-    const btnToFire = pendingTriggerEl;
-    pendingTriggerEl = null;
+    const btn = pendingCheckoutBtn;
+    pendingCheckoutBtn = null;
 
-    if (btnToFire) {
-      bypassNextClick = true;
-      // تجربة تشغيل معالج النقر أو استدعاء دوال إتمام البيع إن وجدت
-      if (typeof btnToFire.onclick === "function") {
-        try { btnToFire.onclick(new MouseEvent("click", { bubbles: true })); } catch (_) {}
+    allowNativeOnce = true;
+    try {
+      if (typeof window.saveSale === "function") {
+        await window.saveSale();
+      } else if (btn) {
+        btn.click();
       }
-      try {
-        btnToFire.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
-      } catch (_) {}
+    } finally {
       setTimeout(() => {
-        bypassNextClick = false;
-      }, 450);
+        allowNativeOnce = false;
+      }, 300);
     }
 
-    // محاولة استدعاء دوال التحديث العامة في الصفحة إن كانت متاحة في window
-    setTimeout(() => {
+    if (typeof window.loadFinance === "function") {
       try {
-        if (typeof window.loadFinance === "function") window.loadFinance();
-        if (typeof window.renderCart === "function") window.renderCart();
-        if (typeof window.clearCart === "function") window.clearCart();
+        await window.loadFinance();
       } catch (_) {}
-    }, 250);
+    }
 
     showGreenCheckHalfSec();
   }
@@ -286,28 +249,27 @@
     closeBtn.onclick = () => {
       modal.style.display = "none";
       modalOpen = false;
-      pendingTriggerEl = null;
+      pendingCheckoutBtn = null;
     };
 
-    document.getElementById("zgBtnPrintOnly").onclick = () => {
+    document.getElementById("zgBtnPrintOnly").onclick = async () => {
       const snap = readCartAndTotal();
       printReceipt(snap);
-      triggerCheckoutAndRefresh(snap);
+      await finalizeSaleNow();
     };
 
-    document.getElementById("zgBtnWaOnly").onclick = () => {
+    document.getElementById("zgBtnWaOnly").onclick = async () => {
       const snap = readCartAndTotal();
       sendWhatsAppReceipt(snap);
-      triggerCheckoutAndRefresh(snap);
+      await finalizeSaleNow();
     };
 
-    document.getElementById("zgBtnCompleteNoPrint").onclick = () => {
-      const snap = readCartAndTotal();
-      triggerCheckoutAndRefresh(snap);
+    document.getElementById("zgBtnCompleteNoPrint").onclick = async () => {
+      await finalizeSaleNow();
     };
   }
 
-  function openCheckoutCalcForTrigger(el) {
+  function openCheckoutCalc() {
     if (modalOpen) return;
     ensureCheckoutCalcModal();
     const snap = readCartAndTotal();
@@ -350,34 +312,25 @@
     }, 80);
   }
 
-  function isLikelyCheckoutTrigger(el) {
-    if (!el) return false;
-    if (el.closest("#zgCheckoutCalcModal")) return false;
-    const tag = (el.tagName || "").toLowerCase();
-    const role = (el.getAttribute && el.getAttribute("role")) || "";
-    const isClickable = tag === "button" || tag === "a" || role === "button" || el.type === "submit";
-    if (!isClickable) return false;
-
-    const label = ((el.innerText || el.textContent || "") + " " + (el.id || "") + " " + (el.className || "")).trim();
-    if (/إغلاق|إلغاء|مسح|إفراغ|حذف|تعديل|إضافة|بحث|دخول|خروج|إعادة ضبط/i.test(label)) return false;
-
-    return /إتمام الفاتورة|تأكيد البيع|إتمام البيع|إتمام|دفع|checkout|pay|invoice|complete/i.test(label);
-  }
-
   function hookCheckoutTriggers() {
     document.addEventListener(
       "click",
       (e) => {
-        if (bypassNextClick || modalOpen) return;
-        const candidate = e.target && e.target.closest("button, a, [role='button'], input[type='submit']");
-        if (!candidate) return;
+        if (allowNativeOnce || modalOpen) return;
+        const btn = e.target && e.target.closest("button");
+        if (!btn || btn.closest("#zgCheckoutCalcModal")) return;
 
-        if (isLikelyCheckoutTrigger(candidate)) {
+        const txt = (btn.textContent || "").trim();
+        const onclickAttr = btn.getAttribute("onclick") || "";
+        if (/إتمام الفاتورة/.test(txt) || /saveSale\s*\(/.test(onclickAttr)) {
+          const snap = readCartAndTotal();
+          if (!snap.items.length && snap.totalNum <= 0) return;
+
           e.preventDefault();
           e.stopPropagation();
           e.stopImmediatePropagation();
-          pendingTriggerEl = candidate;
-          openCheckoutCalcForTrigger(candidate);
+          pendingCheckoutBtn = btn;
+          openCheckoutCalc();
         }
       },
       true
