@@ -1,6 +1,7 @@
 (function () {
   const SESSION_KEY = "zg_lumera_session_v1";
   const CART_DRAFT_KEY = "zg_lumera_cart_draft_v1";
+  const CATALOG_CACHE_KEY = "zg_lumera_catalog_cache_v1";
   const SUPABASE_BASE = "https://ltdyfuudhudgrxbiujea.supabase.co";
   const SUPABASE_HOST = "ltdyfuudhudgrxbiujea.supabase.co";
   const API_KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
@@ -54,10 +55,22 @@
     }
   }
 
-  function saveStockMap(m) {
+  function saveCatalogCache(items) {
     try {
-      localStorage.setItem(`zg_stock_${STORE_ID}`, JSON.stringify(m));
+      if (Array.isArray(items) && items.length) {
+        localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(items));
+      }
     } catch (_) {}
+  }
+
+  function readCatalogCache() {
+    try {
+      const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
   }
 
   function money(n) {
@@ -145,12 +158,16 @@
   }
 
   function renderFallbackCatalog(items) {
-    window.__lumeraProducts = items;
-    renderFallbackCats(items);
+    const listSource = Array.isArray(items) && items.length ? items : readCatalogCache();
+    if (!listSource.length) return;
+
+    window.__lumeraProducts = listSource;
+    saveCatalogCache(listSource);
+    renderFallbackCats(listSource);
 
     const grid = document.getElementById("itemsGrid");
     if (grid) {
-      const filtered = items.filter((p) => activeCat === "الكل" || p.category === activeCat);
+      const filtered = listSource.filter((p) => activeCat === "الكل" || p.category === activeCat);
       grid.innerHTML = filtered.length
         ? filtered
             .map(
@@ -169,29 +186,30 @@
 
     const listEl = document.getElementById("itemsList");
     if (listEl) {
-      listEl.innerHTML = items.length
-        ? items
-            .map(
-              (p) => `
-              <div class="row">
-                <div>
-                  <b>${p.name}</b>
-                  <div style="font-size:11px; color:#64748b;">${p.category} • ${money(p.price)} • ${
-                p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"
-              }</div>
-                </div>
-              </div>`
-            )
-            .join("")
-        : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف</div>`;
+      listEl.innerHTML = listSource
+        .map(
+          (p) => `
+          <div class="row">
+            <div>
+              <b>${p.name}</b>
+              <div style="font-size:11px; color:#64748b;">${p.category} • ${money(p.price)} • ${
+            p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"
+          }</div>
+            </div>
+          </div>`
+        )
+        .join("");
     }
   }
 
-  async function fetchAndRenderProducts(sess, force = false) {
+  async function fetchAndRenderProducts(sess) {
+    // ارسم الكاش المخزون فوراً حتى لا يظهر فراغ أثناء التحميل
+    const cached = readCatalogCache();
+    if (cached.length) {
+      renderFallbackCatalog(cached);
+    }
+
     if (!sess?.access_token) return;
-    const grid = document.getElementById("itemsGrid");
-    if (!grid) return;
-    if (!force && grid.querySelector(".tile")) return;
 
     try {
       const res = await fetch(
@@ -206,7 +224,7 @@
       );
       if (!res.ok) return;
       const rows = await res.json();
-      if (!Array.isArray(rows)) return;
+      if (!Array.isArray(rows) || !rows.length) return;
 
       const stockMap = readStockMap();
       const items = rows.map((r) => {
@@ -258,6 +276,33 @@
           const body = await clone.json();
           if (body && body.access_token) {
             writeSession(body);
+            setTimeout(() => fetchAndRenderProducts(readSession()), 200);
+          }
+        } catch (_) {}
+      }
+
+      if (url.includes("/rest/v1/products") && res.ok && (!nextInit.method || nextInit.method === "GET")) {
+        try {
+          const clone = res.clone();
+          const rows = await clone.json();
+          if (Array.isArray(rows) && rows.length) {
+            const stockMap = readStockMap();
+            const items = rows.map((r) => {
+              const s = stockMap[r.id];
+              const price =
+                Array.isArray(r.sizes) && r.sizes[0]
+                  ? Number(r.sizes[0].price || 0)
+                  : Number(r.price || 0);
+              return {
+                id: r.id,
+                name: r.name || "",
+                category: r.category || "مشروبات",
+                price,
+                countable: s ? Boolean(s.countable) : false,
+                qty: s && s.countable ? Math.max(0, Number(s.qty || 0)) : null
+              };
+            });
+            saveCatalogCache(items);
           }
         } catch (_) {}
       }
@@ -294,9 +339,9 @@
       renderFallbackCart();
     }
 
-    fetchAndRenderProducts(sess, true);
-    setTimeout(() => fetchAndRenderProducts(sess, false), 600);
-    setTimeout(() => fetchAndRenderProducts(sess, false), 1500);
+    fetchAndRenderProducts(sess);
+    setTimeout(() => renderFallbackCatalog(window.__lumeraProducts || readCatalogCache()), 700);
+    setTimeout(() => renderFallbackCatalog(window.__lumeraProducts || readCatalogCache()), 1600);
   }
 
   function bindEvents() {
@@ -306,14 +351,14 @@
         const catBtn = e.target && e.target.closest("[data-zg-cat]");
         if (catBtn) {
           activeCat = catBtn.getAttribute("data-zg-cat") || "الكل";
-          renderFallbackCatalog(window.__lumeraProducts || []);
+          renderFallbackCatalog(window.__lumeraProducts || readCatalogCache());
           return;
         }
 
         const tile = e.target && e.target.closest("[data-zg-pid]");
         if (tile) {
           const pid = tile.getAttribute("data-zg-pid");
-          const list = window.__lumeraProducts || [];
+          const list = window.__lumeraProducts || readCatalogCache();
           const prod = list.find((x) => String(x.id) === String(pid));
           if (prod) {
             if (prod.countable && Number(prod.qty || 0) <= 0) return;
@@ -356,6 +401,12 @@
         if (!btn) return;
         const txt = (btn.textContent || "").trim();
         const onclickAttr = btn.getAttribute("onclick") || "";
+
+        if (btn.id === "t-pos" || txt === "الكاشير" || btn.id === "t-items" || txt === "الأصناف والجرد") {
+          setTimeout(() => {
+            renderFallbackCatalog(window.__lumeraProducts || readCatalogCache());
+          }, 120);
+        }
 
         if (txt === "دخول" || /doLogin\s*\(/.test(onclickAttr)) {
           const emailVal = document.getElementById("email")?.value?.trim() || "";
