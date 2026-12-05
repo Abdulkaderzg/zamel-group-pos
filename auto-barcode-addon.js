@@ -1,6 +1,8 @@
 (function () {
   const STORE_ID = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
   const BC_MAP_KEY = `zg_auto_barcodes_${STORE_ID}`;
+  const BC_SEQ_KEY = `zg_auto_barcode_seq_${STORE_ID}`;
+  const START_CODE = 202100000;
 
   function readMap() {
     try {
@@ -17,19 +19,20 @@
     } catch (_) {}
   }
 
-  function generateCode(seedStr) {
-    let hash = 0;
-    const s = String(seedStr || "LUMERA");
-    for (let i = 0; i < s.length; i++) {
-      hash = (hash * 31 + s.charCodeAt(i)) % 100000000;
+  function getNextSequentialBarcode() {
+    let seq = Number(localStorage.getItem(BC_SEQ_KEY));
+    if (!Number.isFinite(seq) || seq < START_CODE) {
+      seq = START_CODE;
     }
-    return `290${String(hash).padStart(8, "0")}`;
+    const assigned = seq;
+    localStorage.setItem(BC_SEQ_KEY, String(assigned + 1));
+    return String(assigned);
   }
 
   function cleanName(raw) {
     return String(raw || "")
       .split("•")[0]
-      .replace(/🔖\s*290\d+/g, "")
+      .replace(/🔖\s*\d+/g, "")
       .trim();
   }
 
@@ -37,8 +40,8 @@
     const name = cleanName(rawName);
     if (!name) return "";
     const map = readMap();
-    if (map[name]) return map[name];
-    const code = generateCode(`${STORE_ID}_${name}`);
+    if (map[name]) return String(map[name]);
+    const code = getNextSequentialBarcode();
     map[name] = code;
     writeMap(map);
     return code;
@@ -48,6 +51,13 @@
     const t = String(val || "").trim();
     if (!t) return false;
     return /ل\.س|ر\.س|\$|€|sar|aed|usd/i.test(t) || /^\d+(\.\d+)?$/.test(t);
+  }
+
+  function cleanCategoryField() {
+    const catInput = document.getElementById("lumeraEditCategory");
+    if (catInput && isPriceString(catInput.value)) {
+      catInput.value = "";
+    }
   }
 
   function fixEditModal() {
@@ -60,7 +70,7 @@
       wrap.id = "lumeraEditBarcodeWrap";
       wrap.style.cssText = "margin-top:10px;";
       wrap.innerHTML = `
-        <label for="lumeraEditBarcode" style="display:block;font-size:12px;margin-bottom:4px;">الباركود (تلقائي / قابل للتعديل)</label>
+        <label for="lumeraEditBarcode" style="display:block;font-size:12px;margin-bottom:4px;">الباركود (تصاعدي من 202100000 / قابل للتعديل)</label>
         <input id="lumeraEditBarcode" type="text" style="width:100%;" />
       `;
       nameInput.parentNode.insertBefore(wrap, nameInput.nextSibling);
@@ -75,10 +85,7 @@
       }
     }
 
-    const catInput = document.getElementById("lumeraEditCategory");
-    if (catInput && isPriceString(catInput.value)) {
-      catInput.value = "";
-    }
+    cleanCategoryField();
 
     const saveBtn = document.getElementById("lumeraEditSave");
     if (saveBtn && !saveBtn.dataset.bcBound) {
@@ -91,8 +98,7 @@
           map[finalName] = finalBc;
           writeMap(map);
         }
-        const cInp = document.getElementById("lumeraEditCategory");
-        if (cInp && isPriceString(cInp.value)) cInp.value = "";
+        cleanCategoryField();
       });
     }
   }
@@ -114,10 +120,10 @@
       const txt = cleanName(bEl.textContent);
       if (!txt || txt === "الفاتورة الحالية" || txt.length > 60) continue;
 
-      const nextEl = bEl.nextElementSibling;
       const code = getStableBarcode(txt);
       if (!code) continue;
 
+      const nextEl = bEl.nextElementSibling;
       if (nextEl && nextEl.classList && nextEl.classList.contains("lumera-cart-bc")) {
         nextEl.textContent = `🔖 ${code}`;
       } else {
@@ -151,6 +157,12 @@
   document.addEventListener("click", () => {
     setTimeout(runAll, 50);
     setTimeout(runAll, 250);
+  });
+
+  document.addEventListener("focusin", (e) => {
+    if (e.target && e.target.id === "lumeraEditCategory") {
+      cleanCategoryField();
+    }
   });
 
   document.addEventListener("input", (e) => {
