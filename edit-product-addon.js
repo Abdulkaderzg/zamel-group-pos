@@ -5,6 +5,7 @@
 
   let capturedHeaders = {};
   let currentEditingProduct = null;
+  let currentRowSwapBtn = null;
   let injectTimer = null;
   let listObserver = null;
 
@@ -179,6 +180,11 @@
         <label for="lumeraEditCost" style="margin-top:10px;">كلفة الصنف (اختياري)</label>
         <input id="lumeraEditCost" type="number" step="0.01" />
 
+        <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:12px;color:#475569;">صورة الصنف</span>
+          <button id="lumeraEditSwapImgBtn" type="button" class="sec sm">🖼️ تبديل الصورة</button>
+        </div>
+
         <div id="lumeraEditStatus" style="margin-top:8px;font-size:12px;min-height:18px;color:#475569;"></div>
 
         <button id="lumeraEditSaveBtn" type="button" class="main" style="margin-top:10px;">حفظ التعديلات</button>
@@ -190,6 +196,17 @@
     document.getElementById("lumeraEditCloseBtn").onclick = () => {
       modal.style.display = "none";
       currentEditingProduct = null;
+      currentRowSwapBtn = null;
+    };
+
+    document.getElementById("lumeraEditSwapImgBtn").onclick = () => {
+      modal.style.display = "none";
+      const swapModal = document.getElementById("lumeraImgSwapModal");
+      if (swapModal) {
+        swapModal.style.display = "flex";
+      } else if (currentRowSwapBtn) {
+        currentRowSwapBtn.click();
+      }
     };
 
     document.getElementById("lumeraEditSaveBtn").onclick = async () => {
@@ -263,6 +280,7 @@
         setTimeout(() => {
           modal.style.display = "none";
           currentEditingProduct = null;
+          currentRowSwapBtn = null;
           statusEl.textContent = "";
           scheduleInject();
         }, 450);
@@ -275,9 +293,10 @@
     };
   }
 
-  function openEditModal(product) {
+  function openEditModal(product, swapBtn) {
     buildEditModal();
     currentEditingProduct = product;
+    currentRowSwapBtn = swapBtn || null;
     document.getElementById("lumeraEditName").value = product.name || "";
     document.getElementById("lumeraEditPrice").value = product.price ?? "";
     document.getElementById("lumeraEditCategory").value = inferCategory(
@@ -302,8 +321,14 @@
 
     Array.from(targetRows).forEach((row) => {
       if (!(row instanceof HTMLElement)) return;
-      if (row.querySelector(".lumera-edit-item-btn")) return;
       if (!(row.textContent || "").trim()) return;
+
+      const swapBtn = row.querySelector(".lumera-swap-btn");
+      if (swapBtn) {
+        swapBtn.style.display = "none";
+      }
+
+      if (row.querySelector(".lumera-edit-item-btn")) return;
 
       const btn = document.createElement("button");
       btn.type = "button";
@@ -313,10 +338,9 @@
       btn.onclick = (e) => {
         e.stopPropagation();
         const record = findProductRecord(row);
-        openEditModal(record);
+        openEditModal(record, swapBtn);
       };
 
-      const swapBtn = row.querySelector(".lumera-swap-btn");
       if (swapBtn && swapBtn.parentNode === row) {
         row.insertBefore(btn, swapBtn);
       } else {
