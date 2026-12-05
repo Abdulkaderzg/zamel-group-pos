@@ -7,7 +7,7 @@
   let currentEditingProduct = null;
   let currentRowSwapBtn = null;
   let injectTimer = null;
-  let listObserver = null;
+  let isInjecting = false;
 
   function harvestHeadersFromInit(init) {
     if (!init || !init.headers) return;
@@ -205,7 +205,13 @@
       if (swapModal) {
         swapModal.style.display = "flex";
       } else if (currentRowSwapBtn) {
+        currentRowSwapBtn.style.setProperty("display", "inline-flex", "important");
         currentRowSwapBtn.click();
+        setTimeout(() => {
+          if (currentRowSwapBtn) {
+            currentRowSwapBtn.style.setProperty("display", "none", "important");
+          }
+        }, 120);
       }
     };
 
@@ -313,69 +319,65 @@
   }
 
   function injectEditButtons() {
+    if (isInjecting) return;
     const container = document.getElementById("itemsList");
     if (!container) return;
 
-    const rows = container.querySelectorAll(".row");
-    const targetRows = rows.length ? rows : container.children;
+    isInjecting = true;
+    try {
+      const rows = container.querySelectorAll(".row");
+      const targetRows = rows.length ? rows : container.children;
 
-    Array.from(targetRows).forEach((row) => {
-      if (!(row instanceof HTMLElement)) return;
-      if (!(row.textContent || "").trim()) return;
+      Array.from(targetRows).forEach((row) => {
+        if (!(row instanceof HTMLElement)) return;
+        if (!(row.textContent || "").trim()) return;
 
-      const swapBtn = row.querySelector(".lumera-swap-btn");
-      if (swapBtn) {
-        swapBtn.style.display = "none";
-      }
+        const swapBtn = row.querySelector(".lumera-swap-btn");
+        if (swapBtn && swapBtn.style.display !== "none") {
+          swapBtn.style.setProperty("display", "none", "important");
+        }
 
-      if (row.querySelector(".lumera-edit-item-btn")) return;
+        if (row.querySelector(".lumera-edit-item-btn")) return;
 
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "sec sm lumera-edit-item-btn";
-      btn.textContent = "✏️ تعديل";
-      btn.style.flexShrink = "0";
-      btn.onclick = (e) => {
-        e.stopPropagation();
-        const record = findProductRecord(row);
-        openEditModal(record, swapBtn);
-      };
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sec sm lumera-edit-item-btn";
+        btn.textContent = "✏️ تعديل";
+        btn.style.flexShrink = "0";
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const record = findProductRecord(row);
+          openEditModal(record, swapBtn);
+        };
 
-      if (swapBtn && swapBtn.parentNode === row) {
-        row.insertBefore(btn, swapBtn);
-      } else {
-        row.appendChild(btn);
-      }
-    });
+        if (swapBtn && swapBtn.parentNode === row) {
+          row.insertBefore(btn, swapBtn);
+        } else {
+          row.appendChild(btn);
+        }
+      });
+    } finally {
+      isInjecting = false;
+    }
   }
 
   function scheduleInject() {
     clearTimeout(injectTimer);
-    injectTimer = setTimeout(injectEditButtons, 150);
-  }
-
-  function attachListObserver() {
-    const container = document.getElementById("itemsList");
-    if (!container || listObserver) return;
-    listObserver = new MutationObserver(() => {
-      scheduleInject();
-    });
-    listObserver.observe(container, { childList: true });
+    injectTimer = setTimeout(injectEditButtons, 250);
   }
 
   function start() {
     hookFetchForAuth();
     buildEditModal();
     injectEditButtons();
-    attachListObserver();
 
-    const bodyObs = new MutationObserver(() => {
-      if (document.getElementById("itemsList") && !listObserver) {
-        attachListObserver();
+    const obs = new MutationObserver(() => {
+      if (isInjecting) return;
+      if (document.getElementById("itemsList")) {
         scheduleInject();
       }
     });
-    bodyObs.observe(document.body, { childList: true, subtree: true });
+    obs.observe(document.body, { childList: true, subtree: true });
   }
 
   if (document.readyState === "loading") {
