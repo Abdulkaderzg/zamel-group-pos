@@ -1,8 +1,6 @@
 (function () {
   const STORE_NAME = "Lumera Café & Waffles";
-  let pendingCheckoutBtn = null;
   let lastSnapshot = null;
-  let allowNativeOnce = false;
   let modalOpen = false;
 
   function showGreenCheckHalfSec() {
@@ -53,15 +51,12 @@
     const items = [];
     const cartBox = document.getElementById("cartBox");
     if (cartBox) {
-      const rows = cartBox.querySelectorAll(".row");
-      rows.forEach((r) => {
+      cartBox.querySelectorAll(".row").forEach((r) => {
         const txt = (r.innerText || r.textContent || "")
           .replace(/\s+/g, " ")
           .replace(/\s*-\s*\+\s*$/g, "")
           .trim();
-        if (txt && !items.includes(txt)) {
-          items.push(txt);
-        }
+        if (txt && !items.includes(txt)) items.push(txt);
       });
     }
 
@@ -69,9 +64,7 @@
     const totalRaw = totalEl ? (totalEl.innerText || totalEl.textContent || "").trim() : "";
     const totalNum = parseNumeric(totalRaw);
 
-    if (!items.length && !totalNum && lastSnapshot) {
-      return lastSnapshot;
-    }
+    if (!items.length && !totalNum && lastSnapshot) return lastSnapshot;
 
     const snap = {
       items,
@@ -79,10 +72,7 @@
       totalText: totalRaw || `${totalNum.toFixed(2)} ل.س`,
       time: new Date().toLocaleString("ar-SY")
     };
-
-    if (items.length || totalNum > 0) {
-      lastSnapshot = snap;
-    }
+    if (items.length || totalNum > 0) lastSnapshot = snap;
     return snap;
   }
 
@@ -133,44 +123,39 @@
   function sendWhatsAppReceipt(snap) {
     const lines = [
       `*${STORE_NAME}*`,
-      `التاريخ: ${snap.time}`,
-      "-------------------"
-    ];
-    if (snap.items && snap.items.length) {
-      snap.items.forEach((it) => lines.push(`• ${it}`));
+      `التاريخ: ${snap.time}`, "-------------------" ]; if (snap.items && snap.items.length) { snap.items.forEach((it) => lines.push(`• ${it}`));
     }
     lines.push("-------------------");
-    lines.push(`*الإجمالي:* ${snap.totalText}`);
-    const url = `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
-    window.open(url, "_blank", "noopener,noreferrer");
+    lines.push(`*الإجمالي:* ${snap.totalText}`); window.open(`https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener,noreferrer");
   }
 
-  async function finalizeSaleNow() {
+  function completeAndClearUI(snap) {
     const modal = document.getElementById("zgCheckoutCalcModal");
     if (modal) modal.style.display = "none";
     modalOpen = false;
 
-    const btn = pendingCheckoutBtn;
-    pendingCheckoutBtn = null;
+    // تفريغ السلة وتصفير الخصم والتوتال في الواجهة فوراً
+    const clearBtn = Array.from(document.querySelectorAll("#sec-pos button")).find((b) =>
+      /تفريغ/.test((b.textContent || "").trim())
+    );
+    if (clearBtn) clearBtn.click();
 
-    allowNativeOnce = true;
-    try {
-      if (typeof window.saveSale === "function") {
-        await window.saveSale();
-      } else if (btn) {
-        btn.click();
-      }
-    } finally {
-      setTimeout(() => {
-        allowNativeOnce = false;
-      }, 300);
-    }
+    const discEl = document.getElementById("discountPct");
+    if (discEl) discEl.value = "";
+    const custEl = document.getElementById("customTotal");
+    if (custEl) custEl.value = "";
+    const subEl = document.getElementById("subText");
+    if (subEl) subEl.textContent = "0.00 ل.س";
+    const discTextEl = document.getElementById("discText");
+    if (discTextEl) discTextEl.textContent = "- 0.00 ل.س";
+    const totalEl = document.getElementById("totalText");
+    if (totalEl) totalEl.textContent = "0.00 ل.س";
 
-    if (typeof window.loadFinance === "function") {
-      try {
-        await window.loadFinance();
-      } catch (_) {}
-    }
+    // إذا كانت المالية مفتوحة أو تم فتحها لاحقاً، نحدثها إن أمكن
+    const searchFinBtn = Array.from(document.querySelectorAll("#sec-finance button")).find((b) =>
+      /بحث الفترة/.test((b.textContent || "").trim())
+    );
+    if (searchFinBtn) searchFinBtn.click();
 
     showGreenCheckHalfSec();
   }
@@ -192,159 +177,4 @@
     `;
 
     modal.innerHTML = `
-      <div style="background:#ffffff; color:#0f172a; width:100%; max-width:390px; border-radius:16px; padding:16px; box-shadow:0 16px 36px rgba(0,0,0,0.35);">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <b style="font-size:15px;">إتمام الفاتورة والحساب</b>
-          <button id="zgCloseCalcModalBtn" type="button" class="sec sm">إغلاق</button>
-        </div>
-
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:13px; font-weight:700;">المطلوب دفعه:</span>
-          <b id="zgCalcRequiredVal" style="font-size:16px; color:#ea580c;">0.00 ل.س</b>
-        </div>
-
-        <label for="zgCustomerPaidInput" style="display:block; font-size:13px; font-weight:700; margin-bottom:4px;">المبلغ الذي أعطاه الزبون:</label>
-        <input id="zgCustomerPaidInput" type="number" step="any" min="0" placeholder="أدخل المبلغ المستلم من الزبون"
-          style="width:100%; box-sizing:border-box; padding:11px; font-size:16px; font-weight:700; border:2px solid #cbd5e1; border-radius:10px; margin-bottom:8px;" />
-
-        <div id="zgQuickAmountsRow" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
-
-        <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:12px; padding:12px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:14px; font-weight:800; color:#14532d;">الباقي للزبون:</span>
-          <span id="zgCustomerChangeVal" style="font-size:18px; font-weight:900; color:#15803d;">0.00 ل.س</span>
-        </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-          <button id="zgBtnPrintOnly" type="button" class="sec sm" style="padding:10px 6px; font-weight:800;">🖨️ طباعة</button>
-          <button id="zgBtnWaOnly" type="button" class="sec sm" style="padding:10px 6px; font-weight:800;">💬 واتساب</button>
-          <button id="zgBtnCompleteNoPrint" type="button" class="main" style="padding:10px 6px; font-weight:800;">✓ أكمل</button>
-        </div>
-      </div>
-    `;
-
-    document.body.appendChild(modal);
-
-    const paidInput = document.getElementById("zgCustomerPaidInput");
-    const closeBtn = document.getElementById("zgCloseCalcModalBtn");
-
-    function updateChange() {
-      const req = Number(modal.dataset.requiredTotal || 0);
-      const paid = parseFloat(paidInput.value || "0");
-      const validPaid = isNaN(paid) ? 0 : paid;
-      const diff = validPaid - req;
-      const changeEl = document.getElementById("zgCustomerChangeVal");
-      if (!changeEl) return;
-
-      if (diff >= 0) {
-        changeEl.textContent = `${diff.toFixed(2)} ل.س`;
-        changeEl.style.color = "#15803d";
-      } else {
-        changeEl.textContent = `ناقص ${Math.abs(diff).toFixed(2)} ل.س`;
-        changeEl.style.color = "#dc2626";
-      }
-    }
-
-    paidInput.addEventListener("input", updateChange);
-
-    closeBtn.onclick = () => {
-      modal.style.display = "none";
-      modalOpen = false;
-      pendingCheckoutBtn = null;
-    };
-
-    document.getElementById("zgBtnPrintOnly").onclick = async () => {
-      const snap = readCartAndTotal();
-      printReceipt(snap);
-      await finalizeSaleNow();
-    };
-
-    document.getElementById("zgBtnWaOnly").onclick = async () => {
-      const snap = readCartAndTotal();
-      sendWhatsAppReceipt(snap);
-      await finalizeSaleNow();
-    };
-
-    document.getElementById("zgBtnCompleteNoPrint").onclick = async () => {
-      await finalizeSaleNow();
-    };
-  }
-
-  function openCheckoutCalc() {
-    if (modalOpen) return;
-    ensureCheckoutCalcModal();
-    const snap = readCartAndTotal();
-    const req = Number(snap.totalNum || 0);
-
-    const modal = document.getElementById("zgCheckoutCalcModal");
-    modal.dataset.requiredTotal = String(req);
-
-    document.getElementById("zgCalcRequiredVal").textContent = `${req.toFixed(2)} ل.س`;
-    const paidInput = document.getElementById("zgCustomerPaidInput");
-    paidInput.value = req > 0 ? String(req) : "";
-
-    const quickRow = document.getElementById("zgQuickAmountsRow");
-    const presets = Array.from(
-      new Set([
-        Math.ceil(req),
-        Math.ceil(req / 50) * 50,
-        Math.ceil(req / 100) * 100,
-        Math.ceil(req / 500) * 500
-      ].filter((n) => n > 0))
-    ).slice(0, 4);
-
-    quickRow.innerHTML = presets
-      .map((amt) => `<button type="button" class="sec sm" data-zg-amt="${amt}">${amt}</button>`)
-      .join("");
-
-    quickRow.querySelectorAll("[data-zg-amt]").forEach((pBtn) => {
-      pBtn.onclick = () => {
-        paidInput.value = pBtn.getAttribute("data-zg-amt");
-        paidInput.dispatchEvent(new Event("input"));
-      };
-    });
-
-    paidInput.dispatchEvent(new Event("input"));
-    modal.style.display = "flex";
-    modalOpen = true;
-    setTimeout(() => {
-      paidInput.focus();
-      paidInput.select();
-    }, 80);
-  }
-
-  function hookCheckoutTriggers() {
-    document.addEventListener(
-      "click",
-      (e) => {
-        if (allowNativeOnce || modalOpen) return;
-        const btn = e.target && e.target.closest("button");
-        if (!btn || btn.closest("#zgCheckoutCalcModal")) return;
-
-        const txt = (btn.textContent || "").trim();
-        const onclickAttr = btn.getAttribute("onclick") || "";
-        if (/إتمام الفاتورة/.test(txt) || /saveSale\s*\(/.test(onclickAttr)) {
-          const snap = readCartAndTotal();
-          if (!snap.items.length && snap.totalNum <= 0) return;
-
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          pendingCheckoutBtn = btn;
-          openCheckoutCalc();
-        }
-      },
-      true
-    );
-  }
-
-  function boot() {
-    ensureCheckoutCalcModal();
-    hookCheckoutTriggers();
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
-})();
+      <div style="background:#ffffff; color:#0f172a; width:100%;
