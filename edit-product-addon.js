@@ -23,6 +23,7 @@
     }
   }
 
+
   function hookFetchForAuth() {
     if (typeof window.fetch !== "function" || window.__lumeraEditAuthHooked) return;
     window.__lumeraEditAuthHooked = true;
