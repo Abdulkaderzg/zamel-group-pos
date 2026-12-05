@@ -1,86 +1,123 @@
 (function () {
   const SESSION_KEY = "zg_lumera_session_v1";
+  const CART_DRAFT_KEY = "zg_lumera_cart_draft_v1";
+  const SUPABASE_BASE = "https://ltdyfuudhudgrxbiujea.supabase.co";
   const SUPABASE_HOST = "ltdyfuudhudgrxbiujea.supabase.co";
+  const API_KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
+  const STORE_ID = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
 
-  function readSavedSession() {
+  function readSession() {
     try {
       const raw = localStorage.getItem(SESSION_KEY);
       if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      return parsed && parsed.access_token ? parsed : null;
+      const data = JSON.parse(raw);
+      return data && (data.access_token || data.loggedIn) ? data : null;
     } catch (_) {
       return null;
     }
   }
 
-  function writeSavedSession(data) {
+  function writeSession(partial) {
     try {
-      if (!data || !data.access_token) return;
-      const prev = readSavedSession() || {};
-      const emailVal =
-        (data.user && data.user.email) ||
-        document.getElementById("email")?.value?.trim() ||
-        prev.email ||
-        "";
-
-      localStorage.setItem(
-        SESSION_KEY,
-        JSON.stringify({
-          access_token: data.access_token,
-          refresh_token: data.refresh_token || prev.refresh_token || "",
-          user: data.user || prev.user || null,
-          email: emailVal,
-          updatedAt: Date.now()
-        })
-      );
+      const prev = readSession() || {};
+      const emailInput = document.getElementById("email")?.value?.trim() || "";
+      const next = {
+        access_token: partial.access_token || prev.access_token || "",
+        refresh_token: partial.refresh_token || prev.refresh_token || "",
+        user: partial.user || prev.user || null,
+        email: (partial.user && partial.user.email) || partial.email || emailInput || prev.email || "",
+        loggedIn: true,
+        updatedAt: Date.now()
+      };
+      if (next.access_token || next.loggedIn) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+      }
     } catch (_) {}
   }
 
-  function clearSavedSession() {
+  function clearSession() {
     try {
       localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(CART_DRAFT_KEY);
     } catch (_) {}
   }
 
-  function installFetchInterceptor() {
-    if (typeof window.fetch !== "function" || window.__zgSessionGuardInstalled) return;
-    window.__zgSessionGuardInstalled = true;
-    const nativeFetch = window.fetch.bind(window);
+  function saveCartDraftFromDOM() {
+    try {
+      const cartBox = document.getElementById("cartBox");
+      if (!cartBox) return;
+      const rows = Array.from(cartBox.querySelectorAll(".row"));
+      if (!rows.length) {
+        localStorage.removeItem(CART_DRAFT_KEY);
+        return;
+      }
+      const items = rows.map((r) => (r.innerText || r.textContent || "").trim()).filter(Boolean);
+      if (items.length) {
+        localStorage.setItem(CART_DRAFT_KEY, JSON.stringify(items));
+      }
+    } catch (_) {}
+  }
+
+  function restoreCartDraftIfEmpty() {
+    try {
+      const cartBox = document.getElementById("cartBox");
+      if (!cartBox) return;
+      const currentText = (cartBox.textContent || "").trim();
+      if (currentText && currentText !== "الفاتورة فارغة") return;
+
+      const raw = localStorage.getItem(CART_DRAFT_KEY);
+      if (!raw) return;
+      const items = JSON.parse(raw);
+      if (!Array.isArray(items) || !items.length) return;
+
+      cartBox.innerHTML = items
+        .map(
+          (line) =>
+            `<div class="row"><div><b>${line}</b><div style="font-size:11px; color:#64748b;">مسودة محفوظة</div></div></div>`
+        )
+        .join("");
+    } catch (_) {}
+  }
+
+  function installFetchHook() {
+    if (typeof window.fetch !== "function" || window.__zgSessionHooked) return;
+    window.__zgSessionHooked = true;
+    const origFetch = window.fetch.bind(window);
 
     window.fetch = async function (input, init = {}) {
       const url = typeof input === "string" ? input : (input && input.url) || "";
       const nextInit = { ...init };
-      const sess = readSavedSession();
+      const sess = readSession();
 
       if (url.includes(SUPABASE_HOST) && !url.includes("/auth/v1/token") && sess?.access_token) {
         const headers = new Headers(
           nextInit.headers || (typeof input !== "string" && input && input.headers) || {}
         );
-        const currentAuth = headers.get("Authorization") || "";
-        if (!currentAuth || currentAuth.includes("sb_publishable_")) {
+        const auth = headers.get("Authorization") || "";
+        if (!auth || auth.includes("sb_publishable_")) {
           headers.set("Authorization", `Bearer ${sess.access_token}`);
         }
         nextInit.headers = headers;
       }
 
-      const response = await nativeFetch(input, nextInit);
+      const res = await origFetch(input, nextInit);
 
-      if (url.includes("/auth/v1/token") && response.ok) {
+      if (url.includes("/auth/v1/token") && res.ok) {
         try {
-          const clone = response.clone();
+          const clone = res.clone();
           const body = await clone.json();
           if (body && body.access_token) {
-            writeSavedSession(body);
+            writeSession(body);
           }
         } catch (_) {}
       }
 
-      return response;
+      return res;
     };
   }
 
-  function showAppView(sess) {
-    if (!sess || !sess.access_token) return;
+  function applyAppState(sess) {
+    if (!sess) return;
     const loginView = document.getElementById("loginView");
     const appView = document.getElementById("appView");
     const userInfo = document.getElementById("userInfo");
@@ -102,14 +139,10 @@
       dTo.value = today;
     }
 
-    const carryVal = document.getElementById("carryVal");
-    if (carryVal && carryVal.value === "") {
-      const savedCarry = Number(localStorage.getItem("zg_carry_b03bec76-e9f4-42e1-bba8-09e2a7c8322c") || 0);
-      carryVal.value = (isNaN(savedCarry) ? 0 : savedCarry).toFixed(2);
-    }
+    restoreCartDraftIfEmpty();
   }
 
-  function bindLogoutReset() {
+  function bindEvents() {
     document.addEventListener(
       "click",
       (e) => {
@@ -117,26 +150,40 @@
         if (!btn) return;
         const txt = (btn.textContent || "").trim();
         const onclickAttr = btn.getAttribute("onclick") || "";
+
+        if (txt === "دخول" || /doLogin\s*\(/.test(onclickAttr)) {
+          const emailVal = document.getElementById("email")?.value?.trim() || "";
+          if (emailVal) writeSession({ email: emailVal, loggedIn: true });
+        }
+
         if (txt === "خروج" || /location\.reload\s*\(/.test(onclickAttr)) {
-          clearSavedSession();
+          clearSession();
+        }
+
+        if (txt === "تفريغ" || txt === "✓ أكمل" || txt === "إتمام الفاتورة") {
+          localStorage.removeItem(CART_DRAFT_KEY);
         }
       },
       true
     );
+
+    document.addEventListener("click", () => {
+      setTimeout(saveCartDraftFromDOM, 80);
+    });
   }
 
-  function initSessionGuard() {
-    installFetchInterceptor();
-    bindLogoutReset();
-    const sess = readSavedSession();
+  function boot() {
+    installFetchHook();
+    bindEvents();
+    const sess = readSession();
     if (sess) {
-      showAppView(sess);
+      applyAppState(sess);
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initSessionGuard);
+    document.addEventListener("DOMContentLoaded", boot);
   } else {
-    initSessionGuard();
+    boot();
   }
 })();
