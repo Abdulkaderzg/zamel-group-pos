@@ -1,27 +1,39 @@
 (function () {
-  const SESSION_KEY = "zg_lumera_session_v1";
-  const CART_DRAFT_KEY = "zg_lumera_cart_draft_v1";
-  const CATALOG_CACHE_KEY = "zg_lumera_catalog_cache_v1";
+  const SESSION_KEY = "zg_lumera_session_v2";
+  const STATE_KEY = "zg_lumera_full_state_v2";
+  const CATALOG_KEY = "zg_lumera_catalog_v2";
   const SUPABASE_BASE = "https://ltdyfuudhudgrxbiujea.supabase.co";
   const SUPABASE_HOST = "ltdyfuudhudgrxbiujea.supabase.co";
   const API_KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
   const STORE_ID = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
 
-  let restoredCart = [];
+  const FIELD_IDS = [
+    "pName", "pCat", "pPrice", "pStockMode", "pQty",
+    "discountPct", "customTotal", "payMethod",
+    "eTitle", "eAmount", "carryVal", "dFrom", "dTo"
+  ];
+
+  let cartItems = [];
   let activeCat = "الكل";
+  let activeTab = "pos";
+  let isDirtyWork = false;
+
+  function money(n) {
+    return `${Number(n || 0).toFixed(2)} ل.س`;
+  }
 
   function readSession() {
     try {
       const raw = localStorage.getItem(SESSION_KEY);
       if (!raw) return null;
-      const data = JSON.parse(raw);
-      return data && (data.access_token || data.loggedIn) ? data : null;
+      const d = JSON.parse(raw);
+      return d && (d.access_token || d.loggedIn) ? d : null;
     } catch (_) {
       return null;
     }
   }
 
-  function writeSession(partial) {
+  function writeSession(partial = {}) {
     try {
       const prev = readSession() || {};
       const emailInput = document.getElementById("email")?.value?.trim() || "";
@@ -31,19 +43,18 @@
         user: partial.user || prev.user || null,
         email: (partial.user && partial.user.email) || partial.email || emailInput || prev.email || "",
         loggedIn: true,
-        updatedAt: Date.now()
+        savedAt: Date.now()
       };
-      if (next.access_token || next.loggedIn) {
-        localStorage.setItem(SESSION_KEY, JSON.stringify(next));
-      }
+      localStorage.setItem(SESSION_KEY, JSON.stringify(next));
     } catch (_) {}
   }
 
   function clearSession() {
     try {
       localStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(CART_DRAFT_KEY);
-      restoredCart = [];
+      localStorage.removeItem(STATE_KEY);
+      cartItems = [];
+      isDirtyWork = false;
     } catch (_) {}
   }
 
@@ -55,17 +66,21 @@
     }
   }
 
-  function saveCatalogCache(items) {
+  function saveCatalog(items) {
     try {
       if (Array.isArray(items) && items.length) {
-        localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(items));
+        localStorage.setItem(CATALOG_KEY, JSON.stringify(items));
+        window.__lumeraProducts = items;
       }
     } catch (_) {}
   }
 
-  function readCatalogCache() {
+  function readCatalog() {
     try {
-      const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+      if (Array.isArray(window.__lumeraProducts) && window.__lumeraProducts.length) {
+        return window.__lumeraProducts;
+      }
+      const raw = localStorage.getItem(CATALOG_KEY);
       const arr = raw ? JSON.parse(raw) : [];
       return Array.isArray(arr) ? arr : [];
     } catch (_) {
@@ -73,101 +88,139 @@
     }
   }
 
-  function money(n) {
-    return `${Number(n || 0).toFixed(2)} ل.س`;
+  function collectFields() {
+    const fields = {};
+    FIELD_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) fields[id] = el.value;
+    });
+    return fields;
   }
 
-  function saveCartDraft() {
+  function persistState() {
     try {
-      if (!restoredCart.length) {
-        localStorage.removeItem(CART_DRAFT_KEY);
-        return;
-      }
-      localStorage.setItem(CART_DRAFT_KEY, JSON.stringify(restoredCart));
+      const fields = collectFields();
+      const hasTyped = ["pName", "pPrice", "pQty", "eTitle", "eAmount", "discountPct", "customTotal"]
+        .some((k) => String(fields[k] || "").trim() !== "");
+      isDirtyWork = cartItems.length > 0 || hasTyped;
+
+      localStorage.setItem(
+        STATE_KEY,
+        JSON.stringify({
+          tab: activeTab,
+          cat: activeCat,
+          cart: cartItems,
+          fields
+        })
+      );
     } catch (_) {}
   }
 
-  function loadCartDraft() {
+  function readState() {
     try {
-      const raw = localStorage.getItem(CART_DRAFT_KEY);
-      if (!raw) return [];
-      const arr = JSON.parse(raw);
-      return Array.isArray(arr) ? arr : [];
+      const raw = localStorage.getItem(STATE_KEY);
+      return raw ? JSON.parse(raw) : null;
     } catch (_) {
-      return [];
+      return null;
     }
   }
 
-  function renderFallbackCart() {
-    const cartBox = document.getElementById("cartBox");
-    if (!cartBox) return;
+  function detectCurrentTab() {
+    const sections = ["sec-pos", "sec-items", "sec-finance"];
+    for (const secId of sections) {
+      const el = document.getElementById(secId);
+      if (el && !el.classList.contains("hidden")) {
+        return secId.replace("sec-", "");
+      }
+    }
+    const activeNav = document.querySelector(".nav button.active");
+    if (activeNav && activeNav.id && activeNav.id.startsWith("t-")) {
+      return activeNav.id.replace("t-", "");
+    }
+    return activeTab || "pos";
+  }
 
-    if (!restoredCart.length) {
-      cartBox.textContent = "الفاتورة فارغة";
-      const subEl = document.getElementById("subText");
-      const discEl = document.getElementById("discText");
-      const totEl = document.getElementById("totalText");
-      if (subEl) subEl.textContent = money(0);
-      if (discEl) discEl.textContent = `- ${money(0)}`;
-      if (totEl) totEl.textContent = money(0);
-      return;
+  function applyTabView(tabName) {
+    if (!tabName) return;
+    activeTab = tabName;
+
+    const btn = document.getElementById(`t-${tabName}`);
+    if (btn && typeof btn.click === "function") {
+      btn.click();
+    } else {
+      ["pos", "items", "finance"].forEach((id) => {
+        const sec = document.getElementById(`sec-${id}`);
+        const navBtn = document.getElementById(`t-${id}`);
+        if (sec) sec.classList.toggle("hidden", id !== tabName);
+        if (navBtn) navBtn.classList.toggle("active", id === tabName);
+      });
+    }
+    persistState();
+  }
+
+  function renderCartUI() {
+    const box = document.getElementById("cartBox");
+    if (!box) return;
+
+    if (!cartItems.length) {
+      box.textContent = "الفاتورة فارغة";
+    } else {
+      box.innerHTML = cartItems
+        .map(
+          (item, idx) => `
+          <div class="row">
+            <div>
+              <b>${item.name}</b>
+              <div style="font-size:11px; color:#64748b;">${money(item.price)} × ${item.qty}</div>
+            </div>
+            <div style="display:flex; gap:5px;">
+              <button type="button" class="sec sm" data-zg-step="${idx}" data-zg-d="-1">-</button>
+              <button type="button" class="sec sm" data-zg-step="${idx}" data-zg-d="1">+</button>
+            </div>
+          </div>`
+        )
+        .join("");
     }
 
-    cartBox.innerHTML = restoredCart
-      .map(
-        (item, idx) => `
-        <div class="row">
-          <div>
-            <b>${item.name}</b>
-            <div style="font-size:11px; color:#64748b;">${money(item.price)} × ${item.qty}</div>
-          </div>
-          <div style="display:flex; gap:5px;">
-            <button type="button" class="sec sm" data-cart-step="${idx}" data-delta="-1">-</button>
-            <button type="button" class="sec sm" data-cart-step="${idx}" data-delta="1">+</button>
-          </div>
-        </div>`
-      )
-      .join("");
-
-    const sub = restoredCart.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 0), 0);
-    const pct = Math.min(100, Math.max(0, Number(document.getElementById("discountPct")?.value || 0)));
+    const sub = cartItems.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 0), 0);
+    const pctEl = document.getElementById("discountPct");
+    const custEl = document.getElementById("customTotal");
+    const pct = Math.min(100, Math.max(0, Number(pctEl?.value || 0)));
     const disc = (sub * pct) / 100;
-    const total = Math.max(0, sub - disc);
+    const autoTotal = Math.max(0, sub - disc);
+    const custVal = custEl && custEl.value !== "" && !isNaN(Number(custEl.value))
+      ? Math.max(0, Number(custEl.value))
+      : null;
+    const finalTotal = custVal !== null ? custVal : autoTotal;
 
-    const subEl = document.getElementById("subText");
-    const discEl = document.getElementById("discText");
-    const totEl = document.getElementById("totalText");
-    if (subEl) subEl.textContent = money(sub);
-    if (discEl) discEl.textContent = `- ${money(disc)}`;
-    if (totEl) totEl.textContent = money(total);
+    const subText = document.getElementById("subText");
+    const discText = document.getElementById("discText");
+    const totalText = document.getElementById("totalText");
+    if (subText) subText.textContent = money(sub);
+    if (discText) discText.textContent = `- ${money(disc)}`;
+    if (totalText) totalText.textContent = money(finalTotal);
   }
 
-  function renderFallbackCats(items) {
+  function renderCatalogUI(items) {
+    const list = Array.isArray(items) && items.length ? items : readCatalog();
+    if (!list.length) return;
+    saveCatalog(list);
+
     const catsBar = document.getElementById("catsBar");
-    if (!catsBar) return;
-    const baseCats = ["الكل", "مشروبات", "وافل وكريب", "مواد جاهزة"];
-    const extraCats = Array.from(new Set((items || []).map((p) => p.category).filter(Boolean)));
-    const allCats = Array.from(new Set([...baseCats, ...extraCats]));
-
-    catsBar.innerHTML = allCats
-      .map(
-        (c) =>
-          `<button type="button" class="chip ${activeCat === c ? "active" : ""}" data-zg-cat="${c}">${c}</button>`
-      )
-      .join("");
-  }
-
-  function renderFallbackCatalog(items) {
-    const listSource = Array.isArray(items) && items.length ? items : readCatalogCache();
-    if (!listSource.length) return;
-
-    window.__lumeraProducts = listSource;
-    saveCatalogCache(listSource);
-    renderFallbackCats(listSource);
+    if (catsBar) {
+      const baseCats = ["الكل", "مشروبات", "وافل وكريب", "مواد جاهزة"];
+      const extra = Array.from(new Set(list.map((p) => p.category).filter(Boolean)));
+      const allCats = Array.from(new Set([...baseCats, ...extra]));
+      catsBar.innerHTML = allCats
+        .map(
+          (c) => `<button type="button" class="chip ${activeCat === c ? "active" : ""}" data-zg-cat="${c}">${c}</button>`
+        )
+        .join("");
+    }
 
     const grid = document.getElementById("itemsGrid");
     if (grid) {
-      const filtered = listSource.filter((p) => activeCat === "الكل" || p.category === activeCat);
+      const filtered = list.filter((p) => activeCat === "الكل" || p.category === activeCat);
       grid.innerHTML = filtered.length
         ? filtered
             .map(
@@ -186,7 +239,7 @@
 
     const listEl = document.getElementById("itemsList");
     if (listEl) {
-      listEl.innerHTML = listSource
+      listEl.innerHTML = list
         .map(
           (p) => `
           <div class="row">
@@ -202,13 +255,27 @@
     }
   }
 
-  async function fetchAndRenderProducts(sess) {
-    // ارسم الكاش المخزون فوراً حتى لا يظهر فراغ أثناء التحميل
-    const cached = readCatalogCache();
-    if (cached.length) {
-      renderFallbackCatalog(cached);
-    }
+  function mapRowsToCatalog(rows) {
+    const stockMap = readStockMap();
+    return rows.map((r) => {
+      const s = stockMap[r.id];
+      const price =
+        Array.isArray(r.sizes) && r.sizes[0]
+          ? Number(r.sizes[0].price || 0)
+          : Number(r.price || 0);
+      return {
+        id: r.id,
+        name: r.name || "",
+        category: r.category || "مشروبات",
+        price,
+        countable: s ? Boolean(s.countable) : false,
+        qty: s && s.countable ? Math.max(0, Number(s.qty || 0)) : null
+      };
+    });
+  }
 
+  async function syncCatalogFromServer(sess) {
+    renderCatalogUI(readCatalog());
     if (!sess?.access_token) return;
 
     try {
@@ -224,32 +291,15 @@
       );
       if (!res.ok) return;
       const rows = await res.json();
-      if (!Array.isArray(rows) || !rows.length) return;
-
-      const stockMap = readStockMap();
-      const items = rows.map((r) => {
-        const s = stockMap[r.id];
-        const price =
-          Array.isArray(r.sizes) && r.sizes[0]
-            ? Number(r.sizes[0].price || 0)
-            : Number(r.price || 0);
-        return {
-          id: r.id,
-          name: r.name || "",
-          category: r.category || "مشروبات",
-          price,
-          countable: s ? Boolean(s.countable) : false,
-          qty: s && s.countable ? Math.max(0, Number(s.qty || 0)) : null
-        };
-      });
-
-      renderFallbackCatalog(items);
+      if (Array.isArray(rows) && rows.length) {
+        renderCatalogUI(mapRowsToCatalog(rows));
+      }
     } catch (_) {}
   }
 
   function installFetchHook() {
-    if (typeof window.fetch !== "function" || window.__zgSessionHooked) return;
-    window.__zgSessionHooked = true;
+    if (typeof window.fetch !== "function" || window.__zgStateFetchHooked) return;
+    window.__zgStateFetchHooked = true;
     const origFetch = window.fetch.bind(window);
 
     window.fetch = async function (input, init = {}) {
@@ -276,7 +326,7 @@
           const body = await clone.json();
           if (body && body.access_token) {
             writeSession(body);
-            setTimeout(() => fetchAndRenderProducts(readSession()), 200);
+            setTimeout(() => syncCatalogFromServer(readSession()), 200);
           }
         } catch (_) {}
       }
@@ -286,23 +336,7 @@
           const clone = res.clone();
           const rows = await clone.json();
           if (Array.isArray(rows) && rows.length) {
-            const stockMap = readStockMap();
-            const items = rows.map((r) => {
-              const s = stockMap[r.id];
-              const price =
-                Array.isArray(r.sizes) && r.sizes[0]
-                  ? Number(r.sizes[0].price || 0)
-                  : Number(r.price || 0);
-              return {
-                id: r.id,
-                name: r.name || "",
-                category: r.category || "مشروبات",
-                price,
-                countable: s ? Boolean(s.countable) : false,
-                qty: s && s.countable ? Math.max(0, Number(s.qty || 0)) : null
-              };
-            });
-            saveCatalogCache(items);
+            renderCatalogUI(mapRowsToCatalog(rows));
           }
         } catch (_) {}
       }
@@ -311,106 +345,110 @@
     };
   }
 
-  function applyAppState(sess) {
-    if (!sess) return;
+  function restoreEverything(sess) {
     const loginView = document.getElementById("loginView");
     const appView = document.getElementById("appView");
     const userInfo = document.getElementById("userInfo");
 
     if (loginView) loginView.classList.add("hidden");
     if (appView) appView.classList.remove("hidden");
-    if (userInfo && sess.email) {
-      userInfo.textContent = sess.email;
+    if (userInfo && sess?.email) userInfo.textContent = sess.email;
+
+    const st = readState();
+    if (st) {
+      if (st.cat) activeCat = st.cat;
+      if (Array.isArray(st.cart)) cartItems = st.cart;
+      if (st.fields) {
+        FIELD_IDS.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el && typeof st.fields[id] === "string") {
+            el.value = st.fields[id];
+          }
+        });
+        const stockBox = document.getElementById("stockBox");
+        const modeEl = document.getElementById("pStockMode");
+        if (stockBox && modeEl) {
+          stockBox.classList.toggle("hidden", modeEl.value !== "qty");
+        }
+      }
+      if (st.tab) {
+        setTimeout(() => applyTabView(st.tab), 80);
+      }
     }
 
-    const dFrom = document.getElementById("dFrom");
-    const dTo = document.getElementById("dTo");
-    if (dFrom && dTo && !dFrom.value && !dTo.value) {
-      const now = new Date();
-      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
-        now.getDate()
-      ).padStart(2, "0")}`;
-      dFrom.value = today;
-      dTo.value = today;
-    }
+    renderCatalogUI(readCatalog());
+    renderCartUI();
+    persistState();
+    syncCatalogFromServer(sess);
 
-    restoredCart = loadCartDraft();
-    if (restoredCart.length) {
-      renderFallbackCart();
-    }
-
-    fetchAndRenderProducts(sess);
-    setTimeout(() => renderFallbackCatalog(window.__lumeraProducts || readCatalogCache()), 700);
-    setTimeout(() => renderFallbackCatalog(window.__lumeraProducts || readCatalogCache()), 1600);
+    setTimeout(() => renderCatalogUI(readCatalog()), 500);
+    setTimeout(() => renderCatalogUI(readCatalog()), 1400);
   }
 
-  function bindEvents() {
+  function bindAllEvents() {
+    document.addEventListener("input", persistState, true);
+    document.addEventListener("change", persistState, true);
+
     document.addEventListener(
       "click",
       (e) => {
         const catBtn = e.target && e.target.closest("[data-zg-cat]");
         if (catBtn) {
           activeCat = catBtn.getAttribute("data-zg-cat") || "الكل";
-          renderFallbackCatalog(window.__lumeraProducts || readCatalogCache());
+          renderCatalogUI(readCatalog());
+          persistState();
           return;
         }
 
         const tile = e.target && e.target.closest("[data-zg-pid]");
         if (tile) {
           const pid = tile.getAttribute("data-zg-pid");
-          const list = window.__lumeraProducts || readCatalogCache();
-          const prod = list.find((x) => String(x.id) === String(pid));
+          const prod = readCatalog().find((x) => String(x.id) === String(pid));
           if (prod) {
             if (prod.countable && Number(prod.qty || 0) <= 0) return;
-            const existing = restoredCart.find((x) => String(x.id) === String(prod.id));
-            const nextQty = (existing ? existing.qty : 0) + 1;
+            const ex = cartItems.find((x) => String(x.id) === String(prod.id));
+            const nextQty = (ex ? ex.qty : 0) + 1;
             if (prod.countable && nextQty > Number(prod.qty || 0)) return;
-            if (existing) {
-              existing.qty = nextQty;
-            } else {
-              restoredCart.push({
-                id: prod.id,
-                name: prod.name,
-                price: prod.price,
-                qty: 1,
-                countable: prod.countable
-              });
-            }
-            saveCartDraft();
-            renderFallbackCart();
+            if (ex) ex.qty = nextQty;
+            else cartItems.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1, countable: prod.countable });
+            renderCartUI();
+            persistState();
           }
           return;
         }
 
-        const stepBtn = e.target && e.target.closest("[data-cart-step]");
+        const stepBtn = e.target && e.target.closest("[data-zg-step]");
         if (stepBtn) {
-          const idx = Number(stepBtn.getAttribute("data-cart-step"));
-          const delta = Number(stepBtn.getAttribute("data-delta"));
-          const item = restoredCart[idx];
+          const idx = Number(stepBtn.getAttribute("data-zg-step"));
+          const delta = Number(stepBtn.getAttribute("data-zg-d"));
+          const item = cartItems[idx];
           if (item) {
             const next = item.qty + delta;
-            if (next <= 0) restoredCart.splice(idx, 1);
+            if (next <= 0) cartItems.splice(idx, 1);
             else item.qty = next;
-            saveCartDraft();
-            renderFallbackCart();
+            renderCartUI();
+            persistState();
           }
           return;
         }
 
         const btn = e.target && e.target.closest("button");
         if (!btn) return;
+
         const txt = (btn.textContent || "").trim();
         const onclickAttr = btn.getAttribute("onclick") || "";
 
-        if (btn.id === "t-pos" || txt === "الكاشير" || btn.id === "t-items" || txt === "الأصناف والجرد") {
+        if (btn.id && btn.id.startsWith("t-")) {
+          activeTab = btn.id.replace("t-", "");
           setTimeout(() => {
-            renderFallbackCatalog(window.__lumeraProducts || readCatalogCache());
-          }, 120);
+            renderCatalogUI(readCatalog());
+            persistState();
+          }, 80);
         }
 
         if (txt === "دخول" || /doLogin\s*\(/.test(onclickAttr)) {
-          const emailVal = document.getElementById("email")?.value?.trim() || "";
-          if (emailVal) writeSession({ email: emailVal, loggedIn: true });
+          const em = document.getElementById("email")?.value?.trim() || "";
+          writeSession({ email: em, loggedIn: true });
         }
 
         if (txt === "خروج" || /location\.reload\s*\(/.test(onclickAttr)) {
@@ -418,27 +456,55 @@
         }
 
         if (txt === "تفريغ" || txt === "✓ أكمل" || txt === "إتمام الفاتورة") {
-          restoredCart = [];
-          localStorage.removeItem(CART_DRAFT_KEY);
-          renderFallbackCart();
+          cartItems = [];
+          renderCartUI();
+          persistState();
+        }
+
+        if (txt === "حفظ الصنف") {
+          ["pName", "pPrice", "pQty"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = "";
+          });
+          setTimeout(() => {
+            syncCatalogFromServer(readSession());
+            persistState();
+          }, 500);
+        }
+
+        if (txt === "حفظ المصروف") {
+          ["eTitle", "eAmount"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = "";
+          });
+          setTimeout(persistState, 300);
         }
       },
       true
     );
+
+    window.addEventListener("beforeunload", (e) => {
+      activeTab = detectCurrentTab();
+      persistState();
+      if (isDirtyWork && readSession()) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
   }
 
-  function boot() {
+  function start() {
     installFetchHook();
-    bindEvents();
+    bindAllEvents();
     const sess = readSession();
     if (sess) {
-      applyAppState(sess);
+      restoreEverything(sess);
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
+    document.addEventListener("DOMContentLoaded", start);
   } else {
-    boot();
+    start();
   }
 })();
