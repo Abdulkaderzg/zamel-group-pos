@@ -65,23 +65,14 @@
     return code;
   }
 
-  function findAddBarcodeInput() {
+  function syncAddFormBarcode() {
     const labels = Array.from(document.querySelectorAll("label"));
     const bcLabel = labels.find((l) => (l.textContent || "").includes("باركود الصنف"));
-    if (bcLabel && bcLabel.parentElement) {
-      return bcLabel.parentElement.querySelector("input");
-    }
-    return null;
-  }
-
-  function syncAddFormBarcode() {
-    const bcInput = findAddBarcodeInput();
+    const bcInput = bcLabel && bcLabel.parentElement ? bcLabel.parentElement.querySelector("input") : null;
     if (!bcInput) return;
+
+    const nameInp = document.getElementById("pName");
     if (!isValid2021(bcInput.value)) {
-      const labels = Array.from(document.querySelectorAll("label"));
-      const nameLabel = labels.find((l) => (l.textContent || "").trim() === "اسم الصنف");
-      const nameInp =
-        nameLabel && nameLabel.parentElement ? nameLabel.parentElement.querySelector("input") : null;
       bcInput.value = getBarcodeForName(nameInp ? nameInp.value : "");
     }
   }
@@ -127,37 +118,28 @@
   }
 
   function fixCartBarcodes() {
-    const headings = Array.from(document.querySelectorAll("h2, h3, div, b, strong")).filter(
-      (el) => (el.textContent || "").trim() === "الفاتورة الحالية"
-    );
-    const cartBox = headings.length
-      ? headings[0].closest(".card, section, div[class*='card'], div[class*='cart']") ||
-        headings[0].parentElement
-      : null;
+    const cartBox = document.getElementById("cartBox");
+    if (!cartBox) return;
 
-    const scope = cartBox || document.body;
-    const allBold = scope.querySelectorAll("b, strong");
-
-    for (let i = 0; i < allBold.length; i++) {
-      const bEl = allBold[i];
+    const rows = cartBox.querySelectorAll(".row");
+    rows.forEach((row) => {
+      const bEl = row.querySelector("b, strong");
+      if (!bEl) return;
       const txt = cleanName(bEl.textContent);
-      if (!txt || txt === "الفاتورة الحالية" || txt.length > 60) continue;
+      if (!txt || txt.length > 60) return;
 
       const code = getBarcodeForName(txt);
-      if (!code) continue;
+      if (!code) return;
 
-      const nextEl = bEl.nextElementSibling;
-      if (nextEl && nextEl.classList && nextEl.classList.contains("lumera-cart-bc")) {
-        nextEl.textContent = `🔖 ${code}`;
-      } else {
-        const bcDiv = document.createElement("div");
+      let bcDiv = row.querySelector(".lumera-cart-bc");
+      if (!bcDiv) {
+        bcDiv = document.createElement("div");
         bcDiv.className = "lumera-cart-bc";
-        bcDiv.textContent = `🔖 ${code}`;
-        bcDiv.style.cssText =
-          "font-size:11px;color:#475569;font-weight:700;margin-top:2px;margin-bottom:2px;";
+        bcDiv.style.cssText = "font-size:11px;color:#475569;font-weight:700;margin-top:2px;";
         bEl.parentNode.insertBefore(bcDiv, bEl.nextSibling);
       }
-    }
+      bcDiv.textContent = `🔖 ${code}`;
+    });
   }
 
   function runAll() {
@@ -169,18 +151,12 @@
   document.addEventListener("click", (e) => {
     const txt = ((e.target && e.target.textContent) || "").trim();
     if (txt.includes("حفظ الصنف")) return;
-    if (txt.includes("توليد")) {
-      setTimeout(syncAddFormBarcode, 50);
-    } else if (txt.includes("تعديل")) {
-      setTimeout(syncEditModalBarcode, 120);
-    } else {
-      setTimeout(fixCartBarcodes, 120);
-    }
+    setTimeout(runAll, 120);
   });
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(runAll, 300));
+    document.addEventListener("DOMContentLoaded", () => setTimeout(runAll, 250));
   } else {
-    setTimeout(runAll, 300);
+    setTimeout(runAll, 250);
   }
 })();
