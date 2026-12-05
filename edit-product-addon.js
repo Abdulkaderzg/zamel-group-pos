@@ -147,6 +147,14 @@
     };
   }
 
+  function findSwapButtonInRow(row) {
+    const byClass = row.querySelector(".lumera-swap-btn");
+    if (byClass) return byClass;
+
+    const buttons = Array.from(row.querySelectorAll("button"));
+    return buttons.find((b) => (b.textContent || "").includes("تبديل")) || null;
+  }
+
   function buildEditModal() {
     if (document.getElementById("lumeraEditProductModal")) return;
 
@@ -213,7 +221,7 @@
           if (currentRowSwapBtn) {
             currentRowSwapBtn.style.setProperty("display", "none", "important");
           }
-        }, 150);
+        }, 200);
       }
     };
 
@@ -282,6 +290,7 @@
           currentEditingProduct = null;
           currentRowSwapBtn = null;
           statusEl.textContent = "";
+          addButtonsOnce();
         }, 400);
       } catch (err) {
         statusEl.style.color = "#b91c1c";
@@ -311,7 +320,6 @@
     document.getElementById("lumeraEditProductModal").style.display = "flex";
   }
 
-  // حقن زر التعديل مرة واحدة فقط لكل صف بدون أي مراقب أو مؤقت يسبب وميض
   function addButtonsOnce() {
     const container = document.getElementById("itemsList");
     if (!container) return;
@@ -321,8 +329,8 @@
       if (!(row instanceof HTMLElement)) return;
       if (!(row.textContent || "").trim()) return;
 
-      const swapBtn = row.querySelector(".lumera-swap-btn");
-      if (swapBtn) {
+      const swapBtn = findSwapButtonInRow(row);
+      if (swapBtn && swapBtn.style.display !== "none") {
         swapBtn.style.setProperty("display", "none", "important");
       }
 
@@ -357,7 +365,7 @@
       if (!target) return;
       const txt = (target.textContent || "").trim();
       if (txt.includes("الأصناف والجرد") || txt.includes("حفظ الصنف") || target.closest("#itemsList")) {
-        setTimeout(addButtonsOnce, 350);
+        setTimeout(addButtonsOnce, 400);
       }
     });
   }
