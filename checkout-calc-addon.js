@@ -1,5 +1,9 @@
 (function () {
   const STORE_NAME = "Lumera Café & Waffles";
+  const BASE = "https://ltdyfuudhudgrxbiujea.supabase.co";
+  const KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
+  const STORE = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
+
   let lastSnapshot = null;
   let modalOpen = false;
 
@@ -70,6 +74,7 @@
       items,
       totalNum,
       totalText: totalRaw || `${totalNum.toFixed(2)} ل.س`,
+      payMethod: (document.getElementById("payMethod")?.value) || "cash",
       time: new Date().toLocaleString("ar-SY")
     };
     if (items.length || totalNum > 0) lastSnapshot = snap;
@@ -134,10 +139,57 @@
     window.open(`https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener,noreferrer");
   }
 
-  function completeAndResetCart() {
+  function findAuthToken() {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      const val = localStorage.getItem(k) || "";
+      if (val.includes("access_token")) {
+        try {
+          const parsed = JSON.parse(val);
+          if (parsed?.access_token) return parsed.access_token;
+          if (parsed?.currentSession?.access_token) return parsed.currentSession.access_token;
+        } catch (_) {}
+      }
+      if (/^sb-.*-auth-token$/i.test(k)) {
+        try {
+          const parsed = JSON.parse(val);
+          if (parsed?.access_token) return parsed.access_token;
+        } catch (_) {}
+      }
+    }
+    return KEY;
+  }
+
+  async function postSaleToSupabase(snap) {
+    if (!snap || snap.totalNum <= 0) return false;
+    const authToken = findAuthToken();
+    const res = await fetch(`${BASE}/rest/v1/sales`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: KEY,
+        Authorization: `Bearer ${authToken}`,
+        Prefer: "return=representation"
+      },
+      body: JSON.stringify({
+        store_id: STORE,
+        items: snap.items.map((name) => ({ name })),
+        total_amount: snap.totalNum,
+        payment_method: snap.payMethod || "cash"
+      })
+    });
+    return res.ok;
+  }
+
+  async function finalizeInvoice(snap) {
     const modal = document.getElementById("zgCheckoutCalcModal");
     if (modal) modal.style.display = "none";
     modalOpen = false;
+
+    try {
+      await postSaleToSupabase(snap);
+    } catch (_) {}
 
     const cartBox = document.getElementById("cartBox");
     if (cartBox) cartBox.textContent = "الفاتورة فارغة";
@@ -240,20 +292,21 @@
       modalOpen = false;
     };
 
-    document.getElementById("zgBtnPrintOnly").onclick = () => {
+    document.getElementById("zgBtnPrintOnly").onclick = async () => {
       const snap = readCartAndTotal();
       printReceipt(snap);
-      completeAndResetCart();
+      await finalizeInvoice(snap);
     };
 
-    document.getElementById("zgBtnWaOnly").onclick = () => {
+    document.getElementById("zgBtnWaOnly").onclick = async () => {
       const snap = readCartAndTotal();
       sendWhatsAppReceipt(snap);
-      completeAndResetCart();
+      await finalizeInvoice(snap);
     };
 
-    document.getElementById("zgBtnCompleteNoPrint").onclick = () => {
-      completeAndResetCart();
+    document.getElementById("zgBtnCompleteNoPrint").onclick = async () => {
+      const snap = readCartAndTotal();
+      await finalizeInvoice(snap);
     };
   }
 
