@@ -6,9 +6,6 @@
   let capturedHeaders = {};
   let currentEditingProduct = null;
   let currentRowSwapBtn = null;
-  let injectTimer = null;
-  let listObserver = null;
-  let isApplying = false;
 
   function harvestHeadersFromInit(init) {
     if (!init || !init.headers) return;
@@ -111,7 +108,11 @@
   function findProductRecord(rowEl) {
     const nameEl = rowEl.querySelector("b, strong");
     const rowName = (nameEl ? nameEl.textContent : "").split("•")[0].trim();
-    const list = Array.isArray(window.__lumeraProducts) ? window.__lumeraProducts : [];
+    const list = Array.isArray(window.__lumeraProducts)
+      ? window.__lumeraProducts
+      : Array.isArray(window.products)
+      ? window.products
+      : [];
 
     let matched = list.find((p) => String(p.name || "").trim() === rowName);
     if (!matched && rowName) {
@@ -212,7 +213,7 @@
           if (currentRowSwapBtn) {
             currentRowSwapBtn.style.setProperty("display", "none", "important");
           }
-        }, 120);
+        }, 150);
       }
     };
 
@@ -270,16 +271,8 @@
           throw new Error(errText || `فشل التحديث (${res.status})`);
         }
 
-        if (Array.isArray(window.__lumeraProducts)) {
-          window.__lumeraProducts = window.__lumeraProducts.map((item) =>
-            String(item.id) === String(pid) ? { ...item, ...payload } : item
-          );
-        }
-
         if (typeof window.loadProducts === "function") {
           await window.loadProducts();
-        } else if (typeof window.renderAll === "function") {
-          window.renderAll();
         }
 
         statusEl.style.color = "#15803d";
@@ -289,8 +282,8 @@
           currentEditingProduct = null;
           currentRowSwapBtn = null;
           statusEl.textContent = "";
-          scheduleInject();
-        }, 450);
+          ensureEditButtons();
+        }, 400);
       } catch (err) {
         statusEl.style.color = "#b91c1c";
         statusEl.textContent = `تعذر الحفظ: ${err.message || "خطأ غير معروف"}`;
@@ -319,73 +312,49 @@
     document.getElementById("lumeraEditProductModal").style.display = "flex";
   }
 
-  function injectEditButtons() {
-    if (isApplying) return;
+  function ensureEditButtons() {
+    const secItems = document.getElementById("sec-items");
+    if (!secItems || secItems.classList.contains("hidden")) return;
+
     const container = document.getElementById("itemsList");
     if (!container) return;
 
-    isApplying = true;
-    try {
-      const rows = container.querySelectorAll(".row");
-      rows.forEach((row) => {
-        if (!(row instanceof HTMLElement)) return;
-        if (!(row.textContent || "").trim()) return;
+    const rows = container.querySelectorAll(".row");
+    rows.forEach((row) => {
+      if (!(row instanceof HTMLElement)) return;
+      if (!(row.textContent || "").trim()) return;
 
-        const swapBtn = row.querySelector(".lumera-swap-btn");
-        if (swapBtn && swapBtn.style.display !== "none") {
-          swapBtn.style.setProperty("display", "none", "important");
-        }
+      const swapBtn = row.querySelector(".lumera-swap-btn");
+      if (swapBtn && swapBtn.style.display !== "none") {
+        swapBtn.style.setProperty("display", "none", "important");
+      }
 
-        if (row.querySelector(".lumera-edit-item-btn")) return;
+      if (row.querySelector(".lumera-edit-item-btn")) return;
 
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "sec sm lumera-edit-item-btn";
-        btn.textContent = "✏️ تعديل";
-        btn.style.flexShrink = "0";
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          const record = findProductRecord(row);
-          openEditModal(record, swapBtn);
-        };
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sec sm lumera-edit-item-btn";
+      btn.textContent = "✏️ تعديل";
+      btn.style.flexShrink = "0";
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const record = findProductRecord(row);
+        openEditModal(record, swapBtn);
+      };
 
-        if (swapBtn && swapBtn.parentNode === row) {
-          row.insertBefore(btn, swapBtn);
-        } else {
-          row.appendChild(btn);
-        }
-      });
-    } finally {
-      isApplying = false;
-    }
-  }
-
-  function scheduleInject() {
-    clearTimeout(injectTimer);
-    injectTimer = setTimeout(injectEditButtons, 200);
-  }
-
-  function observeItemsList() {
-    const container = document.getElementById("itemsList");
-    if (!container || listObserver) return;
-    listObserver = new MutationObserver(() => {
-      if (!isApplying) scheduleInject();
+      if (swapBtn && swapBtn.parentNode === row) {
+        row.insertBefore(btn, swapBtn);
+      } else {
+        row.appendChild(btn);
+      }
     });
-    listObserver.observe(container, { childList: true, subtree: true });
-    injectEditButtons();
   }
 
   function start() {
     hookFetchForAuth();
     buildEditModal();
-    observeItemsList();
-
-    const rootObs = new MutationObserver(() => {
-      if (document.getElementById("itemsList") && !listObserver) {
-        observeItemsList();
-      }
-    });
-    rootObs.observe(document.documentElement, { childList: true, subtree: true });
+    ensureEditButtons();
+    setInterval(ensureEditButtons, 600);
   }
 
   if (document.readyState === "loading") {
