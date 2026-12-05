@@ -282,7 +282,6 @@
           currentEditingProduct = null;
           currentRowSwapBtn = null;
           statusEl.textContent = "";
-          ensureEditButtons();
         }, 400);
       } catch (err) {
         statusEl.style.color = "#b91c1c";
@@ -312,10 +311,8 @@
     document.getElementById("lumeraEditProductModal").style.display = "flex";
   }
 
-  function ensureEditButtons() {
-    const secItems = document.getElementById("sec-items");
-    if (!secItems || secItems.classList.contains("hidden")) return;
-
+  // حقن زر التعديل مرة واحدة فقط لكل صف بدون أي مراقب أو مؤقت يسبب وميض
+  function addButtonsOnce() {
     const container = document.getElementById("itemsList");
     if (!container) return;
 
@@ -325,7 +322,7 @@
       if (!(row.textContent || "").trim()) return;
 
       const swapBtn = row.querySelector(".lumera-swap-btn");
-      if (swapBtn && swapBtn.style.display !== "none") {
+      if (swapBtn) {
         swapBtn.style.setProperty("display", "none", "important");
       }
 
@@ -353,8 +350,16 @@
   function start() {
     hookFetchForAuth();
     buildEditModal();
-    ensureEditButtons();
-    setInterval(ensureEditButtons, 600);
+    addButtonsOnce();
+
+    document.addEventListener("click", (e) => {
+      const target = e.target;
+      if (!target) return;
+      const txt = (target.textContent || "").trim();
+      if (txt.includes("الأصناف والجرد") || txt.includes("حفظ الصنف") || target.closest("#itemsList")) {
+        setTimeout(addButtonsOnce, 350);
+      }
+    });
   }
 
   if (document.readyState === "loading") {
