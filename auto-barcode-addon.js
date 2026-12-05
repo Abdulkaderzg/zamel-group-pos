@@ -36,11 +36,13 @@
       .trim();
   }
 
-  function getStableBarcode(rawName) {
+  function getBarcodeForItem(rawName, forceSequential = false) {
     const name = cleanName(rawName);
     if (!name) return "";
     const map = readMap();
-    if (map[name]) return String(map[name]);
+    if (!forceSequential && map[name]) {
+      return String(map[name]);
+    }
     const code = getNextSequentialBarcode();
     map[name] = code;
     writeMap(map);
@@ -70,19 +72,33 @@
       wrap.id = "lumeraEditBarcodeWrap";
       wrap.style.cssText = "margin-top:10px;";
       wrap.innerHTML = `
-        <label for="lumeraEditBarcode" style="display:block;font-size:12px;margin-bottom:4px;">الباركود (تصاعدي من 202100000 / قابل للتعديل)</label>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+          <label for="lumeraEditBarcode" style="font-size:12px;margin:0;">الباركود (تصاعدي من 202100000 / قابل للتعديل)</label>
+          <button id="lumeraGenSeqBtn" type="button" class="sec sm" style="padding:2px 8px;font-size:11px;">توليد 2021...</button>
+        </div>
         <input id="lumeraEditBarcode" type="text" style="width:100%;" />
       `;
       nameInput.parentNode.insertBefore(wrap, nameInput.nextSibling);
       bcInput = document.getElementById("lumeraEditBarcode");
+
+      const genBtn = document.getElementById("lumeraGenSeqBtn");
+      if (genBtn) {
+        genBtn.addEventListener("click", () => {
+          const itemName = cleanName((document.getElementById("lumeraEditName") || {}).value);
+          const nextCode = getNextSequentialBarcode();
+          if (bcInput) bcInput.value = nextCode;
+          if (itemName) {
+            const map = readMap();
+            map[itemName] = nextCode;
+            writeMap(map);
+          }
+        });
+      }
     }
 
     const itemName = cleanName(nameInput.value);
-    if (itemName && bcInput) {
-      const code = getStableBarcode(itemName);
-      if (bcInput.value !== code) {
-        bcInput.value = code;
-      }
+    if (itemName && bcInput && !bcInput.value.trim()) {
+      bcInput.value = getBarcodeForItem(itemName, false);
     }
 
     cleanCategoryField();
@@ -120,7 +136,7 @@
       const txt = cleanName(bEl.textContent);
       if (!txt || txt === "الفاتورة الحالية" || txt.length > 60) continue;
 
-      const code = getStableBarcode(txt);
+      const code = getBarcodeForItem(txt, false);
       if (!code) continue;
 
       const nextEl = bEl.nextElementSibling;
@@ -145,18 +161,19 @@
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
       runAll();
-      setTimeout(runAll, 200);
-      setTimeout(runAll, 600);
+      setTimeout(runAll, 250);
+      setTimeout(runAll, 700);
     });
   } else {
     runAll();
-    setTimeout(runAll, 200);
-    setTimeout(runAll, 600);
+    setTimeout(runAll, 250);
+    setTimeout(runAll, 700);
   }
 
   document.addEventListener("click", () => {
-    setTimeout(runAll, 50);
-    setTimeout(runAll, 250);
+    setTimeout(runAll, 80);
+    setTimeout(runAll, 350);
+    setTimeout(cleanCategoryField, 600);
   });
 
   document.addEventListener("focusin", (e) => {
