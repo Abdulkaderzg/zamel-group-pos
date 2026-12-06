@@ -489,43 +489,42 @@
       loadFinance();
     }
   </script>
-  
-<script>
+  <script>
 (function () {
-  const CAT_COLORS = {
-    "مشروبات": { bg: "#e0f2fe", border: "#0284c7" },
-    "وافل وكريب": { bg: "#fef3c7", border: "#d97706" },
-    "مواد جاهزة": { bg: "#dcfce7", border: "#16a34a" }
-  };
+  const CAT_STYLES = [
+    { match: "مشروبات", bg: "#e0f2fe", border: "#0284c7" },
+    { match: "وافل", bg: "#fef3c7", border: "#d97706" },
+    { match: "مواد جاهزة", bg: "#dcfce7", border: "#16a34a" }
+  ];
 
-  function paintTiles() {
-    if (!Array.isArray(window.products)) return;
+  function applyTileColors() {
     const grid = document.getElementById("itemsGrid");
     if (!grid) return;
     const tiles = grid.querySelectorAll(".tile");
-    const activeCat = window.cat || "الكل";
-    const list = window.products.filter(p => activeCat === "الكل" || p.category === activeCat);
-
-    tiles.forEach((tile, idx) => {
-      const item = list[idx];
-      if (!item) return;
-      const palette = CAT_COLORS[item.category] || { bg: "#ffffff", border: "#cbd5e1" };
-      tile.style.backgroundColor = palette.bg;
-      tile.style.borderColor = palette.border;
+    tiles.forEach(tile => {
+      const txt = (tile.textContent || "").trim();
+      const found = CAT_STYLES.find(s => txt.includes(s.match));
+      if (found) {
+        tile.style.setProperty("background-color", found.bg, "important");
+        tile.style.setProperty("border-color", found.border, "important");
+      } else {
+        tile.style.setProperty("background-color", "#ffffff", "important");
+        tile.style.setProperty("border-color", "#cbd5e1", "important");
+      }
     });
   }
 
-  const origRenderGrid = window.renderGrid;
-  if (typeof origRenderGrid === "function") {
-    window.renderGrid = function () {
-      origRenderGrid();
-      paintTiles();
-    };
+  const gridEl = document.getElementById("itemsGrid");
+  if (gridEl) {
+    const observer = new MutationObserver(applyTileColors);
+    observer.observe(gridEl, { childList: true, subtree: true });
   }
 
-  document.addEventListener("DOMContentLoaded", paintTiles);
+  document.addEventListener("DOMContentLoaded", applyTileColors);
+  setTimeout(applyTileColors, 400);
 })();
 </script>
+
 
 
 
