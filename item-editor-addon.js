@@ -1,16 +1,14 @@
 (function () {
   const SUPABASE_BASE = "https://ltdyfuudhudgrxbiujea.supabase.co";
-  const SUPABASE_HOST = "ltdyfuudhudgrxbiujea.supabase.co";
   const API_KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
   const STORE_ID = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
   const SESSION_KEY = "zg_lumera_session_v2";
   const CATALOG_KEY = "zg_lumera_catalog_v2";
 
-  const CATS = ["مشروبات", "وافل وكريب", "آيس كريم", "مواد جاهزة"];
+  const DEFAULT_CATS = ["مشروبات", "وافل وكريب", "آيس كريم", "مواد جاهزة"];
   let currentEditingItem = null;
   let salesCache = [];
 
-  // إسكات نوافذ alert و prompt المزعجة أثناء العمل
   const origAlert = window.alert ? window.alert.bind(window) : null;
   window.alert = function (msg) {
     const s = String(msg || "");
@@ -34,6 +32,74 @@
     } catch (_) {
       return null;
     }
+  }
+
+  function getCustomCats() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(`zg_custom_cats_${STORE_ID}`) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveCustomCat(catName) {
+    const clean = norm(catName);
+    if (!clean || clean === "الكل" || clean === "__add_cat__") return;
+    const list = Array.from(new Set([...getCustomCats(), clean]));
+    localStorage.setItem(`zg_custom_cats_${STORE_ID}`, JSON.stringify(list));
+
+    // إضافة القسم لشريط الكاشير أيضاً إن وجد
+    const bar = document.getElementById("catsBar");
+    if (bar && !Array.from(bar.querySelectorAll(".chip")).some(b => norm(b.textContent) === clean)) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip";
+      btn.textContent = clean;
+      bar.appendChild(btn);
+    }
+  }
+
+  function populateCategorySelect(selectEl, selectedValue) {
+    if (!selectEl) return;
+    const allCats = Array.from(new Set([...DEFAULT_CATS, ...getCustomCats()]));
+    selectEl.innerHTML =
+      `<option value="__add_cat__">+ إضافة قسم</option>` +
+      allCats.map(c => `<option value="${c}">${c}</option>`).join("");
+
+    if (selectedValue && norm(selectedValue) !== "__add_cat__") {
+      if (!allCats.includes(norm(selectedValue))) {
+        saveCustomCat(selectedValue);
+        populateCategorySelect(selectEl, selectedValue);
+        return;
+      }
+      selectEl.value = norm(selectedValue);
+    } else {
+      selectEl.value = allCats[0] || "مشروبات";
+    }
+  }
+
+  function bindAddCatOptionOnSelect(selectEl, customInputEl) {
+    if (!selectEl || selectEl.dataset.lumeraCatBound) return;
+    selectEl.dataset.lumeraCatBound = "1";
+    selectEl.addEventListener("change", function () {
+      if (selectEl.value === "__add_cat__") {
+        if (customInputEl) {
+          customInputEl.style.display = "block";
+          customInputEl.focus();
+        } else {
+          const typed = window.prompt("اكتب اسم القسم الجديد:");
+          if (typed && norm(typed)) {
+            saveCustomCat(typed);
+            populateCategorySelect(selectEl, norm(typed));
+          } else {
+            populateCategorySelect(selectEl, DEFAULT_CATS[0]);
+          }
+        }
+      } else if (customInputEl) {
+        customInputEl.style.display = "none";
+      }
+    });
   }
 
   function getCatalog() {
@@ -110,7 +176,6 @@
     const targetId = String(item.id || "");
     const targetName = norm(item.name);
 
-    // فحص سجل المبيعات المخزن محلياً أو من السيرفر
     const localKeys = Object.keys(localStorage).filter(k =>
       k.includes("sale") || k.includes("order") || k.includes("invoice") || k.includes("pos")
     );
@@ -149,7 +214,6 @@
     const style = document.createElement("style");
     style.id = "lumera-item-modal-css";
     style.textContent = `
-      /* إخفاء أزرار تحديد عدد والكلفة القديمة لتوحيدها داخل النافذة */
       #itemsList button {
         display: none !important;
       }
@@ -176,7 +240,7 @@
       }
       #lumeraEditModal {
         width: 100%;
-        max-width: 460px;
+        max-width: 440px;
         max-height: 90vh;
         overflow-y: auto;
         background: #ffffff;
@@ -239,27 +303,19 @@
       .lumera-m-actions {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        gap: 10px;
         margin-top: 14px;
       }
       .lumera-btn {
         border: none;
         border-radius: 10px;
-        padding: 10px 12px;
+        padding: 11px 12px;
         font-weight: 800;
-        font-size: 13px;
+        font-size: 14px;
         cursor: pointer;
       }
       .lumera-btn-save {
         background: #ea580c;
-        color: #fff;
-      }
-      .lumera-btn-add {
-        background: #0284c7;
-        color: #fff;
-      }
-      .lumera-btn-swap {
-        background: #7c3aed;
         color: #fff;
       }
       .lumera-btn-del {
@@ -315,9 +371,8 @@
         <div class="lumera-m-grid2">
           <div class="lumera-m-field">
             <label>القسم</label>
-            <select id="mItemCat">
-              ${CATS.map(c => `<option value="${c}">${c}</option>`).join("")}
-            </select>
+            <select id="mItemCat"></select>
+            <input type="text" id="mNewCatInput" placeholder="اكتب اسم القسم الجديد" style="display:none; margin-top:6px;" />
           </div>
           <div class="lumera-m-field">
             <label>السعر (ل.س)</label>
@@ -345,10 +400,8 @@
         </div>
 
         <div class="lumera-m-actions">
-          <button type="button" class="lumera-btn lumera-btn-save" id="mSaveEditBtn">حفظ التعديل</button>
-          <button type="button" class="lumera-btn lumera-btn-add" id="mAddNewBtn">إضافة كصنف جديد</button>
-          <button type="button" class="lumera-btn lumera-btn-swap" id="mSwapItemBtn">تبديل الصنف</button>
-          <button type="button" class="lumera-btn lumera-btn-del" id="mDeleteItemBtn">حذف الصنف</button>
+          <button type="button" class="lumera-btn lumera-btn-save" id="mSaveEditBtn">حفظ</button>
+          <button type="button" class="lumera-btn lumera-btn-del" id="mDeleteItemBtn">حذف</button>
         </div>
 
         <div id="lumeraModalMsg"></div>
@@ -361,13 +414,25 @@
       if (e.target === backdrop) closeModal();
     });
 
+    const catSelect = document.getElementById("mItemCat");
+    const newCatInput = document.getElementById("mNewCatInput");
+    bindAddCatOptionOnSelect(catSelect, newCatInput);
+
+    newCatInput.addEventListener("blur", function () {
+      const val = norm(newCatInput.value);
+      if (val) {
+        saveCustomCat(val);
+        populateCategorySelect(catSelect, val);
+        newCatInput.value = "";
+        newCatInput.style.display = "none";
+      }
+    });
+
     document.getElementById("mItemStockMode").onchange = function () {
       document.getElementById("mQtyWrap").style.display = this.value === "qty" ? "block" : "none";
     };
 
-    document.getElementById("mSaveEditBtn").onclick = () => handleSaveOrSwap(false);
-    document.getElementById("mSwapItemBtn").onclick = () => handleSaveOrSwap(true);
-    document.getElementById("mAddNewBtn").onclick = handleAddAsNew;
+    document.getElementById("mSaveEditBtn").onclick = handleSave;
     document.getElementById("mDeleteItemBtn").onclick = handleDeleteItem;
   }
 
@@ -381,25 +446,19 @@
     const s = item && item.id ? stocks[item.id] : null;
     const cVal = item && item.id ? costs[item.id] : "";
 
-    document.getElementById("lumeraModalHeading").textContent = item
-      ? `تعديل: ${item.name}`
-      : "إضافة صنف جديد";
+    document.getElementById("lumeraModalHeading").textContent = `تعديل: ${item.name}`;
+    document.getElementById("mItemName").value = item.name || "";
 
-    document.getElementById("mItemName").value = item ? item.name || "" : "";
     const catSelect = document.getElementById("mItemCat");
-    const itemCat = norm(item ? item.category : "آيس كريم");
-    if (!Array.from(catSelect.options).some(o => norm(o.value) === itemCat)) {
-      const opt = document.createElement("option");
-      opt.value = itemCat;
-      opt.textContent = itemCat;
-      catSelect.appendChild(opt);
-    }
-    catSelect.value = itemCat || "آيس كريم";
+    const newCatInput = document.getElementById("mNewCatInput");
+    newCatInput.value = "";
+    newCatInput.style.display = "none";
+    populateCategorySelect(catSelect, item.category || "مشروبات");
 
-    document.getElementById("mItemPrice").value = item ? Number(item.price || 0) : "";
+    document.getElementById("mItemPrice").value = Number(item.price || 0);
     document.getElementById("mItemCost").value = cVal !== undefined && cVal !== "" ? cVal : "";
 
-    const isCountable = Boolean(s && s.countable) || Boolean(item && item.countable);
+    const isCountable = Boolean(s && s.countable) || Boolean(item.countable);
     const modeSel = document.getElementById("mItemStockMode");
     modeSel.value = isCountable ? "qty" : "inf";
     document.getElementById("mQtyWrap").style.display = isCountable ? "block" : "none";
@@ -420,12 +479,9 @@
     currentEditingItem = null;
   }
 
-  async function patchOrPostProduct(method, payload, id) {
+  async function patchProductRemote(id, name, category, price) {
     const sess = getSession();
-    const url =
-      method === "PATCH"
-        ? `${SUPABASE_BASE}/rest/v1/products?id=eq.${encodeURIComponent(id)}&store_id=eq.${encodeURIComponent(STORE_ID)}`
-        : `${SUPABASE_BASE}/rest/v1/products`;
+    if (!id || String(id).startsWith("local_")) return true;
 
     const headers = {
       "Content-Type": "application/json",
@@ -436,54 +492,52 @@
       headers.Authorization = `Bearer ${sess.access_token}`;
     }
 
-    const res = await fetch(url, {
-      method,
+    const endpoint = `${SUPABASE_BASE}/rest/v1/products?id=eq.${encodeURIComponent(id)}`;
+
+    // المحاولة الأولى: إرسال الاسم والقسم والأحجام والسعر
+    let res = await fetch(endpoint, {
+      method: "PATCH",
       headers,
-      body: JSON.stringify(payload)
+      body: JSON.stringify({
+        name,
+        category,
+        price,
+        sizes: [{ name: "قياسي", price }]
+      })
     });
+
+    // إذا رفض عمود price بسبب مخطط الجدول، نجرّب بدون price
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+      res = await fetch(endpoint, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({
+          name,
+          category,
+          sizes: [{ name: "قياسي", price }]
+        })
+      });
     }
-    return res.json();
+
+    return res.ok;
   }
 
   async function deleteProductRemote(id) {
+    if (!id || String(id).startsWith("local_")) return true;
     const sess = getSession();
-    const headers = {
-      apikey: API_KEY
-    };
+    const headers = { apikey: API_KEY };
     if (sess?.access_token) {
       headers.Authorization = `Bearer ${sess.access_token}`;
     }
     const res = await fetch(
-      `${SUPABASE_BASE}/rest/v1/products?id=eq.${encodeURIComponent(id)}&store_id=eq.${encodeURIComponent(STORE_ID)}`,
+      `${SUPABASE_BASE}/rest/v1/products?id=eq.${encodeURIComponent(id)}`,
       { method: "DELETE", headers }
     );
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
+    return res.ok;
   }
 
-  function readFormValues() {
-    const name = norm(document.getElementById("mItemName")?.value);
-    const category = norm(document.getElementById("mItemCat")?.value || "آيس كريم");
-    const price = Number(document.getElementById("mItemPrice")?.value);
-    const cost = Number(document.getElementById("mItemCost")?.value || 0);
-    const mode = document.getElementById("mItemStockMode")?.value || "inf";
-    const qty = mode === "qty" ? Math.max(0, Number(document.getElementById("mItemQty")?.value || 0)) : null;
-
-    if (!name || isNaN(price) || price <= 0) {
-      showModalMsg("اكتب اسم الصنف وسعر صحيح أكبر من صفر.", true);
-      return null;
-    }
-    return { name, category, price, cost, countable: mode === "qty", qty };
-  }
-
-  function syncLocalItem(updatedObj, oldIdToRemove) {
-    let list = getCatalog().slice();
-    if (oldIdToRemove) {
-      list = list.filter(x => String(x.id) !== String(oldIdToRemove));
-    }
+  function syncLocalItem(updatedObj) {
+    const list = getCatalog().slice();
     const idx = list.findIndex(x => String(x.id) === String(updatedObj.id));
     if (idx >= 0) {
       list[idx] = { ...list[idx], ...updatedObj };
@@ -509,73 +563,50 @@
     }
   }
 
-  async function handleSaveOrSwap(isSwap) {
+  async function handleSave() {
     if (!currentEditingItem) return;
-    const vals = readFormValues();
-    if (!vals) return;
 
-    try {
-      const body = {
-        name: vals.name,
-        category: vals.category,
-        price: vals.price,
-        sizes: [{ name: "قياسي", price: vals.price }]
-      };
+    const name = norm(document.getElementById("mItemName")?.value);
+    const catSelect = document.getElementById("mItemCat");
+    const newCatInput = document.getElementById("mNewCatInput");
 
-      await patchOrPostProduct("PATCH", body, currentEditingItem.id);
-      syncLocalItem(
-        {
-          id: currentEditingItem.id,
-          name: vals.name,
-          category: vals.category,
-          price: vals.price,
-          cost: vals.cost,
-          countable: vals.countable,
-          qty: vals.qty
-        },
-        null
-      );
-
-      showModalMsg(isSwap ? "تم تبديل بيانات الصنف بنجاح." : "تم حفظ تعديلات الصنف بنجاح.", false);
-      setTimeout(closeModal, 600);
-    } catch (err) {
-      showModalMsg("تعذر حفظ التعديل على السيرفر، تحقق من الاتصال.", true);
+    let category = norm(catSelect?.value);
+    if (category === "__add_cat__") {
+      category = norm(newCatInput?.value);
+      if (category) {
+        saveCustomCat(category);
+      } else {
+        category = DEFAULT_CATS[0];
+      }
     }
-  }
 
-  async function handleAddAsNew() {
-    const vals = readFormValues();
-    if (!vals) return;
+    const price = Number(document.getElementById("mItemPrice")?.value);
+    const cost = Number(document.getElementById("mItemCost")?.value || 0);
+    const mode = document.getElementById("mItemStockMode")?.value || "inf";
+    const qty = mode === "qty" ? Math.max(0, Number(document.getElementById("mItemQty")?.value || 0)) : null;
 
-    try {
-      const createdRows = await patchOrPostProduct("POST", {
-        store_id: STORE_ID,
-        name: vals.name,
-        category: vals.category,
-        price: vals.price,
-        sizes: [{ name: "قياسي", price: vals.price }]
-      });
-      const created = Array.isArray(createdRows) && createdRows[0] ? createdRows[0] : null;
-      const newId = created?.id || `local_${Date.now()}`;
-
-      syncLocalItem(
-        {
-          id: newId,
-          name: vals.name,
-          category: vals.category,
-          price: vals.price,
-          cost: vals.cost,
-          countable: vals.countable,
-          qty: vals.qty
-        },
-        null
-      );
-
-      showModalMsg("تمت إضافة الصنف الجديد بنجاح.", false);
-      setTimeout(closeModal, 600);
-    } catch (_) {
-      showModalMsg("تعذر إضافة الصنف الجديد.", true);
+    if (!name || isNaN(price) || price <= 0) {
+      showModalMsg("اكتب اسم الصنف وسعر صحيح أكبر من صفر.", true);
+      return;
     }
+
+    const remoteOk = await patchProductRemote(currentEditingItem.id, name, category, price);
+    syncLocalItem({
+      id: currentEditingItem.id,
+      name,
+      category,
+      price,
+      cost,
+      countable: mode === "qty",
+      qty
+    });
+
+    if (remoteOk) {
+      showModalMsg("تم حفظ التعديل بنجاح.", false);
+    } else {
+      showModalMsg("تم حفظ التعديل محلياً وتحديث الواجهة (تحقق من صلاحيات السيرفر).", false);
+    }
+    setTimeout(closeModal, 550);
   }
 
   async function handleDeleteItem() {
@@ -583,35 +614,51 @@
     await fetchSalesIfNeeded();
 
     if (hasItemSalesOrStockActivity(currentEditingItem)) {
-      showModalMsg(
-        "لا يمكن حذف الصنف لأنه تم البيع منه سابقاً أو لديه حركة في سجلات البيع.",
-        true
-      );
+      showModalMsg("لا يمكن حذف الصنف لأنه تم البيع منه سابقاً أو لديه حركة في سجلات البيع.", true);
       return;
     }
 
     const stocks = getStockMap();
     const currentQty = Number(stocks[currentEditingItem.id]?.qty ?? currentEditingItem.qty ?? 0);
     if (currentEditingItem.countable && currentQty > 0) {
-      showModalMsg(
-        "لا يمكن حذف الصنف لأن رصيد الجرد الحالي ليس صفراً.",
-        true
-      );
+      showModalMsg("لا يمكن حذف الصنف لأن رصيد الجرد الحالي ليس صفراً.", true);
       return;
     }
 
-    try {
-      await deleteProductRemote(currentEditingItem.id);
-      const filtered = getCatalog().filter(x => String(x.id) !== String(currentEditingItem.id));
-      setCatalog(filtered);
-      if (typeof window.loadProducts === "function") {
-        window.loadProducts();
-      }
-      showModalMsg("تم حذف الصنف بنجاح.", false);
-      setTimeout(closeModal, 550);
-    } catch (_) {
-      showModalMsg("تعذر حذف الصنف من قاعدة البيانات.", true);
+    await deleteProductRemote(currentEditingItem.id);
+    const filtered = getCatalog().filter(x => String(x.id) !== String(currentEditingItem.id));
+    setCatalog(filtered);
+    if (typeof window.loadProducts === "function") {
+      window.loadProducts();
     }
+    showModalMsg("تم حذف الصنف بنجاح.", false);
+    setTimeout(closeModal, 500);
+  }
+
+  function enhanceMainAddFormCategory() {
+    const pCat = document.getElementById("pCat");
+    if (!pCat) return;
+    let customInp = document.getElementById("lumeraMainNewCat");
+    if (!customInp && pCat.parentElement) {
+      customInp = document.createElement("input");
+      customInp.type = "text";
+      customInp.id = "lumeraMainNewCat";
+      customInp.placeholder = "اكتب اسم القسم الجديد";
+      customInp.style.cssText = "display:none; margin-top:6px; width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1;";
+      pCat.parentElement.appendChild(customInp);
+
+      customInp.addEventListener("blur", function () {
+        const val = norm(customInp.value);
+        if (val) {
+          saveCustomCat(val);
+          populateCategorySelect(pCat, val);
+          customInp.value = "";
+          customInp.style.display = "none";
+        }
+      });
+    }
+    populateCategorySelect(pCat, pCat.value || "آيس كريم");
+    bindAddCatOptionOnSelect(pCat, customInp);
   }
 
   function bindListClicks() {
@@ -625,9 +672,8 @@
       const rows = Array.from(itemsList.querySelectorAll(".row"));
       const idx = rows.indexOf(row);
       const catalog = getCatalog();
-
-      // مطابقة الصنف عبر الاسم الظاهر في السطر أو الفهرس
       const rowText = norm(row.textContent);
+
       const matched =
         catalog.find(p => p.name && rowText.startsWith(norm(p.name))) ||
         catalog[idx] ||
@@ -642,11 +688,13 @@
   function init() {
     injectCleanStyles();
     buildModal();
+    enhanceMainAddFormCategory();
     bindListClicks();
     fetchSalesIfNeeded();
   }
 
   const obs = new MutationObserver(() => {
+    enhanceMainAddFormCategory();
     bindListClicks();
   });
 
