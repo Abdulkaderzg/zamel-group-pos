@@ -525,6 +525,109 @@
 })();
 </script>
 
+<script>
+(function () {
+  const EXTRA_CATS = ["الكل", "مشروبات", "وافل وكريب", "آيس كريم", "مواد جاهزة"];
+  const CAT_COLORS = {
+    "مشروبات": { bg: "#e0f2fe", border: "#0284c7" },
+    "وافل وكريب": { bg: "#fef3c7", border: "#d97706" },
+    "آيس كريم": { bg: "#fce7f3", border: "#db2777" },
+    "مواد جاهزة": { bg: "#dcfce7", border: "#16a34a" }
+  };
+
+  function norm(v) {
+    return String(v || "").replace(/\s+/g, " ").trim();
+  }
+
+  // إضافة قسم "آيس كريم" إلى قائمة اختيار القسم عند إضافة صنف
+  const pCatSelect = document.getElementById("pCat");
+  if (pCatSelect && !Array.from(pCatSelect.options).some(o => norm(o.value) === "آيس كريم")) {
+    const opt = document.createElement("option");
+    opt.value = "آيس كريم";
+    opt.textContent = "آيس كريم";
+    pCatSelect.appendChild(opt);
+  }
+
+  // تحديث شريط الأقسام ليشمل "آيس كريم" ويعمل بدقة
+  function rebuildCatsBar() {
+    const bar = document.getElementById("catsBar");
+    if (!bar) return;
+    const currentCat = norm(window.cat || "الكل");
+    bar.innerHTML = EXTRA_CATS.map(c => {
+      const active = norm(c) === currentCat ? "active" : "";
+      return `<button type="button" class="chip ${active}" data-cat="${c}">${c}</button>`;
+    }).join("");
+
+    bar.querySelectorAll(".chip").forEach(btn => {
+      btn.onclick = function () {
+        const chosen = norm(btn.getAttribute("data-cat") || "الكل");
+        window.cat = chosen;
+        if (typeof window.setCat === "function") {
+          window.setCat(chosen);
+        }
+        renderFilteredGridAndColors();
+      };
+    });
+  }
+
+  function renderFilteredGridAndColors() {
+    const grid = document.getElementById("itemsGrid");
+    if (!grid) return;
+    const activeCat = norm(window.cat || "الكل");
+    const allItems = Array.isArray(window.products) ? window.products : [];
+
+    const filtered = activeCat === "الكل"
+      ? allItems
+      : allItems.filter(p => norm(p.category) === activeCat);
+
+    if (!filtered.length) {
+      grid.innerHTML = `<div style="font-size:13px; color:#64748b;">لا توجد أصناف في قسم "${activeCat}".</div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(p => {
+      const pCat = norm(p.category || "مشروبات");
+      const palette = CAT_COLORS[pCat] || { bg: "#ffffff", border: "#cbd5e1" };
+      const priceStr = typeof window.money === "function"
+        ? window.money(p.price)
+        : `${Number(p.price || 0).toFixed(2)} ل.س`;
+      const countText = p.countable ? `العدد: ${p.qty ?? 0}` : "عدد لا نهائي";
+
+      return `
+        <div class="tile" onclick="addCart('${p.id}')" style="background-color:${palette.bg} !important; border-color:${palette.border} !important;">
+          <div style="font-weight:800; font-size:13px;">${p.name}</div>
+          <div style="color:#ea580c; font-weight:800; font-size:12px; margin-top:4px;">${priceStr}</div>
+          <div style="font-size:11px; color:#64748b; margin-top:4px;">${countText}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // ربط التحديث بعد تحميل الأصناف أو إعادة رسم الشبكة
+  const origLoadProducts = window.loadProducts;
+  if (typeof origLoadProducts === "function") {
+    window.loadProducts = async function () {
+      await origLoadProducts();
+      rebuildCatsBar();
+      renderFilteredGridAndColors();
+    };
+  }
+
+  const origRenderGrid = window.renderGrid;
+  if (typeof origRenderGrid === "function") {
+    window.renderGrid = function () {
+      origRenderGrid();
+      rebuildCatsBar();
+      renderFilteredGridAndColors();
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    rebuildCatsBar();
+    renderFilteredGridAndColors();
+  });
+})();
+</script>
 
 
 
