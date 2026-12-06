@@ -489,6 +489,174 @@
       loadFinance();
     }
   </script>
+  <script>
+(function () {
+  const USERS_KEY = `zg_staff_users_${STORE}`;
+  const ACTIVE_STAFF_KEY = `zg_active_staff_${STORE}`;
+
+  function getStaff() {
+    try { return JSON.parse(localStorage.getItem(USERS_KEY) || "[]"); }
+    catch (_) { return []; }
+  }
+  function saveStaff(list) {
+    localStorage.setItem(USERS_KEY, JSON.stringify(list));
+  }
+  function getActiveStaff() {
+    try { return JSON.parse(localStorage.getItem(ACTIVE_STAFF_KEY) || "null"); }
+    catch (_) { return null; }
+  }
+  function setActiveStaff(st) {
+    if (st) localStorage.setItem(ACTIVE_STAFF_KEY, JSON.stringify(st));
+    else localStorage.removeItem(ACTIVE_STAFF_KEY);
+  }
+
+  // إضافة واجهة دخول الموظف/اليوزر المحدود أسفل شاشة الدخول
+  const loginView = document.getElementById("loginView");
+  if (loginView && !document.getElementById("staffLoginBox")) {
+    const box = document.createElement("div");
+    box.id = "staffLoginBox";
+    box.style.cssText = "margin-top:14px; padding-top:12px; border-top:1px dashed #cbd5e1;";
+    box.innerHTML = `
+      <div style="font-weight:800; font-size:14px; margin-bottom:6px;">دخول حساب موظف محدود</div>
+      <label for="staffUserInp">اسم المستخدم أو البريد للموظف</label>
+      <input id="staffUserInp" type="text" placeholder="مثال: cashier1" />
+      <label for="staffPassInp">كلمة مرور الموظف</label>
+      <input id="staffPassInp" type="password" placeholder="••••" />
+      <button type="button" class="sec" style="width:100%; margin-top:10px;" onclick="doStaffLogin()">دخول بحساب موظف</button>
+    `;
+    loginView.appendChild(box);
+  }
+
+  // إضافة قسم إدارة اليوزرات المحدودة داخل تبويب المالية/الإدارة للأدمن
+  const secFinance = document.getElementById("sec-finance");
+  if (secFinance && !document.getElementById("staffAdminBox")) {
+    const adminBox = document.createElement("div");
+    adminBox.id = "staffAdminBox";
+    adminBox.className = "box wide";
+    adminBox.style.marginTop = "14px";
+    adminBox.innerHTML = `
+      <h3 style="margin:0 0 8px; font-size:15px;">إنشاء حساب يوزر محدود</h3>
+      <label for="stName">اسم الموظف</label>
+      <input id="stName" type="text" placeholder="مثال: أحمد" />
+      <label for="stUsername">اسم المستخدم للدخول</label>
+      <input id="stUsername" type="text" placeholder="مثال: ahmed" />
+      <label for="stPass">كلمة المرور</label>
+      <input id="stPass" type="text" placeholder="مثال: 1234" />
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:10px; font-size:13px;">
+        <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:600;">
+          <input id="permPos" type="checkbox" checked style="width:auto;" /> الكاشير والبيع
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:600;">
+          <input id="permExp" type="checkbox" checked style="width:auto;" /> المصاريف
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:600;">
+          <input id="permItems" type="checkbox" style="width:auto;" /> الأصناف والجرد
+        </label>
+      </div>
+      <button type="button" class="main" onclick="createLimitedUser()">حفظ اليوزر المحدود</button>
+      <div id="staffListBox" style="margin-top:12px;"></div>
+    `;
+    secFinance.appendChild(adminBox);
+  }
+
+  function renderStaffList() {
+    const el = document.getElementById("staffListBox");
+    if (!el) return;
+    const list = getStaff();
+    el.innerHTML = list.length ? list.map((u, i) => `
+      <div class="row">
+        <div>
+          <b>${u.name}</b> <span style="font-size:12px; color:#64748b;">(${u.username})</span>
+          <div style="font-size:11px; color:#64748b;">
+            ${[u.canPos ? "بيع" : null, u.canExp ? "مصاريف" : null, u.canItems ? "جرد" : null].filter(Boolean).join(" • ") || "بدون صلاحيات"}
+          </div>
+        </div>
+        <button type="button" class="sec sm" onclick="deleteLimitedUser(${i})">حذف</button>
+      </div>
+    `).join("") : `<div style="font-size:12px; color:#64748b;">لا توجد حسابات محدودة بعد</div>`;
+  }
+
+  window.createLimitedUser = function () {
+    const name = (document.getElementById("stName")?.value || "").trim();
+    const username = (document.getElementById("stUsername")?.value || "").trim().toLowerCase();
+    const pass = (document.getElementById("stPass")?.value || "").trim();
+    if (!name || !username || !pass) return alert("اكتب الاسم واسم المستخدم وكلمة المرور");
+    const list = getStaff().filter(x => x.username !== username);
+    list.push({
+      name,
+      username,
+      pass,
+      canPos: Boolean(document.getElementById("permPos")?.checked),
+      canExp: Boolean(document.getElementById("permExp")?.checked),
+      canItems: Boolean(document.getElementById("permItems")?.checked)
+    });
+    saveStaff(list);
+    document.getElementById("stName").value = "";
+    document.getElementById("stUsername").value = "";
+    document.getElementById("stPass").value = "";
+    renderStaffList();
+    alert(`تم إنشاء الحساب المحدود: ${name} (${username})`);
+  };
+
+  window.deleteLimitedUser = function (idx) {
+    const list = getStaff();
+    list.splice(idx, 1);
+    saveStaff(list);
+    renderStaffList();
+  };
+
+  function applyStaffPermissions(st) {
+    const tPos = document.getElementById("t-pos");
+    const tItems = document.getElementById("t-items");
+    const tFinance = document.getElementById("t-finance");
+    const adminBox = document.getElementById("staffAdminBox");
+
+    if (!st) {
+      if (tPos) tPos.classList.remove("hidden");
+      if (tItems) tItems.classList.remove("hidden");
+      if (tFinance) tFinance.classList.remove("hidden");
+      if (adminBox) adminBox.classList.remove("hidden");
+      return;
+    }
+
+    if (tPos) tPos.classList.toggle("hidden", !st.canPos);
+    if (tItems) tItems.classList.toggle("hidden", !st.canItems);
+    if (tFinance) tFinance.classList.toggle("hidden", !st.canExp);
+    if (adminBox) adminBox.classList.add("hidden");
+
+    const firstTab = st.canPos ? "pos" : (st.canItems ? "items" : (st.canExp ? "finance" : "pos"));
+    if (typeof window.goTab === "function") window.goTab(firstTab);
+  }
+
+  window.doStaffLogin = async function () {
+    const uInp = (document.getElementById("staffUserInp")?.value || "").trim().toLowerCase();
+    const pInp = (document.getElementById("staffPassInp")?.value || "").trim();
+    const found = getStaff().find(x => x.username.toLowerCase() === uInp && x.pass === pInp);
+    if (!found) {
+      alert("اسم المستخدم أو كلمة المرور للموظف غير صحيحة");
+      return;
+    }
+    setActiveStaff(found);
+    document.getElementById("loginView").classList.add("hidden");
+    document.getElementById("appView").classList.remove("hidden");
+    document.getElementById("userInfo").textContent = `موظف محدود: ${found.name} (${found.username})`;
+    if (typeof window.setToday === "function") window.setToday();
+    if (document.getElementById("carryVal") && typeof window.getCarry === "function") {
+      document.getElementById("carryVal").value = window.getCarry().toFixed(2);
+    }
+    if (typeof window.loadProducts === "function") await window.loadProducts();
+    applyStaffPermissions(found);
+  };
+
+  // عند خروج الأدمن أو إعادة التحميل نمسح جلسة الموظف المحدود
+  const origReload = () => { setActiveStaff(null); location.reload(); };
+  const exitBtn = document.querySelector('#appView header button');
+  if (exitBtn) exitBtn.onclick = origReload;
+
+  renderStaffList();
+})();
+</script>
+
    <!--
   <script src="media-addon.js"></script>
   <script src="cost-profit-addon.js"></script>
