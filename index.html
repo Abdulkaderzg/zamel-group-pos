@@ -490,6 +490,42 @@
     }
   </script>
   
+<script>
+(function () {
+  const CAT_COLORS = {
+    "مشروبات": { bg: "#e0f2fe", border: "#0284c7" },
+    "وافل وكريب": { bg: "#fef3c7", border: "#d97706" },
+    "مواد جاهزة": { bg: "#dcfce7", border: "#16a34a" }
+  };
+
+  function paintTiles() {
+    if (!Array.isArray(window.products)) return;
+    const grid = document.getElementById("itemsGrid");
+    if (!grid) return;
+    const tiles = grid.querySelectorAll(".tile");
+    const activeCat = window.cat || "الكل";
+    const list = window.products.filter(p => activeCat === "الكل" || p.category === activeCat);
+
+    tiles.forEach((tile, idx) => {
+      const item = list[idx];
+      if (!item) return;
+      const palette = CAT_COLORS[item.category] || { bg: "#ffffff", border: "#cbd5e1" };
+      tile.style.backgroundColor = palette.bg;
+      tile.style.borderColor = palette.border;
+    });
+  }
+
+  const origRenderGrid = window.renderGrid;
+  if (typeof origRenderGrid === "function") {
+    window.renderGrid = function () {
+      origRenderGrid();
+      paintTiles();
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", paintTiles);
+})();
+</script>
 
 
 
