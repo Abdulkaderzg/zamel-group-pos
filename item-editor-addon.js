@@ -4,6 +4,7 @@
   const STORE_ID = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
   const SESSION_KEY = "zg_lumera_session_v2";
   const CATALOG_KEY = "zg_lumera_catalog_v2";
+  const STATE_KEY = "zg_lumera_full_state_v2";
 
   const DEFAULT_CATS = ["مشروبات", "وافل وكريب", "آيس كريم", "مواد جاهزة"];
   let currentEditingItem = null;
@@ -29,7 +30,7 @@
       const raw = localStorage.getItem(SESSION_KEY);
       if (!raw) return null;
       const d = JSON.parse(raw);
-      return d && d.access_token ? d : null;
+      return d && (d.access_token || d.loggedIn) ? d : null;
     } catch (_) {
       return null;
     }
@@ -38,42 +39,64 @@
   function getCustomCats() {
     try {
       const arr = JSON.parse(localStorage.getItem(`zg_custom_cats_${STORE_ID}`) || "[]");
-      return Array.isArray(arr) ? arr : [];
+      return Array.isArray(arr) ? arr.map(norm).filter(Boolean) : [];
     } catch (_) {
       return [];
     }
+  }
+
+  function ensureCategoryChipInBar(catName) {
+    const clean = norm(catName);
+    if (!clean || clean === "الكل" || clean === "__add_cat__") return;
+    const bar = document.getElementById("catsBar");
+    if (!bar) return;
+
+    const exists = Array.from(bar.querySelectorAll(".chip")).some(
+      (b) => norm(b.textContent) === clean
+    );
+    if (!exists) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip";
+      btn.textContent = clean;
+      btn.setAttribute("data-cat", clean);
+      btn.setAttribute("data-zg-cat", clean);
+      bar.appendChild(btn);
+    }
+  }
+
+  function syncAllCategoryChips() {
+    const all = Array.from(new Set([...DEFAULT_CATS, ...getCustomCats()]));
+    all.forEach(ensureCategoryChipInBar);
   }
 
   function saveCustomCat(catName) {
     const clean = norm(catName);
     if (!clean || clean === "الكل" || clean === "__add_cat__") return;
     const list = Array.from(new Set([...getCustomCats(), clean]));
-    localStorage.setItem(`zg_custom_cats_${STORE_ID}`, JSON.stringify(list));
-
-    const bar = document.getElementById("catsBar");
-    if (bar && !Array.from(bar.querySelectorAll(".chip")).some(b => norm(b.textContent) === clean)) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "chip";
-      btn.textContent = clean;
-      bar.appendChild(btn);
-    }
+    try {
+      localStorage.setItem(`zg_custom_cats_${STORE_ID}`, JSON.stringify(list));
+    } catch (_) {}
+    syncAllCategoryChips();
   }
 
   function populateCategorySelect(selectEl, selectedValue) {
     if (!selectEl || isUpdatingSelect) return;
     isUpdatingSelect = true;
     try {
-      const allCats = Array.from(new Set([...DEFAULT_CATS, ...getCustomCats()]));
       const desired = norm(selectedValue);
-      if (desired && desired !== "__add_cat__" && !allCats.includes(desired)) {
-        allCats.push(desired);
-        localStorage.setItem(`zg_custom_cats_${STORE_ID}`, JSON.stringify(allCats.filter(c => !DEFAULT_CATS.includes(c))));
+      const customList = getCustomCats().slice();
+      if (desired && desired !== "__add_cat__" && !DEFAULT_CATS.includes(desired) && !customList.includes(desired)) {
+        customList.push(desired);
+        try {
+          localStorage.setItem(`zg_custom_cats_${STORE_ID}`, JSON.stringify(customList));
+        } catch (_) {}
       }
 
+      const allCats = Array.from(new Set([...DEFAULT_CATS, ...customList]));
       const nextHtml =
         `<option value="__add_cat__">+ إضافة قسم</option>` +
-        allCats.map(c => `<option value="${c}">${c}</option>`).join("");
+        allCats.map((c) => `<option value="${c}">${c}</option>`).join("");
 
       if (selectEl.innerHTML !== nextHtml) {
         selectEl.innerHTML = nextHtml;
@@ -84,6 +107,7 @@
       } else if (!selectEl.value || selectEl.value === "__add_cat__") {
         selectEl.value = "آيس كريم";
       }
+      syncAllCategoryChips();
     } finally {
       isUpdatingSelect = false;
     }
@@ -107,12 +131,18 @@
 
   function getCatalog() {
     try {
+      const raw = localStorage.getItem(CATALOG_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length) {
+          window.__lumeraProducts = arr;
+          return arr;
+        }
+      }
       if (Array.isArray(window.__lumeraProducts) && window.__lumeraProducts.length) {
         return window.__lumeraProducts;
       }
-      const raw = localStorage.getItem(CATALOG_KEY);
-      const arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr : [];
+      return [];
     } catch (_) {
       return [];
     }
@@ -120,8 +150,9 @@
 
   function setCatalog(list) {
     try {
-      window.__lumeraProducts = list;
-      localStorage.setItem(CATALOG_KEY, JSON.stringify(list));
+      const cleanList = Array.isArray(list) ? list : [];
+      window.__lumeraProducts = cleanList;
+      localStorage.setItem(CATALOG_KEY, JSON.stringify(cleanList));
     } catch (_) {}
   }
 
@@ -135,7 +166,7 @@
 
   function saveCostMap(map) {
     try {
-      localStorage.setItem(`zg_costs_${STORE_ID}`, JSON.stringify(map));
+      localStorage.setItem(`zg_costs_${STORE_ID}`, JSON.stringify(map || {}));
     } catch (_) {}
   }
 
@@ -149,7 +180,21 @@
 
   function saveStockMap(map) {
     try {
-      localStorage.setItem(`zg_stock_${STORE_ID}`, JSON.stringify(map));
+      localStorage.setItem(`zg_stock_${STORE_ID}`, JSON.stringify(map || {}));
+    } catch (_) {}
+  }
+
+  function persistCurrentTabState() {
+    try {
+      const raw = localStorage.getItem(STATE_KEY);
+      const prev = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(
+        STATE_KEY,
+        JSON.stringify({
+          ...prev,
+          tab: "items"
+        })
+      );
     } catch (_) {}
   }
 
@@ -179,10 +224,13 @@
     const targetId = String(item.id || "");
     const targetName = norm(item.name);
 
-    const localKeys = Object.keys(localStorage).filter(k =>
-      k.includes("sale") || k.includes("order") || k.includes("invoice") || k.includes("pos")
+    const localKeys = Object.keys(localStorage).filter(
+      (k) => k.includes("sale") || k.includes("order") || k.includes("invoice") || k.includes("pos")
     );
     for (const k of localKeys) {
+      if (k === CATALOG_KEY || k === STATE_KEY || k === SESSION_KEY || k.startsWith("zg_costs_") || k.startsWith("zg_custom_cats_")) {
+        continue;
+      }
       try {
         const val = localStorage.getItem(k);
         if (!val) continue;
@@ -442,7 +490,7 @@
     const costs = getCostMap();
     const stocks = getStockMap();
     const s = item && item.id ? stocks[item.id] : null;
-    const cVal = item && item.id ? costs[item.id] : "";
+    const rawCost = item && item.id ? costs[item.id] : undefined;
 
     document.getElementById("lumeraModalHeading").textContent = `تعديل: ${item.name}`;
     document.getElementById("mItemName").value = item.name || "";
@@ -454,7 +502,8 @@
     populateCategorySelect(catSelect, item.category || "مشروبات");
 
     document.getElementById("mItemPrice").value = Number(item.price || 0);
-    document.getElementById("mItemCost").value = cVal !== undefined && cVal !== "" ? cVal : "";
+    document.getElementById("mItemCost").value =
+      rawCost !== undefined && rawCost !== "" ? Number(rawCost) : Number(item.cost || 0);
 
     const isCountable = Boolean(s && s.countable) || Boolean(item.countable);
     const modeSel = document.getElementById("mItemStockMode");
@@ -532,9 +581,56 @@
     return res.ok;
   }
 
+  function renderItemsListAndGrid(list, costs) {
+    const costMap = costs || getCostMap();
+    const itemsList = document.getElementById("itemsList");
+    if (itemsList) {
+      itemsList.innerHTML = list
+        .map((p) => {
+          const itemCost = Number(costMap[p.id] ?? p.cost ?? 0).toFixed(2);
+          return `
+          <div class="row" data-lumera-pid="${p.id}">
+            <div>
+              <b>${p.name}</b>
+              <div style="font-size:11px; color:#64748b;">${p.category} • ${Number(p.price || 0).toFixed(2)} ل.س • ${
+            p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"
+          }</div>
+              <div style="font-size:11px; color:#15803d;">الكلفة: ${itemCost} ل.س</div>
+            </div>
+          </div>`;
+        })
+        .join("");
+    }
+
+    const itemsGrid = document.getElementById("itemsGrid");
+    if (itemsGrid) {
+      const activeChip = document.querySelector("#catsBar .chip.active, #catsBar .chip.lumera-active");
+      const activeCat = norm(activeChip ? activeChip.textContent : "الكل");
+      const filtered =
+        !activeCat || activeCat === "الكل"
+          ? list
+          : list.filter((p) => norm(p.category) === activeCat);
+
+      itemsGrid.innerHTML = filtered.length
+        ? filtered
+            .map(
+              (p) => `
+              <div class="tile" data-zg-pid="${p.id}" data-cat="${p.category}">
+                <div style="font-weight:800; font-size:13px;">${p.name}</div>
+                <div style="color:#ea580c; font-weight:800; font-size:12px; margin-top:4px;">${Number(p.price || 0).toFixed(2)} ل.س</div>
+                <div style="font-size:11px; color:#64748b; margin-top:4px;">${
+                  p.countable ? `العدد: ${p.qty ?? 0}` : "عدد لا نهائي"
+                }</div>
+              </div>`
+            )
+            .join("")
+        : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف في هذا القسم.</div>`;
+    }
+  }
+
   function syncLocalItem(updatedObj) {
     const list = getCatalog().slice();
-    const idx = list.findIndex(x => String(x.id) === String(updatedObj.id));
+    const idx = list.findIndex((x) => String(x.id) === String(updatedObj.id));
     if (idx >= 0) {
       list[idx] = { ...list[idx], ...updatedObj };
     } else {
@@ -543,33 +639,20 @@
     setCatalog(list);
 
     const costs = getCostMap();
-    costs[updatedObj.id] = updatedObj.cost || 0;
+    costs[updatedObj.id] = Number(updatedObj.cost ?? 0);
     saveCostMap(costs);
 
     const stocks = getStockMap();
     stocks[updatedObj.id] = {
-      countable: updatedObj.countable,
-      qty: updatedObj.countable ? updatedObj.qty : 0,
+      countable: Boolean(updatedObj.countable),
+      qty: updatedObj.countable ? Number(updatedObj.qty ?? 0) : 0,
       sold: stocks[updatedObj.id]?.sold || 0
     };
     saveStockMap(stocks);
 
-    const itemsList = document.getElementById("itemsList");
-    if (itemsList) {
-      itemsList.innerHTML = list
-        .map(
-          (p) => `
-          <div class="row">
-            <div>
-              <b>${p.name}</b>
-              <div style="font-size:11px; color:#64748b;">${p.category} • ${Number(p.price || 0).toFixed(2)} ل.س • ${
-            p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"
-          }</div>
-            </div>
-          </div>`
-        )
-        .join("");
-    }
+    saveCustomCat(updatedObj.category);
+    persistCurrentTabState();
+    renderItemsListAndGrid(list, costs);
   }
 
   async function handleSave() {
@@ -581,12 +664,15 @@
 
     let category = norm(catSelect?.value);
     if (category === "__add_cat__") {
-      category = norm(newCatInput?.value) || DEFAULT_CATS[0];
-      if (norm(newCatInput?.value)) saveCustomCat(category);
+      category = norm(newCatInput?.value) || "آيس كريم";
+    }
+    if (category) {
+      saveCustomCat(category);
     }
 
     const price = Number(document.getElementById("mItemPrice")?.value);
-    const cost = Number(document.getElementById("mItemCost")?.value || 0);
+    const costRaw = document.getElementById("mItemCost")?.value;
+    const cost = costRaw === "" || isNaN(Number(costRaw)) ? 0 : Number(costRaw);
     const mode = document.getElementById("mItemStockMode")?.value || "inf";
     const qty = mode === "qty" ? Math.max(0, Number(document.getElementById("mItemQty")?.value || 0)) : null;
 
@@ -630,24 +716,10 @@
     }
 
     await deleteProductRemote(currentEditingItem.id);
-    const filtered = getCatalog().filter(x => String(x.id) !== String(currentEditingItem.id));
+    const filtered = getCatalog().filter((x) => String(x.id) !== String(currentEditingItem.id));
     setCatalog(filtered);
-    const itemsList = document.getElementById("itemsList");
-    if (itemsList) {
-      itemsList.innerHTML = filtered
-        .map(
-          (p) => `
-          <div class="row">
-            <div>
-              <b>${p.name}</b>
-              <div style="font-size:11px; color:#64748b;">${p.category} • ${Number(p.price || 0).toFixed(2)} ل.س • ${
-            p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"
-          }</div>
-            </div>
-          </div>`
-        )
-        .join("");
-    }
+    persistCurrentTabState();
+    renderItemsListAndGrid(filtered, getCostMap());
     showModalMsg("تم حذف الصنف بنجاح.", false);
     setTimeout(closeModal, 450);
   }
@@ -661,7 +733,8 @@
       customInp.type = "text";
       customInp.id = "lumeraMainNewCat";
       customInp.placeholder = "اكتب اسم القسم الجديد";
-      customInp.style.cssText = "display:none; margin-top:6px; width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1;";
+      customInp.style.cssText =
+        "display:none; margin-top:6px; width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1;";
       pCat.parentElement.appendChild(customInp);
 
       customInp.addEventListener("change", function () {
@@ -689,10 +762,12 @@
       const rows = Array.from(itemsList.querySelectorAll(".row"));
       const idx = rows.indexOf(row);
       const catalog = getCatalog();
+      const pidAttr = row.getAttribute("data-lumera-pid");
       const rowText = norm(row.textContent);
 
       const matched =
-        catalog.find(p => p.name && rowText.startsWith(norm(p.name))) ||
+        (pidAttr && catalog.find((p) => String(p.id) === String(pidAttr))) ||
+        catalog.find((p) => p.name && rowText.startsWith(norm(p.name))) ||
         catalog[idx] ||
         null;
 
@@ -705,8 +780,13 @@
   function init() {
     injectCleanStyles();
     buildModal();
+    syncAllCategoryChips();
     enhanceMainAddFormCategory();
     bindListClicks();
+    const list = getCatalog();
+    if (list.length) {
+      renderItemsListAndGrid(list, getCostMap());
+    }
   }
 
   if (document.readyState === "loading") {
@@ -714,5 +794,6 @@
   } else {
     init();
   }
-  setTimeout(enhanceMainAddFormCategory, 600);
+  setTimeout(init, 500);
+  setTimeout(init, 1500);
 })();
