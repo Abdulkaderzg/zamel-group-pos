@@ -490,55 +490,7 @@
     }
   </script>
   <script>
-(function () {
-  const CAT_STYLES = [
-    { match: "مشروبات", bg: "#e0f2fe", border: "#0284c7" },
-    { match: "وافل", bg: "#fef3c7", border: "#d97706" },
-    { match: "مواد جاهزة", bg: "#dcfce7", border: "#16a34a" }
-  ];
-
-  function applyTileColors() {
-    const grid = document.getElementById("itemsGrid");
-    if (!grid) return;
-    const tiles = grid.querySelectorAll(".tile");
-    tiles.forEach(tile => {
-      const txt = (tile.textContent || "").trim();
-      const found = CAT_STYLES.find(s => txt.includes(s.match));
-      if (found) {
-        tile.style.setProperty("background-color", found.bg, "important");
-        tile.style.setProperty("border-color", found.border, "important");
-      } else {
-        tile.style.setProperty("background-color", "#ffffff", "important");
-        tile.style.setProperty("border-color", "#cbd5e1", "important");
-      }
-    });
-  }
-
-  const gridEl = document.getElementById("itemsGrid");
-  if (gridEl) {
-    const observer = new MutationObserver(applyTileColors);
-    observer.observe(gridEl, { childList: true, subtree: true });
-  }
-
-  document.addEventListener("DOMContentLoaded", applyTileColors);
-  setTimeout(applyTileColors, 400);
-})();
-</script>
-
-<script>
-(function () {
-  const EXTRA_CATS = ["الكل", "مشروبات", "وافل وكريب", "آيس كريم", "مواد جاهزة"];
-  const CAT_COLORS = {
-    "مشروبات": { bg: "#e0f2fe", border: "#0284c7" },
-    "وافل وكريب": { bg: "#fef3c7", border: "#d97706" },
-    "آيس كريم": { bg: "#fce7f3", border: "#db2777" },
-    "مواد جاهزة": { bg: "#dcfce7", border: "#16a34a" }
-  };
-
-  function norm(v) {
-    return String(v || "").replace(/\s+/g, " ").trim();
-  }
-
+(f
   // إضافة قسم "آيس كريم" إلى قائمة اختيار القسم عند إضافة صنف
   const pCatSelect = document.getElementById("pCat");
   if (pCatSelect && !Array.from(pCatSelect.options).some(o => norm(o.value) === "آيس كريم")) {
@@ -593,40 +545,6 @@
         : `${Number(p.price || 0).toFixed(2)} ل.س`;
       const countText = p.countable ? `العدد: ${p.qty ?? 0}` : "عدد لا نهائي";
 
-      return `
-        <div class="tile" onclick="addCart('${p.id}')" style="background-color:${palette.bg} !important; border-color:${palette.border} !important;">
-          <div style="font-weight:800; font-size:13px;">${p.name}</div>
-          <div style="color:#ea580c; font-weight:800; font-size:12px; margin-top:4px;">${priceStr}</div>
-          <div style="font-size:11px; color:#64748b; margin-top:4px;">${countText}</div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  // ربط التحديث بعد تحميل الأصناف أو إعادة رسم الشبكة
-  const origLoadProducts = window.loadProducts;
-  if (typeof origLoadProducts === "function") {
-    window.loadProducts = async function () {
-      await origLoadProducts();
-      rebuildCatsBar();
-      renderFilteredGridAndColors();
-    };
-  }
-
-  const origRenderGrid = window.renderGrid;
-  if (typeof origRenderGrid === "function") {
-    window.renderGrid = function () {
-      origRenderGrid();
-      rebuildCatsBar();
-      renderFilteredGridAndColors();
-    };
-  }
-
-  document.addEventListener("DOMContentLoaded", function () {
-    rebuildCatsBar();
-    renderFilteredGridAndColors();
-  });
-})();
 </script>
 
 
