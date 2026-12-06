@@ -10,6 +10,15 @@
     return String(v || "").replace(/\s+/g, " ").trim();
   }
 
+  function isIceCreamText(txt) {
+    return (
+      txt.includes("آيس كريم") ||
+      txt.includes("ايس كريم") ||
+      txt.includes("بوظة") ||
+      txt.includes("جيلاتي")
+    );
+  }
+
   function injectFixStyles() {
     let style = document.getElementById("lumera-cat-fix-css");
     if (!style) {
@@ -83,9 +92,11 @@
 
   function detectCategory(tile, activeCat) {
     const txt = norm(tile.textContent);
+    if (isIceCreamText(txt)) return "آيس كريم";
     if (txt.includes("وافل") || txt.includes("كريب")) return "وافل وكريب";
-    if (txt.includes("آيس كريم") || txt.includes("ايس كريم") || txt.includes("بوظة") || txt.includes("جيلاتي")) return "آيس كريم";
-    if (txt.includes("بسكوت") || txt.includes("شيبس") || txt.includes("بيبسي") || txt.includes("كولا") || txt.includes("مياه")) return "مواد جاهزة";
+    if (txt.includes("بسكوت") || txt.includes("شيبس") || txt.includes("بيبسي") || txt.includes("كولا") || txt.includes("مياه")) {
+      return "مواد جاهزة";
+    }
     if (
       txt.includes("لاتيه") || txt.includes("اسبريسو") || txt.includes("إسبريسو") ||
       txt.includes("كابتشينو") || txt.includes("موكا") || txt.includes("هوت شوكولا") ||
@@ -155,8 +166,7 @@
             if (!grid) return;
             grid.querySelectorAll(".tile").forEach(t => {
               const txt = norm(t.textContent);
-              const isIce = txt.includes("آيس كريم") || txt.includes("ايس كريم") || txt.includes("بوظة") || txt.includes("جيلاتي");
-              t.style.display = isIce ? "" : "none";
+              t.style.display = isIceCreamText(txt) ? "" : "none";
             });
             paintTiles();
           }, 30);
