@@ -5,6 +5,7 @@
   const SESSION_KEY = "zg_lumera_session_v2";
   const CATALOG_KEY = "zg_lumera_catalog_v2";
   const STATE_KEY = "zg_lumera_full_state_v2";
+  const LOGOUT_FLAG = "zg_lumera_logged_out_v1";
 
   const DEFAULT_CATS = ["مشروبات", "وافل وكريب", "آيس كريم", "مواد جاهزة"];
   let currentEditingItem = null;
@@ -26,7 +27,45 @@
     return String(v || "").replace(/\s+/g, " ").trim();
   }
 
+  function isUserLoggedOut() {
+    try {
+      return localStorage.getItem(LOGOUT_FLAG) === "1";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function setUserLoggedOut(val) {
+    try {
+      if (val) {
+        localStorage.setItem(LOGOUT_FLAG, "1");
+        localStorage.removeItem(SESSION_KEY);
+      } else {
+        localStorage.removeItem(LOGOUT_FLAG);
+      }
+    } catch (_) {}
+  }
+
+  function performLogout() {
+    setUserLoggedOut(true);
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch (_) {}
+    const loginView = document.getElementById("loginView");
+    const appView = document.getElementById("appView");
+    if (appView) appView.classList.add("hidden");
+    if (loginView) loginView.classList.remove("hidden");
+  }
+
   function keepLoggedInSession() {
+    if (isUserLoggedOut()) {
+      const loginView = document.getElementById("loginView");
+      const appView = document.getElementById("appView");
+      if (appView) appView.classList.add("hidden");
+      if (loginView) loginView.classList.remove("hidden");
+      return null;
+    }
+
     try {
       const raw = localStorage.getItem(SESSION_KEY);
       let sess = raw ? JSON.parse(raw) : null;
@@ -310,6 +349,7 @@
         k === CATALOG_KEY ||
         k === STATE_KEY ||
         k === SESSION_KEY ||
+        k === LOGOUT_FLAG ||
         k.startsWith("zg_costs_") ||
         k.startsWith("zg_custom_cats_")
       ) {
@@ -834,6 +874,24 @@
     );
   }
 
+  function bindLogoutAndLoginButtons() {
+    document.addEventListener(
+      "click",
+      function (e) {
+        const btn = e.target && e.target.closest("button");
+        if (!btn) return;
+        const txt = norm(btn.textContent);
+        const onclickAttr = btn.getAttribute("onclick") || "";
+        if (txt === "خروج" || txt === "تسجيل الخروج" || /logout/i.test(onclickAttr)) {
+          performLogout();
+        } else if (txt === "دخول" || txt === "تسجيل الدخول" || /doLogin\s*\(/.test(onclickAttr)) {
+          setUserLoggedOut(false);
+        }
+      },
+      true
+    );
+  }
+
   function bindListClicks() {
     const itemsList = document.getElementById("itemsList");
     if (!itemsList || itemsList.dataset.lumeraEditBound) return;
@@ -861,7 +919,9 @@
   }
 
   function init() {
-    keepLoggedInSession();
+    const sess = keepLoggedInSession();
+    if (!sess && isUserLoggedOut()) return;
+
     try {
       const st = JSON.parse(localStorage.getItem(STATE_KEY) || "{}");
       if (st && st.cat) currentActiveCat = norm(st.cat) || "الكل";
@@ -870,6 +930,7 @@
     injectCleanStyles();
     buildModal();
     bindCatBarClicks();
+    bindLogoutAndLoginButtons();
     enhanceMainAddFormCategory();
     bindListClicks();
 
