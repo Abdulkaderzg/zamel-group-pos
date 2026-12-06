@@ -25,12 +25,27 @@
     return String(v || "").replace(/\s+/g, " ").trim();
   }
 
-  function getSession() {
+  function keepLoggedInSession() {
     try {
       const raw = localStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      const d = JSON.parse(raw);
-      return d && (d.access_token || d.loggedIn) ? d : null;
+      let sess = raw ? JSON.parse(raw) : null;
+      if (!sess) {
+        const emailText = norm(document.getElementById("userInfo")?.textContent) ||
+          norm(document.getElementById("email")?.value) || "";
+        sess = { loggedIn: true, email: emailText, savedAt: Date.now() };
+        localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+      } else if (!sess.loggedIn) {
+        sess.loggedIn = true;
+        localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+      }
+
+      const loginView = document.getElementById("loginView");
+      const appView = document.getElementById("appView");
+      if (loginView && appView && (sess.loggedIn || sess.access_token || localStorage.getItem(CATALOG_KEY))) {
+        loginView.classList.add("hidden");
+        appView.classList.remove("hidden");
+      }
+      return sess;
     } catch (_) {
       return null;
     }
@@ -45,17 +60,47 @@
     }
   }
 
+  function filterCashierByCategory(catName) {
+    const clean = norm(catName);
+    const grid = document.getElementById("itemsGrid");
+    if (!grid) return;
+    const list = getCatalog();
+
+    const filtered = !clean || clean === "الكل"
+      ? list
+      : list.filter((p) => {
+          const pCat = norm(p.category);
+          const pName = norm(p.name);
+          return pCat === clean || pName.includes(clean);
+        });
+
+    grid.innerHTML = filtered.length
+      ? filtered
+          .map(
+            (p) => `
+            <div class="tile" data-zg-pid="${p.id}" data-cat="${p.category}">
+              <div style="font-weight:800; font-size:13px;">${p.name}</div>
+              <div style="color:#ea580c; font-weight:800; font-size:12px; margin-top:4px;">${Number(p.price || 0).toFixed(2)} ل.س</div>
+              <div style="font-size:11px; color:#64748b; margin-top:4px;">${
+                p.countable ? `العدد: ${p.qty ?? 0}` : "عدد لا نهائي"
+              }</div>
+            </div>`
+          )
+          .join("")
+      : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف في هذا القسم.</div>`;
+  }
+
   function ensureCategoryChipInBar(catName) {
     const clean = norm(catName);
     if (!clean || clean === "الكل" || clean === "__add_cat__") return;
     const bar = document.getElementById("catsBar");
     if (!bar) return;
 
-    const exists = Array.from(bar.querySelectorAll(".chip")).some(
+    let btn = Array.from(bar.querySelectorAll(".chip")).find(
       (b) => norm(b.textContent) === clean
     );
-    if (!exists) {
-      const btn = document.createElement("button");
+    if (!btn) {
+      btn = document.createElement("button");
       btn.type = "button";
       btn.className = "chip";
       btn.textContent = clean;
@@ -63,10 +108,20 @@
       btn.setAttribute("data-zg-cat", clean);
       bar.appendChild(btn);
     }
+
+    if (!btn.dataset.lumeraChipBound) {
+      btn.dataset.lumeraChipBound = "1";
+      btn.addEventListener("click", function () {
+        bar.querySelectorAll(".chip").forEach((c) => c.classList.remove("active", "lumera-active"));
+        btn.classList.add("active", "lumera-active");
+        filterCashierByCategory(clean);
+      });
+    }
   }
 
   function syncAllCategoryChips() {
-    const all = Array.from(new Set([...DEFAULT_CATS, ...getCustomCats()]));
+    const fromCatalog = getCatalog().map((p) => norm(p.category)).filter(Boolean);
+    const all = Array.from(new Set([...DEFAULT_CATS, ...getCustomCats(), ...fromCatalog]));
     all.forEach(ensureCategoryChipInBar);
   }
 
@@ -199,7 +254,7 @@
   }
 
   async function fetchSalesIfNeeded() {
-    const sess = getSession();
+    const sess = keepLoggedInSession();
     if (!sess?.access_token) return salesCache;
     try {
       const res = await fetch(
@@ -228,7 +283,13 @@
       (k) => k.includes("sale") || k.includes("order") || k.includes("invoice") || k.includes("pos")
     );
     for (const k of localKeys) {
-      if (k === CATALOG_KEY || k === STATE_KEY || k === SESSION_KEY || k.startsWith("zg_costs_") || k.startsWith("zg_custom_cats_")) {
+      if (
+        k === CATALOG_KEY ||
+        k === STATE_KEY ||
+        k === SESSION_KEY ||
+        k.startsWith("zg_costs_") ||
+        k.startsWith("zg_custom_cats_")
+      ) {
         continue;
       }
       try {
@@ -265,8 +326,13 @@
     const style = document.createElement("style");
     style.id = "lumera-item-modal-css";
     style.textContent = `
-      #itemsList button {
+      /* إخفاء أزرار تحديد عدد والكلفة القديمة وستر الكلفة المكرر من القالب الأصلي */
+      #itemsList button,
+      #itemsList .row > div > div:not([data-lumera-line]) {
         display: none !important;
+      }
+      #itemsList [data-lumera-line] {
+        display: block !important;
       }
       #itemsList .row {
         cursor: pointer !important;
@@ -527,7 +593,7 @@
   }
 
   async function patchProductRemote(id, name, category, price) {
-    const sess = getSession();
+    const sess = keepLoggedInSession();
     if (!id || String(id).startsWith("local_")) return true;
 
     const headers = {
@@ -569,7 +635,7 @@
 
   async function deleteProductRemote(id) {
     if (!id || String(id).startsWith("local_")) return true;
-    const sess = getSession();
+    const sess = keepLoggedInSession();
     const headers = { apikey: API_KEY };
     if (sess?.access_token) {
       headers.Authorization = `Bearer ${sess.access_token}`;
@@ -592,40 +658,19 @@
           <div class="row" data-lumera-pid="${p.id}">
             <div>
               <b>${p.name}</b>
-              <div style="font-size:11px; color:#64748b;">${p.category} • ${Number(p.price || 0).toFixed(2)} ل.س • ${
+              <div data-lumera-line="1" style="font-size:11px; color:#64748b;">${p.category} • ${Number(p.price || 0).toFixed(2)} ل.س • ${
             p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"
           }</div>
-              <div style="font-size:11px; color:#15803d;">الكلفة: ${itemCost} ل.س</div>
+              <div data-lumera-line="2" style="font-size:11px; color:#15803d;">الكلفة: ${itemCost} ل.س</div>
             </div>
           </div>`;
         })
         .join("");
     }
 
-    const itemsGrid = document.getElementById("itemsGrid");
-    if (itemsGrid) {
-      const activeChip = document.querySelector("#catsBar .chip.active, #catsBar .chip.lumera-active");
-      const activeCat = norm(activeChip ? activeChip.textContent : "الكل");
-      const filtered =
-        !activeCat || activeCat === "الكل"
-          ? list
-          : list.filter((p) => norm(p.category) === activeCat);
-
-      itemsGrid.innerHTML = filtered.length
-        ? filtered
-            .map(
-              (p) => `
-              <div class="tile" data-zg-pid="${p.id}" data-cat="${p.category}">
-                <div style="font-weight:800; font-size:13px;">${p.name}</div>
-                <div style="color:#ea580c; font-weight:800; font-size:12px; margin-top:4px;">${Number(p.price || 0).toFixed(2)} ل.س</div>
-                <div style="font-size:11px; color:#64748b; margin-top:4px;">${
-                  p.countable ? `العدد: ${p.qty ?? 0}` : "عدد لا نهائي"
-                }</div>
-              </div>`
-            )
-            .join("")
-        : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف في هذا القسم.</div>`;
-    }
+    const activeChip = document.querySelector("#catsBar .chip.active, #catsBar .chip.lumera-active");
+    const activeCat = norm(activeChip ? activeChip.textContent : "الكل");
+    filterCashierByCategory(activeCat);
   }
 
   function syncLocalItem(updatedObj) {
@@ -651,6 +696,7 @@
     saveStockMap(stocks);
 
     saveCustomCat(updatedObj.category);
+    keepLoggedInSession();
     persistCurrentTabState();
     renderItemsListAndGrid(list, costs);
   }
@@ -718,6 +764,7 @@
     await deleteProductRemote(currentEditingItem.id);
     const filtered = getCatalog().filter((x) => String(x.id) !== String(currentEditingItem.id));
     setCatalog(filtered);
+    keepLoggedInSession();
     persistCurrentTabState();
     renderItemsListAndGrid(filtered, getCostMap());
     showModalMsg("تم حذف الصنف بنجاح.", false);
@@ -778,6 +825,7 @@
   }
 
   function init() {
+    keepLoggedInSession();
     injectCleanStyles();
     buildModal();
     syncAllCategoryChips();
@@ -794,6 +842,6 @@
   } else {
     init();
   }
-  setTimeout(init, 500);
-  setTimeout(init, 1500);
+  setTimeout(init, 600);
+  setTimeout(init, 1600);
 })();
