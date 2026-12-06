@@ -10,23 +10,28 @@
     return String(v || "").replace(/\s+/g, " ").trim();
   }
 
-  // حقن قواعد CSS ثابتة تمنع انزياح المقاسات وتضمن لون التفعيل البرتقالي لزر آيس كريم
   function injectFixStyles() {
-    if (document.getElementById("lumera-cat-fix-css")) return;
-    const style = document.createElement("style");
-    style.id = "lumera-cat-fix-css";
+    let style = document.getElementById("lumera-cat-fix-css");
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "lumera-cat-fix-css";
+      document.head.appendChild(style);
+    }
+
     style.textContent = `
       html, body {
-        max-width: 100vw !important;
-        overflow-x: hidden !important;
+        width: 100% !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
       }
       #catsBar {
         display: flex !important;
-        flex-wrap: nowrap !important;
-        overflow-x: auto !important;
-        max-width: 100% !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+        width: 100% !important;
         box-sizing: border-box !important;
-        -webkit-overflow-scrolling: touch;
       }
       #catsBar .chip {
         flex: 0 0 auto !important;
@@ -39,18 +44,30 @@
         color: #ffffff !important;
         border-color: #ea580c !important;
       }
+      #catsBar .chip[data-cat="آيس كريم"].active,
+      #catsBar .chip[data-cat="آيس كريم"].lumera-active {
+        background: #db2777 !important;
+        background-color: #db2777 !important;
+        color: #ffffff !important;
+        border-color: #db2777 !important;
+      }
       #itemsGrid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
         width: 100% !important;
-        max-width: 100% !important;
         box-sizing: border-box !important;
+      }
+      @media (min-width: 768px) {
+        #itemsGrid {
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
       }
       #itemsGrid .tile {
         min-width: 0 !important;
-        max-width: 100% !important;
         box-sizing: border-box !important;
       }
     `;
-    document.head.appendChild(style);
   }
 
   function addIceCreamOption() {
@@ -105,6 +122,7 @@
       iceBtn.type = "button";
       iceBtn.className = "chip";
       iceBtn.textContent = "آيس كريم";
+      iceBtn.setAttribute("data-cat", "آيس كريم");
 
       const readyChip = Array.from(bar.querySelectorAll(".chip")).find(b => norm(b.textContent) === "مواد جاهزة");
       if (readyChip) {
@@ -112,9 +130,10 @@
       } else {
         bar.appendChild(iceBtn);
       }
+    } else {
+      iceBtn.setAttribute("data-cat", "آيس كريم");
     }
 
-    // تفويض النقر على مستوى الشريط بالكامل حتى لا يضيع الحدث أبداً
     if (!bar.dataset.lumeraDelegated) {
       bar.dataset.lumeraDelegated = "1";
       bar.addEventListener("click", function (e) {
