@@ -17,6 +17,7 @@
   let activeCat = "الكل";
   let activeTab = "pos";
   let isDirtyWork = false;
+  let isRestoringTab = false;
 
   function money(n) {
     return `${Number(n || 0).toFixed(2)} ل.س`;
@@ -143,19 +144,19 @@
   function applyTabView(tabName) {
     if (!tabName) return;
     activeTab = tabName;
+    isRestoringTab = true;
 
-    const btn = document.getElementById(`t-${tabName}`);
-    if (btn && typeof btn.click === "function") {
-      btn.click();
-    } else {
-      ["pos", "items", "finance"].forEach((id) => {
-        const sec = document.getElementById(`sec-${id}`);
-        const navBtn = document.getElementById(`t-${id}`);
-        if (sec) sec.classList.toggle("hidden", id !== tabName);
-        if (navBtn) navBtn.classList.toggle("active", id === tabName);
-      });
-    }
-    persistState();
+    ["pos", "items", "finance"].forEach((id) => {
+      const sec = document.getElementById(`sec-${id}`);
+      const navBtn = document.getElementById(`t-${id}`);
+      if (sec) sec.classList.toggle("hidden", id !== tabName);
+      if (navBtn) navBtn.classList.toggle("active", id === tabName);
+    });
+
+    setTimeout(() => {
+      isRestoringTab = false;
+      persistState();
+    }, 120);
   }
 
   function renderCartUI() {
@@ -207,8 +208,8 @@
     saveCatalog(list);
 
     const catsBar = document.getElementById("catsBar");
-    if (catsBar) {
-      const baseCats = ["الكل", "مشروبات", "وافل وكريب", "مواد جاهزة"];
+    if (catsBar && !catsBar.querySelector(".chip.lumera-active")) {
+      const baseCats = ["الكل", "مشروبات", "وافل وكريب", "آيس كريم", "مواد جاهزة"];
       const extra = Array.from(new Set(list.map((p) => p.category).filter(Boolean)));
       const allCats = Array.from(new Set([...baseCats, ...extra]));
       catsBar.innerHTML = allCats
@@ -235,23 +236,6 @@
             )
             .join("")
         : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف في هذا القسم.</div>`;
-    }
-
-    const listEl = document.getElementById("itemsList");
-    if (listEl) {
-      listEl.innerHTML = list
-        .map(
-          (p) => `
-          <div class="row">
-            <div>
-              <b>${p.name}</b>
-              <div style="font-size:11px; color:#64748b;">${p.category} • ${money(p.price)} • ${
-            p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"
-          }</div>
-            </div>
-          </div>`
-        )
-        .join("");
     }
   }
 
@@ -331,12 +315,23 @@
         } catch (_) {}
       }
 
-      if (url.includes("/rest/v1/products") && res.ok && (!nextInit.method || nextInit.method === "GET")) {
+      if (url.includes("/rest/v1/products") && res.ok) {
         try {
-          const clone = res.clone();
-          const rows = await clone.json();
-          if (Array.isArray(rows) && rows.length) {
-            renderCatalogUI(mapRowsToCatalog(rows));
+          if (!nextInit.method || nextInit.method === "GET") {
+            const clone = res.clone();
+            const rows = await clone.json();
+            if (Array.isArray(rows) && rows.length) {
+              renderCatalogUI(mapRowsToCatalog(rows));
+            }
+          } else if (nextInit.method === "POST") {
+            ["pName", "pPrice", "pQty"].forEach((id) => {
+              const el = document.getElementById(id);
+              if (el) el.value = "";
+            });
+            setTimeout(() => {
+              syncCatalogFromServer(readSession());
+              persistState();
+            }, 300);
           }
         } catch (_) {}
       }
@@ -392,6 +387,8 @@
     document.addEventListener(
       "click",
       (e) => {
+        if (isRestoringTab) return;
+
         const catBtn = e.target && e.target.closest("[data-zg-cat]");
         if (catBtn) {
           activeCat = catBtn.getAttribute("data-zg-cat") || "الكل";
@@ -408,103 +405,4 @@
             if (prod.countable && Number(prod.qty || 0) <= 0) return;
             const ex = cartItems.find((x) => String(x.id) === String(prod.id));
             const nextQty = (ex ? ex.qty : 0) + 1;
-            if (prod.countable && nextQty > Number(prod.qty || 0)) return;
-            if (ex) ex.qty = nextQty;
-            else cartItems.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1, countable: prod.countable });
-            renderCartUI();
-            persistState();
-          }
-          return;
-        }
-
-        const stepBtn = e.target && e.target.closest("[data-zg-step]");
-        if (stepBtn) {
-          const idx = Number(stepBtn.getAttribute("data-zg-step"));
-          const delta = Number(stepBtn.getAttribute("data-zg-d"));
-          const item = cartItems[idx];
-          if (item) {
-            const next = item.qty + delta;
-            if (next <= 0) cartItems.splice(idx, 1);
-            else item.qty = next;
-            renderCartUI();
-            persistState();
-          }
-          return;
-        }
-
-        const btn = e.target && e.target.closest("button");
-        if (!btn) return;
-
-        const txt = (btn.textContent || "").trim();
-        const onclickAttr = btn.getAttribute("onclick") || "";
-
-        if (btn.id && btn.id.startsWith("t-")) {
-          activeTab = btn.id.replace("t-", "");
-          setTimeout(() => {
-            renderCatalogUI(readCatalog());
-            persistState();
-          }, 80);
-        }
-
-        if (txt === "دخول" || /doLogin\s*\(/.test(onclickAttr)) {
-          const em = document.getElementById("email")?.value?.trim() || "";
-          writeSession({ email: em, loggedIn: true });
-        }
-
-        if (txt === "خروج" || /location\.reload\s*\(/.test(onclickAttr)) {
-          clearSession();
-        }
-
-        if (txt === "تفريغ" || txt === "✓ أكمل" || txt === "إتمام الفاتورة") {
-          cartItems = [];
-          renderCartUI();
-          persistState();
-        }
-
-        if (txt === "حفظ الصنف") {
-          ["pName", "pPrice", "pQty"].forEach((id) => {
-            const el = document.getElementById(id);
-            if (el) el.value = "";
-          });
-          setTimeout(() => {
-            syncCatalogFromServer(readSession());
-            persistState();
-          }, 500);
-        }
-
-        if (txt === "حفظ المصروف") {
-          ["eTitle", "eAmount"].forEach((id) => {
-            const el = document.getElementById(id);
-            if (el) el.value = "";
-          });
-          setTimeout(persistState, 300);
-        }
-      },
-      true
-    );
-
-    window.addEventListener("beforeunload", (e) => {
-      activeTab = detectCurrentTab();
-      persistState();
-      if (isDirtyWork && readSession()) {
-        e.preventDefault();
-        e.returnValue = "";
-      }
-    });
-  }
-
-  function start() {
-    installFetchHook();
-    bindAllEvents();
-    const sess = readSession();
-    if (sess) {
-      restoreEverything(sess);
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start);
-  } else {
-    start();
-  }
-})();
+            if (prod.countable && nextQty > Number(
