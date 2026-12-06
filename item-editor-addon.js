@@ -385,16 +385,24 @@
   }
 
   function injectCleanStyles() {
-    if (document.getElementById("lumera-item-modal-css")) return;
-    const style = document.createElement("style");
-    style.id = "lumera-item-modal-css";
+    let style = document.getElementById("lumera-item-modal-css");
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "lumera-item-modal-css";
+      document.head.appendChild(style);
+    }
     style.textContent = `
+      #itemsList .row button,
       #itemsList button,
+      #itemsList .row > button,
+      #itemsList .row > div > button,
       #itemsList .row > div > div:not([data-lumera-line]) {
         display: none !important;
+        visibility: hidden !important;
       }
       #itemsList [data-lumera-line] {
         display: block !important;
+        visibility: visible !important;
       }
       #itemsList .row {
         cursor: pointer !important;
@@ -517,7 +525,6 @@
         color: #166534;
       }
     `;
-    document.head.appendChild(style);
   }
 
   function showModalMsg(text, isError) {
