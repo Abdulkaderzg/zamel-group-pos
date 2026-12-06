@@ -1,5 +1,4 @@
 (function () {
-  const CATS = ["الكل", "مشروبات", "وافل وكريب", "آيس كريم", "مواد جاهزة"];
   const COLORS = {
     "مشروبات": { bg: "#e0f2fe", border: "#0284c7" },
     "وافل وكريب": { bg: "#fef3c7", border: "#d97706" },
@@ -106,22 +105,12 @@
 
     try {
       const grid = document.getElementById("itemsGrid");
-      const catsBar = document.getElementById("catsBar");
       if (!grid) return;
-
-      if (catsBar) {
-        catsBar.style.setProperty("max-width", "100%", "important");
-      }
-      grid.style.setProperty("width", "100%", "important");
-      grid.style.setProperty("max-width", "100%", "important");
 
       const activeChip = document.querySelector("#catsBar .chip.active");
       const activeCat = norm(activeChip ? activeChip.textContent : "الكل");
 
       grid.querySelectorAll(".tile").forEach(tile => {
-        tile.style.setProperty("box-sizing", "border-box", "important");
-        tile.style.setProperty("min-width", "0", "important");
-
         const catName = detectCategory(tile, activeCat);
         const pal = COLORS[catName] || { bg: "#ffffff", border: "#cbd5e1" };
         tile.style.setProperty("background-color", pal.bg, "important");
