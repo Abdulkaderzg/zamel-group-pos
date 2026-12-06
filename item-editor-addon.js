@@ -8,6 +8,7 @@
 
   const DEFAULT_CATS = ["مشروبات", "وافل وكريب", "آيس كريم", "مواد جاهزة"];
   let currentEditingItem = null;
+  let currentActiveCat = "الكل";
   let salesCache = [];
   let isUpdatingSelect = false;
 
@@ -30,8 +31,10 @@
       const raw = localStorage.getItem(SESSION_KEY);
       let sess = raw ? JSON.parse(raw) : null;
       if (!sess) {
-        const emailText = norm(document.getElementById("userInfo")?.textContent) ||
-          norm(document.getElementById("email")?.value) || "";
+        const emailText =
+          norm(document.getElementById("userInfo")?.textContent) ||
+          norm(document.getElementById("email")?.value) ||
+          "";
         sess = { loggedIn: true, email: emailText, savedAt: Date.now() };
         localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
       } else if (!sess.loggedIn) {
@@ -58,130 +61,6 @@
     } catch (_) {
       return [];
     }
-  }
-
-  function filterCashierByCategory(catName) {
-    const clean = norm(catName);
-    const grid = document.getElementById("itemsGrid");
-    if (!grid) return;
-    const list = getCatalog();
-
-    const filtered = !clean || clean === "الكل"
-      ? list
-      : list.filter((p) => {
-          const pCat = norm(p.category);
-          const pName = norm(p.name);
-          return pCat === clean || pName.includes(clean);
-        });
-
-    grid.innerHTML = filtered.length
-      ? filtered
-          .map(
-            (p) => `
-            <div class="tile" data-zg-pid="${p.id}" data-cat="${p.category}">
-              <div style="font-weight:800; font-size:13px;">${p.name}</div>
-              <div style="color:#ea580c; font-weight:800; font-size:12px; margin-top:4px;">${Number(p.price || 0).toFixed(2)} ل.س</div>
-              <div style="font-size:11px; color:#64748b; margin-top:4px;">${
-                p.countable ? `العدد: ${p.qty ?? 0}` : "عدد لا نهائي"
-              }</div>
-            </div>`
-          )
-          .join("")
-      : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف في هذا القسم.</div>`;
-  }
-
-  function ensureCategoryChipInBar(catName) {
-    const clean = norm(catName);
-    if (!clean || clean === "الكل" || clean === "__add_cat__") return;
-    const bar = document.getElementById("catsBar");
-    if (!bar) return;
-
-    let btn = Array.from(bar.querySelectorAll(".chip")).find(
-      (b) => norm(b.textContent) === clean
-    );
-    if (!btn) {
-      btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "chip";
-      btn.textContent = clean;
-      btn.setAttribute("data-cat", clean);
-      btn.setAttribute("data-zg-cat", clean);
-      bar.appendChild(btn);
-    }
-
-    if (!btn.dataset.lumeraChipBound) {
-      btn.dataset.lumeraChipBound = "1";
-      btn.addEventListener("click", function () {
-        bar.querySelectorAll(".chip").forEach((c) => c.classList.remove("active", "lumera-active"));
-        btn.classList.add("active", "lumera-active");
-        filterCashierByCategory(clean);
-      });
-    }
-  }
-
-  function syncAllCategoryChips() {
-    const fromCatalog = getCatalog().map((p) => norm(p.category)).filter(Boolean);
-    const all = Array.from(new Set([...DEFAULT_CATS, ...getCustomCats(), ...fromCatalog]));
-    all.forEach(ensureCategoryChipInBar);
-  }
-
-  function saveCustomCat(catName) {
-    const clean = norm(catName);
-    if (!clean || clean === "الكل" || clean === "__add_cat__") return;
-    const list = Array.from(new Set([...getCustomCats(), clean]));
-    try {
-      localStorage.setItem(`zg_custom_cats_${STORE_ID}`, JSON.stringify(list));
-    } catch (_) {}
-    syncAllCategoryChips();
-  }
-
-  function populateCategorySelect(selectEl, selectedValue) {
-    if (!selectEl || isUpdatingSelect) return;
-    isUpdatingSelect = true;
-    try {
-      const desired = norm(selectedValue);
-      const customList = getCustomCats().slice();
-      if (desired && desired !== "__add_cat__" && !DEFAULT_CATS.includes(desired) && !customList.includes(desired)) {
-        customList.push(desired);
-        try {
-          localStorage.setItem(`zg_custom_cats_${STORE_ID}`, JSON.stringify(customList));
-        } catch (_) {}
-      }
-
-      const allCats = Array.from(new Set([...DEFAULT_CATS, ...customList]));
-      const nextHtml =
-        `<option value="__add_cat__">+ إضافة قسم</option>` +
-        allCats.map((c) => `<option value="${c}">${c}</option>`).join("");
-
-      if (selectEl.innerHTML !== nextHtml) {
-        selectEl.innerHTML = nextHtml;
-      }
-
-      if (desired && desired !== "__add_cat__") {
-        selectEl.value = desired;
-      } else if (!selectEl.value || selectEl.value === "__add_cat__") {
-        selectEl.value = "آيس كريم";
-      }
-      syncAllCategoryChips();
-    } finally {
-      isUpdatingSelect = false;
-    }
-  }
-
-  function bindAddCatOptionOnSelect(selectEl, customInputEl) {
-    if (!selectEl || selectEl.dataset.lumeraCatBound) return;
-    selectEl.dataset.lumeraCatBound = "1";
-    selectEl.addEventListener("change", function () {
-      if (isUpdatingSelect) return;
-      if (selectEl.value === "__add_cat__") {
-        if (customInputEl) {
-          customInputEl.style.display = "block";
-          customInputEl.focus();
-        }
-      } else if (customInputEl) {
-        customInputEl.style.display = "none";
-      }
-    });
   }
 
   function getCatalog() {
@@ -239,7 +118,7 @@
     } catch (_) {}
   }
 
-  function persistCurrentTabState() {
+  function persistStateCat(catName) {
     try {
       const raw = localStorage.getItem(STATE_KEY);
       const prev = raw ? JSON.parse(raw) : {};
@@ -247,10 +126,154 @@
         STATE_KEY,
         JSON.stringify({
           ...prev,
-          tab: "items"
+          cat: catName || currentActiveCat || "الكل"
         })
       );
     } catch (_) {}
+  }
+
+  function filterCashierByCategory(catName) {
+    const clean = norm(catName) || "الكل";
+    currentActiveCat = clean;
+    persistStateCat(clean);
+
+    const bar = document.getElementById("catsBar");
+    if (bar) {
+      bar.querySelectorAll(".chip").forEach((chip) => {
+        const isMatch = norm(chip.textContent) === clean;
+        chip.classList.toggle("active", isMatch);
+        chip.classList.toggle("lumera-active", isMatch);
+      });
+    }
+
+    const grid = document.getElementById("itemsGrid");
+    if (!grid) return;
+    const list = getCatalog();
+
+    if (!list.length) {
+      grid.innerHTML = `<div style="font-size:13px; color:#64748b;">لا توجد أصناف بعد. أضف صنفاً أو اضغط زر الإضافة الجاهزة.</div>`;
+      return;
+    }
+
+    const filtered =
+      clean === "الكل"
+        ? list
+        : list.filter((p) => {
+            const pCat = norm(p.category);
+            const pName = norm(p.name);
+            return pCat === clean || pCat.includes(clean) || pName.includes(clean);
+          });
+
+    grid.innerHTML = filtered.length
+      ? filtered
+          .map(
+            (p) => `
+            <div class="tile" data-zg-pid="${p.id}" data-cat="${p.category || ""}">
+              <div style="font-weight:800; font-size:13px;">${p.name}</div>
+              <div style="color:#ea580c; font-weight:800; font-size:12px; margin-top:4px;">${Number(p.price || 0).toFixed(2)} ل.س</div>
+              <div style="font-size:11px; color:#64748b; margin-top:4px;">${
+                p.countable ? `العدد: ${p.qty ?? 0}` : "عدد لا نهائي"
+              }</div>
+            </div>`
+          )
+          .join("")
+      : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف في هذا القسم.</div>`;
+  }
+
+  function ensureCategoryChipInBar(catName) {
+    const clean = norm(catName);
+    if (!clean || clean === "الكل" || clean === "__add_cat__") return;
+    const bar = document.getElementById("catsBar");
+    if (!bar) return;
+
+    let btn = Array.from(bar.querySelectorAll(".chip")).find(
+      (b) => norm(b.textContent) === clean
+    );
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip";
+      btn.textContent = clean;
+      btn.setAttribute("data-cat", clean);
+      btn.setAttribute("data-zg-cat", clean);
+      bar.appendChild(btn);
+    }
+    if (norm(btn.textContent) === currentActiveCat) {
+      btn.classList.add("active", "lumera-active");
+    }
+  }
+
+  function syncAllCategoryChips() {
+    const fromCatalog = getCatalog().map((p) => norm(p.category)).filter(Boolean);
+    const all = Array.from(new Set([...DEFAULT_CATS, ...getCustomCats(), ...fromCatalog]));
+    all.forEach(ensureCategoryChipInBar);
+  }
+
+  function saveCustomCat(catName) {
+    const clean = norm(catName);
+    if (!clean || clean === "الكل" || clean === "__add_cat__") return;
+    const list = Array.from(new Set([...getCustomCats(), clean]));
+    try {
+      localStorage.setItem(`zg_custom_cats_${STORE_ID}`, JSON.stringify(list));
+    } catch (_) {}
+    syncAllCategoryChips();
+  }
+
+  function populateCategorySelect(selectEl, selectedValue) {
+    if (!selectEl || isUpdatingSelect) return;
+    isUpdatingSelect = true;
+    try {
+      const desired = norm(selectedValue);
+      const customList = getCustomCats().slice();
+      if (
+        desired &&
+        desired !== "__add_cat__" &&
+        !DEFAULT_CATS.includes(desired) &&
+        !customList.includes(desired)
+      ) {
+        customList.push(desired);
+        try {
+          localStorage.setItem(
+            `zg_custom_cats_${STORE_ID}`,
+            JSON.stringify(customList)
+          );
+        } catch (_) {}
+      }
+
+      const allCats = Array.from(new Set([...DEFAULT_CATS, ...customList]));
+      const nextHtml =
+        `<option value="__add_cat__">+ إضافة قسم</option>` +
+        allCats.map((c) => `<option value="${c}">${c}</option>`).join("");
+
+      if (selectEl.innerHTML !== nextHtml) {
+        selectEl.innerHTML = nextHtml;
+      }
+
+      if (desired && desired !== "__add_cat__") {
+        selectEl.value = desired;
+      } else if (!selectEl.value || selectEl.value === "__add_cat__") {
+        selectEl.value = "آيس كريم";
+      }
+      syncAllCategoryChips();
+    } finally {
+      isUpdatingSelect = false;
+    }
+  }
+
+  function bindAddCatOptionOnSelect(selectEl, customInputEl) {
+    if (!selectEl || selectEl.dataset.lumeraCatBound) return;
+    selectEl.dataset.lumeraCatBound = "1";
+    selectEl.addEventListener("change", function () {
+      if (isUpdatingSelect) return;
+      if (selectEl.value === "__add_cat__") {
+        if (customInputEl) {
+          customInputEl.style.display = "block";
+          customInputEl.focus();
+        }
+      } else if (customInputEl) {
+        customInputEl.style.display = "none";
+      }
+    });
   }
 
   async function fetchSalesIfNeeded() {
@@ -326,7 +349,6 @@
     const style = document.createElement("style");
     style.id = "lumera-item-modal-css";
     style.textContent = `
-      /* إخفاء أزرار تحديد عدد والكلفة القديمة وستر الكلفة المكرر من القالب الأصلي */
       #itemsList button,
       #itemsList .row > div > div:not([data-lumera-line]) {
         display: none !important;
@@ -650,7 +672,7 @@
   function renderItemsListAndGrid(list, costs) {
     const costMap = costs || getCostMap();
     const itemsList = document.getElementById("itemsList");
-    if (itemsList) {
+    if (itemsList && Array.isArray(list) && list.length) {
       itemsList.innerHTML = list
         .map((p) => {
           const itemCost = Number(costMap[p.id] ?? p.cost ?? 0).toFixed(2);
@@ -668,9 +690,8 @@
         .join("");
     }
 
-    const activeChip = document.querySelector("#catsBar .chip.active, #catsBar .chip.lumera-active");
-    const activeCat = norm(activeChip ? activeChip.textContent : "الكل");
-    filterCashierByCategory(activeCat);
+    syncAllCategoryChips();
+    filterCashierByCategory(currentActiveCat);
   }
 
   function syncLocalItem(updatedObj) {
@@ -697,7 +718,6 @@
 
     saveCustomCat(updatedObj.category);
     keepLoggedInSession();
-    persistCurrentTabState();
     renderItemsListAndGrid(list, costs);
   }
 
@@ -765,7 +785,6 @@
     const filtered = getCatalog().filter((x) => String(x.id) !== String(currentEditingItem.id));
     setCatalog(filtered);
     keepLoggedInSession();
-    persistCurrentTabState();
     renderItemsListAndGrid(filtered, getCostMap());
     showModalMsg("تم حذف الصنف بنجاح.", false);
     setTimeout(closeModal, 450);
@@ -798,6 +817,23 @@
     bindAddCatOptionOnSelect(pCat, customInp);
   }
 
+  function bindCatBarClicks() {
+    const bar = document.getElementById("catsBar");
+    if (!bar || bar.dataset.lumeraBarBound) return;
+    bar.dataset.lumeraBarBound = "1";
+
+    bar.addEventListener(
+      "click",
+      function (e) {
+        const chip = e.target.closest(".chip");
+        if (!chip) return;
+        const catName = norm(chip.textContent) || "الكل";
+        filterCashierByCategory(catName);
+      },
+      true
+    );
+  }
+
   function bindListClicks() {
     const itemsList = document.getElementById("itemsList");
     if (!itemsList || itemsList.dataset.lumeraEditBound) return;
@@ -826,12 +862,19 @@
 
   function init() {
     keepLoggedInSession();
+    try {
+      const st = JSON.parse(localStorage.getItem(STATE_KEY) || "{}");
+      if (st && st.cat) currentActiveCat = norm(st.cat) || "الكل";
+    } catch (_) {}
+
     injectCleanStyles();
     buildModal();
-    syncAllCategoryChips();
+    bindCatBarClicks();
     enhanceMainAddFormCategory();
     bindListClicks();
+
     const list = getCatalog();
+    syncAllCategoryChips();
     if (list.length) {
       renderItemsListAndGrid(list, getCostMap());
     }
@@ -844,4 +887,5 @@
   }
   setTimeout(init, 600);
   setTimeout(init, 1600);
+  setTimeout(init, 3000);
 })();
