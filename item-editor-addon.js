@@ -8,6 +8,7 @@
   const DEFAULT_CATS = ["مشروبات", "وافل وكريب", "آيس كريم", "مواد جاهزة"];
   let currentEditingItem = null;
   let salesCache = [];
+  let isUpdatingSelect = false;
 
   const origAlert = window.alert ? window.alert.bind(window) : null;
   window.alert = function (msg) {
@@ -49,7 +50,6 @@
     const list = Array.from(new Set([...getCustomCats(), clean]));
     localStorage.setItem(`zg_custom_cats_${STORE_ID}`, JSON.stringify(list));
 
-    // إضافة القسم لشريط الكاشير أيضاً إن وجد
     const bar = document.getElementById("catsBar");
     if (bar && !Array.from(bar.querySelectorAll(".chip")).some(b => norm(b.textContent) === clean)) {
       const btn = document.createElement("button");
@@ -61,21 +61,31 @@
   }
 
   function populateCategorySelect(selectEl, selectedValue) {
-    if (!selectEl) return;
-    const allCats = Array.from(new Set([...DEFAULT_CATS, ...getCustomCats()]));
-    selectEl.innerHTML =
-      `<option value="__add_cat__">+ إضافة قسم</option>` +
-      allCats.map(c => `<option value="${c}">${c}</option>`).join("");
-
-    if (selectedValue && norm(selectedValue) !== "__add_cat__") {
-      if (!allCats.includes(norm(selectedValue))) {
-        saveCustomCat(selectedValue);
-        populateCategorySelect(selectEl, selectedValue);
-        return;
+    if (!selectEl || isUpdatingSelect) return;
+    isUpdatingSelect = true;
+    try {
+      const allCats = Array.from(new Set([...DEFAULT_CATS, ...getCustomCats()]));
+      const desired = norm(selectedValue);
+      if (desired && desired !== "__add_cat__" && !allCats.includes(desired)) {
+        allCats.push(desired);
+        localStorage.setItem(`zg_custom_cats_${STORE_ID}`, JSON.stringify(allCats.filter(c => !DEFAULT_CATS.includes(c))));
       }
-      selectEl.value = norm(selectedValue);
-    } else {
-      selectEl.value = allCats[0] || "مشروبات";
+
+      const nextHtml =
+        `<option value="__add_cat__">+ إضافة قسم</option>` +
+        allCats.map(c => `<option value="${c}">${c}</option>`).join("");
+
+      if (selectEl.innerHTML !== nextHtml) {
+        selectEl.innerHTML = nextHtml;
+      }
+
+      if (desired && desired !== "__add_cat__") {
+        selectEl.value = desired;
+      } else if (!selectEl.value || selectEl.value === "__add_cat__") {
+        selectEl.value = "آيس كريم";
+      }
+    } finally {
+      isUpdatingSelect = false;
     }
   }
 
@@ -83,18 +93,11 @@
     if (!selectEl || selectEl.dataset.lumeraCatBound) return;
     selectEl.dataset.lumeraCatBound = "1";
     selectEl.addEventListener("change", function () {
+      if (isUpdatingSelect) return;
       if (selectEl.value === "__add_cat__") {
         if (customInputEl) {
           customInputEl.style.display = "block";
           customInputEl.focus();
-        } else {
-          const typed = window.prompt("اكتب اسم القسم الجديد:");
-          if (typed && norm(typed)) {
-            saveCustomCat(typed);
-            populateCategorySelect(selectEl, norm(typed));
-          } else {
-            populateCategorySelect(selectEl, DEFAULT_CATS[0]);
-          }
         }
       } else if (customInputEl) {
         customInputEl.style.display = "none";
@@ -219,10 +222,6 @@
       }
       #itemsList .row {
         cursor: pointer !important;
-        transition: background-color 0.15s ease;
-      }
-      #itemsList .row:hover {
-        background-color: #fff7ed !important;
       }
       #lumeraEditModalBackdrop {
         position: fixed;
@@ -418,7 +417,7 @@
     const newCatInput = document.getElementById("mNewCatInput");
     bindAddCatOptionOnSelect(catSelect, newCatInput);
 
-    newCatInput.addEventListener("blur", function () {
+    newCatInput.addEventListener("change", function () {
       const val = norm(newCatInput.value);
       if (val) {
         saveCustomCat(val);
@@ -438,7 +437,6 @@
 
   function openModalForItem(item) {
     buildModal();
-    fetchSalesIfNeeded();
     currentEditingItem = item;
 
     const costs = getCostMap();
@@ -494,7 +492,6 @@
 
     const endpoint = `${SUPABASE_BASE}/rest/v1/products?id=eq.${encodeURIComponent(id)}`;
 
-    // المحاولة الأولى: إرسال الاسم والقسم والأحجام والسعر
     let res = await fetch(endpoint, {
       method: "PATCH",
       headers,
@@ -506,7 +503,6 @@
       })
     });
 
-    // إذا رفض عمود price بسبب مخطط الجدول، نجرّب بدون price
     if (!res.ok) {
       res = await fetch(endpoint, {
         method: "PATCH",
@@ -558,8 +554,21 @@
     };
     saveStockMap(stocks);
 
-    if (typeof window.loadProducts === "function") {
-      window.loadProducts();
+    const itemsList = document.getElementById("itemsList");
+    if (itemsList) {
+      itemsList.innerHTML = list
+        .map(
+          (p) => `
+          <div class="row">
+            <div>
+              <b>${p.name}</b>
+              <div style="font-size:11px; color:#64748b;">${p.category} • ${Number(p.price || 0).toFixed(2)} ل.س • ${
+            p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"
+          }</div>
+            </div>
+          </div>`
+        )
+        .join("");
     }
   }
 
@@ -572,12 +581,8 @@
 
     let category = norm(catSelect?.value);
     if (category === "__add_cat__") {
-      category = norm(newCatInput?.value);
-      if (category) {
-        saveCustomCat(category);
-      } else {
-        category = DEFAULT_CATS[0];
-      }
+      category = norm(newCatInput?.value) || DEFAULT_CATS[0];
+      if (norm(newCatInput?.value)) saveCustomCat(category);
     }
 
     const price = Number(document.getElementById("mItemPrice")?.value);
@@ -601,12 +606,11 @@
       qty
     });
 
-    if (remoteOk) {
-      showModalMsg("تم حفظ التعديل بنجاح.", false);
-    } else {
-      showModalMsg("تم حفظ التعديل محلياً وتحديث الواجهة (تحقق من صلاحيات السيرفر).", false);
-    }
-    setTimeout(closeModal, 550);
+    showModalMsg(
+      remoteOk ? "تم حفظ التعديل بنجاح." : "تم حفظ التعديل وتحديث القائمة.",
+      false
+    );
+    setTimeout(closeModal, 450);
   }
 
   async function handleDeleteItem() {
@@ -628,11 +632,24 @@
     await deleteProductRemote(currentEditingItem.id);
     const filtered = getCatalog().filter(x => String(x.id) !== String(currentEditingItem.id));
     setCatalog(filtered);
-    if (typeof window.loadProducts === "function") {
-      window.loadProducts();
+    const itemsList = document.getElementById("itemsList");
+    if (itemsList) {
+      itemsList.innerHTML = filtered
+        .map(
+          (p) => `
+          <div class="row">
+            <div>
+              <b>${p.name}</b>
+              <div style="font-size:11px; color:#64748b;">${p.category} • ${Number(p.price || 0).toFixed(2)} ل.س • ${
+            p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"
+          }</div>
+            </div>
+          </div>`
+        )
+        .join("");
     }
     showModalMsg("تم حذف الصنف بنجاح.", false);
-    setTimeout(closeModal, 500);
+    setTimeout(closeModal, 450);
   }
 
   function enhanceMainAddFormCategory() {
@@ -647,7 +664,7 @@
       customInp.style.cssText = "display:none; margin-top:6px; width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1;";
       pCat.parentElement.appendChild(customInp);
 
-      customInp.addEventListener("blur", function () {
+      customInp.addEventListener("change", function () {
         const val = norm(customInp.value);
         if (val) {
           saveCustomCat(val);
@@ -690,22 +707,12 @@
     buildModal();
     enhanceMainAddFormCategory();
     bindListClicks();
-    fetchSalesIfNeeded();
   }
 
-  const obs = new MutationObserver(() => {
-    enhanceMainAddFormCategory();
-    bindListClicks();
-  });
-
-  if (document.body) {
-    obs.observe(document.body, { childList: true, subtree: true });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
   } else {
-    document.addEventListener("DOMContentLoaded", () => {
-      obs.observe(document.body, { childList: true, subtree: true });
-      init();
-    });
+    init();
   }
-
-  init();
+  setTimeout(enhanceMainAddFormCategory, 600);
 })();
