@@ -12,6 +12,24 @@
     return String(v || "").replace(/\s+/g, " ").trim();
   }
 
+  function styleActiveChip(bar, activeBtn) {
+    bar.querySelectorAll(".chip").forEach(btn => {
+      btn.classList.remove("active");
+      btn.style.removeProperty("background-color");
+      btn.style.removeProperty("background");
+      btn.style.removeProperty("color");
+      btn.style.removeProperty("border-color");
+    });
+
+    if (activeBtn) {
+      activeBtn.classList.add("active");
+      activeBtn.style.setProperty("background", "#ea580c", "important");
+      activeBtn.style.setProperty("background-color", "#ea580c", "important");
+      activeBtn.style.setProperty("color", "#ffffff", "important");
+      activeBtn.style.setProperty("border-color", "#ea580c", "important");
+    }
+  }
+
   function addIceCreamSelect() {
     const sel = document.getElementById("pCat");
     if (!sel) return;
@@ -28,21 +46,26 @@
     const bar = document.getElementById("catsBar");
     if (!bar) return;
 
-    const existingChips = Array.from(bar.querySelectorAll(".chip"));
-    const hasIceCream = existingChips.some(btn => norm(btn.textContent) === "آيس كريم");
+    // منع الزر الإضافي من دفع قياسات الصفحة أو المربعات
+    bar.style.setProperty("max-width", "100%", "important");
+    bar.style.setProperty("overflow-x", "auto", "important");
+    bar.style.setProperty("flex-wrap", "nowrap", "important");
 
-    if (!hasIceCream) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "chip";
-      btn.textContent = "آيس كريم";
-      btn.setAttribute("data-cat", "آيس كريم");
+    let iceBtn = Array.from(bar.querySelectorAll(".chip")).find(b => norm(b.textContent) === "آيس كريم");
+    if (!iceBtn) {
+      iceBtn = document.createElement("button");
+      iceBtn.type = "button";
+      iceBtn.className = "chip";
+      iceBtn.textContent = "آيس كريم";
+      iceBtn.setAttribute("data-cat", "آيس كريم");
+      iceBtn.style.setProperty("flex", "0 0 auto", "important");
 
-      const readyChip = existingChips.find(b => norm(b.textContent) === "مواد جاهزة");
+      const chips = Array.from(bar.querySelectorAll(".chip"));
+      const readyChip = chips.find(b => norm(b.textContent) === "مواد جاهزة");
       if (readyChip) {
-        bar.insertBefore(btn, readyChip);
+        bar.insertBefore(iceBtn, readyChip);
       } else {
-        bar.appendChild(btn);
+        bar.appendChild(iceBtn);
       }
     }
 
@@ -50,19 +73,37 @@
       if (btn.dataset.lumeraBound === "1") return;
       btn.dataset.lumeraBound = "1";
 
-      btn.addEventListener("click", function () {
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
         const chosen = norm(btn.getAttribute("data-cat") || btn.textContent || "الكل");
-        bar.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
-        btn.classList.add("active");
+        styleActiveChip(bar, btn);
 
         if (typeof window.setCat === "function") {
           window.setCat(chosen);
         }
 
+        // إذا كان القسم "آيس كريم" ولا يملك دالة خاصة في الكود الأصلي، فلتر العناصر الظاهرة بدقة
         setTimeout(() => {
           const grid = document.getElementById("itemsGrid");
-          if (chosen === "الكل" && grid && grid.children.length === 0 && typeof window.renderGrid === "function") {
-            window.renderGrid();
+          if (grid && chosen === "آيس كريم") {
+            const tiles = Array.from(grid.querySelectorAll(".tile"));
+            const matching = tiles.filter(t => {
+              const txt = norm(t.textContent);
+              return txt.includes("آيس كريم") || txt.includes("ايس كريم") || txt.includes("بوظة") || txt.includes("جيلاتي");
+            });
+            if (matching.length > 0) {
+              tiles.forEach(t => {
+                t.style.display = matching.includes(t) ? "" : "none";
+              });
+            } else {
+              tiles.forEach(t => {
+                t.style.display = "none";
+              });
+            }
+          } else if (grid) {
+            grid.querySelectorAll(".tile").forEach(t => {
+              t.style.display = "";
+            });
           }
           applyColors();
         }, 40);
