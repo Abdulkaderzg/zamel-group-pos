@@ -314,22 +314,151 @@
       ).join("") : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف</div>`;
     }
 
-    document.addEventListener("click", function (e) {
-      const row = e.target.closest("#itemsList [data-lumera-pid], #itemsList .row");
-      if (!row) return;
-      const pid = row.getAttribute("data-lumera-pid") || row.dataset.pid || row.dataset.id;
-      if (!pid) return;
+        (function setupDirectItemEditor() {
+      if (document.getElementById("zgItemModal")) return;
 
-      if (typeof window.openLumeraItemEditor === "function") {
-        window.openLumeraItemEditor(pid);
-      } else if (typeof window.editLumeraItem === "function") {
-        window.editLumeraItem(pid);
-      } else if (typeof window.openItemModal === "function") {
-        window.openItemModal(pid);
-      } else {
-        row.dispatchEvent(new CustomEvent("lumera:edit-item", { bubbles: true, detail: { id: pid } }));
+      const modal = document.createElement("div");
+      modal.id = "zgItemModal";
+      modal.style.cssText = "display:none; position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:9999; align-items:center; justify-content:center; padding:14px;";
+      modal.innerHTML = `
+        <div style="background:#fff; border:1px solid #cbd5e1; border-radius:12px; padding:14px; width:100%; max-width:420px; box-sizing:border-box;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3 style="margin:0; font-size:15px;">تعديل الصنف</h3>
+            <button type="button" id="zgCloseModal" class="sec sm">إغلاق</button>
+          </div>
+          <input type="hidden" id="zgEditId" />
+
+          <label for="zgEditName">اسم الصنف</label>
+          <input id="zgEditName" type="text" />
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div>
+              <label for="zgEditCat">القسم</label>
+              <select id="zgEditCat">
+                <option value="مشروبات">مشروبات</option>
+                <option value="وافل وكريب">وافل وكريب</option>
+                <option value="مواد جاهزة">مواد جاهزة</option>
+              </select>
+            </div>
+            <div>
+              <label for="zgEditPrice">السعر (ل.س)</label>
+              <input id="zgEditPrice" type="number" step="0.01" />
+            </div>
+          </div>
+
+          <label for="zgEditMode">نظام العدد</label>
+          <select id="zgEditMode">
+            <option value="inf">عدد لا نهائي</option>
+            <option value="qty">تحديد عدد</option>
+          </select>
+
+          <div id="zgEditQtyWrap" style="display:none;">
+            <label for="zgEditQty">العدد المتوفر</label>
+            <input id="zgEditQty" type="number" min="0" step="1" />
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:12px;">
+            <button type="button" id="zgSaveBtn" class="ok" style="flex:1; margin-top:0;">حفظ</button>
+            <button type="button" id="zgDelBtn" class="bad" style="flex:1; margin-top:0;">حذف</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      const modeEl = document.getElementById("zgEditMode");
+      const qtyWrap = document.getElementById("zgEditQtyWrap");
+      modeEl.addEventListener("change", () => {
+        qtyWrap.style.display = modeEl.value === "qty" ? "block" : "none";
+      });
+
+      document.getElementById("zgCloseModal").addEventListener("click", () => {
+        modal.style.display = "none";
+      });
+
+      function openEditorForId(id) {
+        const p = products.find(x => String(x.id) === String(id));
+        if (!p) return alert("تعذر العثور على الصنف");
+        document.getElementById("zgEditId").value = p.id;
+        document.getElementById("zgEditName").value = p.name || "";
+        document.getElementById("zgEditCat").value = p.category || "مشروبات";
+        document.getElementById("zgEditPrice").value = Number(p.price || 0);
+        modeEl.value = p.countable ? "qty" : "inf";
+        qtyWrap.style.display = p.countable ? "block" : "none";
+        document.getElementById("zgEditQty").value = p.countable ? Number(p.qty || 0) : 0;
+        modal.style.display = "flex";
       }
-    });
+
+      document.addEventListener("click", function (e) {
+        if (e.target.closest("#zgItemModal")) return;
+        const row = e.target.closest("#itemsList [data-lumera-pid], #itemsList .row");
+        if (!row) return;
+        const pid = row.getAttribute("data-lumera-pid") || row.dataset.pid || row.dataset.id;
+        if (pid) openEditorForId(pid);
+      });
+
+      document.getElementById("zgSaveBtn").addEventListener("click", async () => {
+        const id = document.getElementById("zgEditId").value;
+        const name = document.getElementById("zgEditName").value.trim();
+        const category = document.getElementById("zgEditCat").value;
+        const price = Number(document.getElementById("zgEditPrice").value);
+        const countable = modeEl.value === "qty";
+        const qty = countable ? Math.max(0, Math.floor(Number(document.getElementById("zgEditQty").value || 0))) : null;
+
+        if (!id || !name || isNaN(price) || price <= 0) {
+          return alert("يرجى إدخال اسم صحيح وسعر أكبر من صفر");
+        }
+
+        try {
+          const r = await fetch(`${BASE}/rest/v1/products?id=eq.${encodeURIComponent(id)}&store_id=eq.${encodeURIComponent(STORE)}`, {
+            method: "PATCH",
+            headers: hdr({ Prefer: "return=representation" }),
+            body: JSON.stringify({ name, category, sizes: [{ label: "عادي", price }] })
+          });
+          if (!r.ok) throw new Error(await r.text());
+
+          const m = getStockMap();
+          m[id] = { countable, qty };
+          saveStockMap(m);
+
+          modal.style.display = "none";
+          await loadProducts();
+        } catch (err) {
+          alert("فشل حفظ التعديل: " + err.message);
+        }
+      });
+
+      document.getElementById("zgDelBtn").addEventListener("click", async () => {
+        const id = document.getElementById("zgEditId").value;
+        if (!id) return;
+        if (!confirm("هل أنت متأكد من حذف هذا الصنف؟")) return;
+
+        try {
+          const soldRows = await getRows(`sales?store_id=eq.${encodeURIComponent(STORE)}&select=id,items`);
+          const usedInSales = (soldRows || []).some(s =>
+            Array.isArray(s.items) && s.items.some(it => String(it.id) === String(id))
+          );
+          if (usedInSales) {
+            return alert("لا يمكن حذف الصنف لأنه مسجل في فواتير مبيعات سابقة");
+          }
+
+          const r = await fetch(`${BASE}/rest/v1/products?id=eq.${encodeURIComponent(id)}&store_id=eq.${encodeURIComponent(STORE)}`, {
+            method: "DELETE",
+            headers: hdr()
+          });
+          if (!r.ok) throw new Error(await r.text());
+
+          const m = getStockMap();
+          delete m[id];
+          saveStockMap(m);
+
+          modal.style.display = "none";
+          await loadProducts();
+        } catch (err) {
+          alert("فشل حذف الصنف: " + err.message);
+        }
+      });
+    })();
+
 
     function editQty(id, d) {
       const p = products.find(x => x.id === id);
