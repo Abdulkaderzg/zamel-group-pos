@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <link rel="manifest" href="manifest.json" />
   <title>Zamel Group POS</title>
   <style>
@@ -9,12 +9,14 @@
       --accent: #ea580c;
       --accent-soft: #fff7ed;
     }
-    body { margin: 0; font-family: system-ui, sans-serif; background: #f1f5f9; color: #0f172a; padding-bottom: 76px; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden; font-family: system-ui, sans-serif; background: #f1f5f9; color: #0f172a; }
+    body { padding-bottom: 84px; }
     .hidden { display: none !important; }
-    .box { max-width: 460px; margin: 16px auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; }
+    .box { width: calc(100% - 24px); max-width: 460px; margin: 14px auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; }
     .wide { max-width: 1080px; }
     label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 4px; }
-    input, select, textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; color: #0f172a; font-family: inherit; }
+    input, select, textarea { width: 100%; max-width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; color: #0f172a; font-family: inherit; }
     button { border: none; border-radius: 8px; padding: 10px 12px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
     .main { width: 100%; margin-top: 10px; background: var(--accent); color: #fff; }
     .ok { width: 100%; margin-top: 10px; background: #16a34a; color: #fff; }
@@ -22,23 +24,22 @@
     .sec { background: #e2e8f0; color: #0f172a; }
     .sm { padding: 6px 10px; font-size: 12px; }
     .log { margin-top: 12px; background: #0f172a; color: #f8fafc; padding: 10px; border-radius: 8px; font-size: 12px; direction: ltr; text-align: left; white-space: pre-wrap; min-height: 60px; }
-    header { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #cbd5e1; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
-    .chip { padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    header { position: sticky; top: 0; z-index: 20; width: 100%; background: #fff; border-bottom: 1px solid #cbd5e1; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; -webkit-overflow-scrolling: touch; }
+    .chip { padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-size: 12px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
     .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .pos-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media (min-width: 820px) { .pos-grid { grid-template-columns: 1.6fr 1fr; align-items: start; } }
+    .pos-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    @media (min-width: 820px) { .pos-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; } }
     .items-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     @media (min-width: 640px) { .items-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    .tile { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; background: #fff; transition: transform .08s ease, border-color .12s ease; }
-    .tile:active { transform: scale(.98); }
+    .tile { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; background: #fff; word-break: break-word; }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #cbd5e1; font-size: 13px; }
     .row:last-child { border-bottom: none; }
-    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
-    @media (min-width: 640px) { .stats { grid-template-columns: repeat(5, 1fr); } }
+    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+    @media (min-width: 640px) { .stats { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
     .stat { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; text-align: center; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #cbd5e1; display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30; }
-    .nav button { background: none; color: #64748b; border-radius: 0; padding: 12px 4px; font-size: 12px; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; width: 100%; background: #fff; border-top: 1px solid #cbd5e1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); z-index: 40; }
+    .nav button { background: none; color: #64748b; border-radius: 0; padding: 12px 4px; font-size: 12px; white-space: nowrap; }
     .nav button.active { color: var(--accent); background: var(--accent-soft); }
     #itemsList button { display: none !important; }
     .zg-toast {
@@ -73,9 +74,8 @@
       padding: 14px;
       width: 100%;
       max-width: 460px;
-      max-height: 90vh;
+      max-height: 88vh;
       overflow-y: auto;
-      box-sizing: border-box;
     }
     .badge-void {
       display: inline-block;
@@ -115,39 +115,39 @@
     <input id="password" type="password" />
     <button type="button" class="main" onclick="doLogin()">دخول</button>
     <button type="button" class="sec" style="width:100%; margin-top:8px;" onclick="doPing()">فحص الاتصال بالسيرفر</button>
-    <div class="log" id="log">Ready v20...</div>
+    <div class="log" id="log">Ready v21...</div>
   </div>
 
   <div id="appView" class="hidden">
     <header>
-      <div>
-        <div id="brandHeaderName" style="font-weight:800; font-size:15px;">Lumera Café &amp; Waffles</div>
-        <div id="userInfo" style="font-size:11px; color:#64748b;"></div>
+      <div style="min-width:0;">
+        <div id="brandHeaderName" style="font-weight:800; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Lumera Café &amp; Waffles</div>
+        <div id="userInfo" style="font-size:11px; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
       </div>
-      <div style="display:flex; gap:6px; align-items:center;">
+      <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
         <button type="button" class="sec sm" onclick="openCameraScanner()">كاميرا باركود</button>
         <button type="button" class="sec sm" onclick="location.reload()">خروج</button>
       </div>
     </header>
 
     <section id="sec-pos" class="box wide pos-grid">
-      <div class="box wide" style="margin:0;">
-        <div style="display:grid; grid-template-columns:1fr auto; gap:8px; margin-bottom:8px;">
-          <input id="posSearch" type="text" placeholder="بحث بالاسم أو مسح الباركود (مسدس باركود / إدخال)..." oninput="renderGrid()" onkeydown="onPosBarcodeKey(event)" />
-          <button type="button" class="sec sm" onclick="document.getElementById('posSearch').value=''; renderGrid();">مسح</button>
+      <div class="box wide" style="margin:0; width:100%;">
+        <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:8px; margin-bottom:8px;">
+          <input id="posSearch" type="text" placeholder="ابحث بالاسم أو امسح الباركود..." oninput="renderGrid()" onkeydown="onPosBarcodeKey(event)" />
+          <button type="button" class="sec sm" onclick="clearPosSearch()">مسح</button>
         </div>
         <div id="catsBar" class="cats"></div>
         <div id="itemsGrid" class="items-grid"></div>
       </div>
 
-      <div class="box wide" style="margin:0;">
+      <div class="box wide" style="margin:0; width:100%;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <h3 style="margin:0; font-size:15px;">الفاتورة الحالية</h3>
           <button type="button" class="sec sm" onclick="clearCart()">تفريغ</button>
         </div>
         <div id="cartBox" style="margin-top:8px;">الفاتورة فارغة</div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+        <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:8px;">
           <div>
             <label for="discountPct">خصم (% لغاية 100%)</label>
             <input id="discountPct" type="number" min="0" max="100" step="0.1" placeholder="0" oninput="onDiscountInput()" />
@@ -188,7 +188,7 @@
       <label for="pName">اسم الصنف</label>
       <input id="pName" type="text" placeholder="مثال: لاتيه أو بسكوت أو شيبس أو بيبسي" />
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; margin-bottom:4px;">
             <label for="pCat" style="margin:0;">القسم</label>
@@ -206,7 +206,7 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
         <div>
           <label for="pStockMode">نظام العدد</label>
           <select id="pStockMode" onchange="toggleStockBox()">
@@ -231,7 +231,7 @@
 
     <section id="sec-finance" class="box wide hidden">
       <h3 style="margin:0 0 8px; font-size:15px;">المالية والمدوّر</h3>
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px;">
         <div><label for="dFrom">من تاريخ</label><input id="dFrom" type="date" /></div>
         <div><label for="dTo">إلى تاريخ</label><input id="dTo" type="date" /></div>
         <div>
@@ -349,7 +349,7 @@
       <label for="chkCustomerPhone">رقم واتساب الزبون (اختياري لإرسال الفاتورة)</label>
       <input id="chkCustomerPhone" type="text" placeholder="مثال: 9639..." />
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+      <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:12px;">
         <button type="button" class="ok" style="margin-top:0; grid-column:span 2;" onclick="confirmAndSaveSale(false)">تأكيد وحفظ الفاتورة</button>
         <button type="button" class="main" style="margin-top:0;" onclick="confirmAndSaveSale(true)">حفظ وطباعة</button>
         <button type="button" class="sec" style="margin-top:0;" onclick="saveAndSendWhatsapp()">حفظ وإرسال واتساب</button>
@@ -409,6 +409,36 @@
 
     let token = "", user = null, products = [], cart = [], sales = [], expenses = [], cat = "الكل", customTotal = null;
     let camStream = null, camTimer = null, lastPendingSale = null;
+
+    function isAnyModalOpen() {
+      return Array.from(document.querySelectorAll(".zg-modal-backdrop")).some(m => m.style.display === "flex");
+    }
+
+    function isPosActive() {
+      const appView = document.getElementById("appView");
+      const posSec = document.getElementById("sec-pos");
+      return appView && !appView.classList.contains("hidden") && posSec && !posSec.classList.contains("hidden") && !isAnyModalOpen();
+    }
+
+    function focusBarcodeInput() {
+      if (!isPosActive()) return;
+      const inp = document.getElementById("posSearch");
+      if (!inp) return;
+      setTimeout(() => {
+        if (!isPosActive()) return;
+        const active = document.activeElement;
+        if (!active || active === document.body || active === inp) {
+          inp.focus({ preventScroll: true });
+        }
+      }, 60);
+    }
+
+    function clearPosSearch() {
+      const inp = document.getElementById("posSearch");
+      if (inp) inp.value = "";
+      renderGrid();
+      focusBarcodeInput();
+    }
 
     function showToast(msg) {
       const el = document.getElementById("zgToast");
@@ -622,7 +652,10 @@
       });
       if (tab === "finance") loadFinance();
       if (tab === "items") populateCatSelect(document.getElementById("pCat"), document.getElementById("pCat")?.value);
-      if (tab === "pos") renderCats();
+      if (tab === "pos") {
+        renderCats();
+        focusBarcodeInput();
+      }
       if (tab === "settings") applySettingsToUI();
     }
 
@@ -656,6 +689,7 @@
           setToday();
           document.getElementById("carryVal").value = getCarry().toFixed(2);
           await loadProducts();
+          focusBarcodeInput();
           showToast("تم تسجيل الدخول");
         }
       } catch (e) { log("Login error: " + e.message); }
@@ -694,7 +728,7 @@
         `<button type="button" class="chip ${cat === c ? "active" : ""}" onclick="setCat('${String(c).replace(/'/g, "\\'")}')">${c}</button>`
       ).join("");
     }
-    function setCat(c) { cat = c; renderCats(); renderGrid(); }
+    function setCat(c) { cat = c; renderCats(); renderGrid(); focusBarcodeInput(); }
 
     function renderGrid() {
       const q = (document.getElementById("posSearch")?.value || "").trim().toLowerCase();
@@ -725,6 +759,7 @@
       const searchEl = document.getElementById("posSearch");
       if (searchEl && searchEl.value.trim() === clean) searchEl.value = "";
       renderGrid();
+      focusBarcodeInput();
       showToast(`تمت إضافة: ${found.name}`);
     }
 
@@ -787,6 +822,7 @@
       const videoEl = document.getElementById("zgCamVideo");
       if (videoEl) videoEl.srcObject = null;
       document.getElementById("zgCameraModal").style.display = "none";
+      focusBarcodeInput();
     }
 
     function renderList() {
@@ -840,7 +876,7 @@
           <label for="zgEditName">اسم الصنف</label>
           <input id="zgEditName" type="text" />
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; margin-bottom:4px;">
                 <label for="zgEditCat" style="margin:0;">القسم</label>
@@ -854,7 +890,7 @@
             </div>
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
             <div>
               <label for="zgEditCost">الكلفة (ل.س)</label>
               <input id="zgEditCost" type="number" min="0" step="0.01" placeholder="0.00" />
@@ -879,7 +915,7 @@
           </div>
 
           <label for="zgEditBarcode">الباركود (قابل للتعديل أو التوليد التلقائي)</label>
-          <div style="display:grid; grid-template-columns:1fr auto auto; gap:6px;">
+          <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto auto; gap:6px;">
             <input id="zgEditBarcode" type="text" placeholder="مثال: 29034367193" />
             <button type="button" id="zgGenBarcodeBtn" class="sec sm">توليد</button>
             <button type="button" id="zgPrintBarcodeBtn" class="sec sm">طباعة باركود</button>
@@ -1125,7 +1161,7 @@
     }
 
     function resetTotal() { customTotal = null; document.getElementById("customTotal").value = ""; renderCart(); }
-    function clearCart() { cart = []; document.getElementById("discountPct").value = ""; resetTotal(); }
+    function clearCart() { cart = []; document.getElementById("discountPct").value = ""; resetTotal(); focusBarcodeInput(); }
 
     async function addProduct() {
       const name = document.getElementById("pName").value.trim();
@@ -1205,6 +1241,7 @@
     function openCheckoutModal() {
       if (!cart.length) {
         showToast("الفاتورة فارغة");
+        focusBarcodeInput();
         return;
       }
       const t = getTotals();
@@ -1215,7 +1252,7 @@
       document.getElementById("chkInvNum").textContent = `#${invCode}`;
       document.getElementById("chkDueAmount").textContent = money(t.final);
       document.getElementById("chkPayMethod").value = defaultMethod;
-      document.getElementById("chkPaidCash").value = defaultMethod === "cash" ? t.final.toFixed(2) : t.final.toFixed(2);
+      document.getElementById("chkPaidCash").value = t.final.toFixed(2);
       document.getElementById("chkCustomerPhone").value = "";
 
       const quickWrap = document.getElementById("chkQuickAmounts");
@@ -1232,6 +1269,7 @@
 
     function closeCheckoutModal() {
       document.getElementById("zgCheckoutModal").style.display = "none";
+      focusBarcodeInput();
     }
 
     function onCheckoutMethodChange() {
