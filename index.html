@@ -39,6 +39,31 @@
     @media (min-width: 820px) { .pos-grid { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; } }
     .items-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     @media (min-width: 640px) { .items-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .inv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 640px) { .inv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 960px) { .inv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .inv-card {
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 10px;
+      background: var(--bg-subtle);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .inv-card:hover { background: var(--bg-surface); border-color: var(--accent); }
+    .inv-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+    .inv-cat-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .inv-stock-low { color: #dc2626 !important; font-weight: 800 !important; }
     .tile { border: 1px solid var(--border-soft); border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; background: var(--bg-subtle); word-break: break-word; }
     .tile:hover { background: var(--bg-surface); border-color: var(--accent); }
     .tile:focus, .tile:focus-visible { outline: 2px solid var(--accent); border-color: var(--accent); background: var(--accent-soft); }
@@ -87,6 +112,33 @@
       overflow-y: auto;
       box-shadow: 0 12px 28px rgba(15, 23, 42, .2);
     }
+    .cust-suggest-wrap { position: relative; }
+    .cust-suggest-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 10020;
+      background: var(--bg-surface);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      margin-top: 3px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, .16);
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .cust-suggest-item {
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      border-bottom: 1px dashed var(--border-soft);
+    }
+    .cust-suggest-item:last-child { border-bottom: none; }
+    .cust-suggest-item:hover { background: var(--accent-soft); }
     .badge-void {
       display: inline-block;
       background: #fee2e2;
@@ -247,7 +299,7 @@
       <button type="button" class="main" onclick="addProduct()">حفظ الصنف</button>
 
       <h3 style="margin:16px 0 8px; font-size:15px;">قائمة الجرد (اضغط على أي صنف للتعديل والباركود والطباعة)</h3>
-      <div id="itemsList"></div>
+      <div id="itemsList" class="inv-grid"></div>
     </section>
 
     <section id="sec-finance" class="box wide hidden">
@@ -462,13 +514,14 @@
       </div>
 
       <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:6px;">
-        <div>
+        <div class="cust-suggest-wrap">
           <label for="chkCustomerName">اسم الزبون (اختياري)</label>
-          <input id="chkCustomerName" type="text" placeholder="مثال: محمود" />
+          <input id="chkCustomerName" type="text" autocomplete="off" placeholder="اكتب أول حرفين للبحث..." oninput="onCheckoutCustomerNameInput()" onkeydown="onCheckoutCustomerNameKey(event)" onfocus="onCheckoutCustomerNameInput()" />
+          <div id="chkCustomerSuggest" class="cust-suggest-list hidden"></div>
         </div>
         <div>
           <label for="chkCustomerPhone">رقم واتساب الزبون</label>
-          <input id="chkCustomerPhone" type="text" placeholder="مثال: 9639..." />
+          <input id="chkCustomerPhone" type="text" autocomplete="off" placeholder="مثال: 9639..." onkeydown="onCheckoutCustomerPhoneKey(event)" />
         </div>
       </div>
 
@@ -536,6 +589,7 @@
     let selectedCustomerPhones = new Set();
     let lastAddedCartIndex = -1;
     let billDiscountPct = 0;
+    let currentCustomerMatches = [];
 
     function roundTo5(val) {
       const n = Number(val || 0);
@@ -752,6 +806,95 @@
         list.unshift(rec);
         saveCustomers(list);
         return rec;
+      }
+    }
+
+    function selectCustomerSuggestion(name, phone) {
+      const nameEl = document.getElementById("chkCustomerName");
+      const phoneEl = document.getElementById("chkCustomerPhone");
+      if (nameEl) nameEl.value = name || "";
+      if (phoneEl) phoneEl.value = normalizePhone(phone || "");
+      hideCustomerSuggestions();
+      if (phoneEl) phoneEl.focus();
+      showToast(`تم تعبئة بيانات ${name || "العميل"}`);
+    }
+
+    function hideCustomerSuggestions() {
+      const box = document.getElementById("chkCustomerSuggest");
+      if (box) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+      }
+      currentCustomerMatches = [];
+    }
+
+    function onCheckoutCustomerNameInput() {
+      const nameEl = document.getElementById("chkCustomerName");
+      const phoneEl = document.getElementById("chkCustomerPhone");
+      const box = document.getElementById("chkCustomerSuggest");
+      if (!nameEl || !box) return;
+
+      const q = nameEl.value.trim().toLowerCase();
+      if (q.length < 2) {
+        hideCustomerSuggestions();
+        return;
+      }
+
+      const list = deduplicateCustomers(getCustomers());
+      const matches = list.filter(c => String(c.name || "").toLowerCase().includes(q));
+      currentCustomerMatches = matches;
+
+      if (!matches.length) {
+        hideCustomerSuggestions();
+        return;
+      }
+
+      const exact = matches.find(c => String(c.name || "").trim().toLowerCase() === q);
+      if (exact && phoneEl && !phoneEl.value.trim()) {
+        phoneEl.value = normalizePhone(exact.phone || "");
+      }
+
+      box.innerHTML = matches.slice(0, 6).map((c, i) => {
+        const safeName = String(c.name || "عميل").replace(/'/g, "\\'");
+        const safePhone = normalizePhone(c.phone || "");
+        return `
+          <div class="cust-suggest-item" data-idx="${i}" onclick="selectCustomerSuggestion('${safeName}', '${safePhone}')">
+            <div>
+              <b>${c.name || "عميل"}</b>
+              <div style="font-size:11px; color:var(--ink-muted);">الزيارات: ${Number(c.visits || 0)}</div>
+            </div>
+            <span style="direction:ltr; font-weight:700; color:var(--accent);">${safePhone || "-"}</span>
+          </div>
+        `;
+      }).join("");
+      box.classList.remove("hidden");
+    }
+
+    function onCheckoutCustomerNameKey(e) {
+      const box = document.getElementById("chkCustomerSuggest");
+      if (!box || box.classList.contains("hidden")) return;
+      if (e.key === "Enter" && currentCustomerMatches.length > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        const first = currentCustomerMatches[0];
+        selectCustomerSuggestion(first.name, first.phone);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        hideCustomerSuggestions();
+      }
+    }
+
+    function onCheckoutCustomerPhoneKey(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        const phoneVal = normalizePhone(document.getElementById("chkCustomerPhone")?.value || "");
+        if (phoneVal.length >= 6) {
+          saveAndSendWhatsapp();
+        } else {
+          confirmAndSaveSale(false);
+        }
       }
     }
 
@@ -1323,6 +1466,15 @@
       });
     }
 
+    function renderStockLabel(p) {
+      if (!p.countable) {
+        return `<span style="font-size:14px; font-weight:800; color:var(--ink-muted);" title="عدد لا نهائي">∞</span>`;
+      }
+      const q = Number(p.qty ?? 0);
+      const isLow = q <= 10;
+      return `<span class="${isLow ? "inv-stock-low" : ""}" style="font-size:12px; font-weight:700; color:${isLow ? "#dc2626" : "var(--ink-muted)"};">${isLow ? `⚠ العدد: ${q}` : `العدد: ${q}`}</span>`;
+    }
+
     function renderGrid() {
       const list = getFilteredProducts();
       document.getElementById("itemsGrid").innerHTML = list.length ? list.map(p =>
@@ -1330,7 +1482,7 @@
           <div style="font-weight:800; font-size:13px;">${p.name}</div>
           <div style="color:var(--accent); font-weight:800; font-size:12px; margin-top:4px;">${money(p.price)}</div>
           <div style="font-size:10px; color:var(--ink-muted); margin-top:3px;">#${p.barcode || "-"}</div>
-          <div style="font-size:11px; color:var(--ink-muted); margin-top:2px;">${p.countable ? `العدد: ${p.qty ?? 0}` : "عدد لا نهائي"}</div>
+          <div style="margin-top:2px;">${renderStockLabel(p)}</div>
         </div>`
       ).join("") : `<div style="font-size:13px; color:var(--ink-muted);">لا توجد أصناف مطابقة.</div>`;
     }
@@ -1528,14 +1680,30 @@
     }
 
     function renderList() {
-      document.getElementById("itemsList").innerHTML = products.length ? products.map(p =>
-        `<div class="row" data-lumera-pid="${p.id}" style="cursor:pointer;">
-          <div>
-            <b>${p.name}</b>
-            <div style="font-size:11px; color:var(--ink-muted);">${p.category} • ${money(p.price)} • باركود: ${p.barcode || "-"} • ${p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"}</div>
+      const wrap = document.getElementById("itemsList");
+      wrap.className = "inv-grid";
+      wrap.innerHTML = products.length ? products.map(p => {
+        const q = Number(p.qty ?? 0);
+        const isLow = p.countable && q <= 10;
+        const stockHtml = !p.countable
+          ? `<span style="font-size:15px; font-weight:800; color:var(--ink-muted);" title="عدد لا نهائي">∞</span>`
+          : `<span class="${isLow ? "inv-stock-low" : ""}" style="font-size:12px;">${isLow ? `⚠ متبقي: ${q}` : `متبقي: ${q}`}</span>`;
+
+        return `
+          <div class="inv-card" data-lumera-pid="${p.id}">
+            <div class="inv-card-top">
+              <b style="font-size:13px;">${p.name}</b>
+              <span class="inv-cat-badge">${p.category}</span>
+            </div>
+            <div style="font-size:13px; font-weight:800; color:var(--accent);">${money(p.price)}</div>
+            <div style="font-size:11px; color:var(--ink-muted); direction:ltr; text-align:right;">#${p.barcode || "-"}</div>
+            <div style="margin-top:auto; padding-top:4px; border-top:1px dashed var(--border-soft); display:flex; justify-content:space-between; align-items:center;">
+              ${stockHtml}
+              <span style="font-size:10px; color:var(--ink-muted);">تعديل</span>
+            </div>
           </div>
-        </div>`
-      ).join("") : `<div style="font-size:13px; color:var(--ink-muted);">لا توجد أصناف</div>`;
+        `;
+      }).join("") : `<div style="font-size:13px; color:var(--ink-muted);">لا توجد أصناف</div>`;
     }
 
     function printBarcodeLabel(name, price, barcode) {
@@ -1702,6 +1870,9 @@
       }
 
       document.addEventListener("click", function (e) {
+        if (!e.target.closest("#chkCustomerName, #chkCustomerSuggest")) {
+          hideCustomerSuggestions();
+        }
         if (e.target.closest("#zgItemModal")) return;
         const row = e.target.closest("#itemsList [data-lumera-pid], #itemsList .row");
         if (!row) return;
@@ -2048,6 +2219,7 @@
       paidInp.value = String(roundTo5(t.final));
       document.getElementById("chkCustomerName").value = "";
       document.getElementById("chkCustomerPhone").value = "";
+      hideCustomerSuggestions();
 
       const quickWrap = document.getElementById("chkQuickAmounts");
       const baseAmt = roundTo5(t.final);
@@ -2068,6 +2240,7 @@
     }
 
     function closeCheckoutModal() {
+      hideCustomerSuggestions();
       document.getElementById("zgCheckoutModal").style.display = "none";
       focusBarcodeInput();
     }
@@ -2080,13 +2253,25 @@
       }
       if (e.key === "Enter") {
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+        const targetId = e.target && e.target.id ? e.target.id : "";
         if (tag === "textarea") return;
+        if (targetId === "chkCustomerName") return;
+        if (targetId === "chkCustomerPhone") {
+          e.preventDefault();
+          onCheckoutCustomerPhoneKey(e);
+          return;
+        }
         if (tag === "button") {
           const txt = (e.target.textContent || "").trim();
           if (txt.includes("طباعة") || txt.includes("واتساب")) return;
         }
         e.preventDefault();
-        confirmAndSaveSale(false);
+        const phoneVal = normalizePhone(document.getElementById("chkCustomerPhone")?.value || "");
+        if (document.activeElement === document.getElementById("chkCustomerPhone") && phoneVal.length >= 6) {
+          saveAndSendWhatsapp();
+        } else {
+          confirmAndSaveSale(false);
+        }
       }
     }
 
