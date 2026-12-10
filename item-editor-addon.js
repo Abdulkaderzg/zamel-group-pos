@@ -70,21 +70,23 @@
     try {
       const raw = localStorage.getItem(SESSION_KEY);
       let sess = raw ? JSON.parse(raw) : null;
-      if (!sess) {
+      const appView = document.getElementById("appView");
+      const loginView = document.getElementById("loginView");
+      const isAppVisible = appView && !appView.classList.contains("hidden");
+
+      if (!sess && isAppVisible) {
         const emailText =
           norm(document.getElementById("userInfo")?.textContent) ||
           norm(document.getElementById("email")?.value) ||
           "";
         sess = { loggedIn: true, email: emailText, savedAt: Date.now() };
         localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
-      } else if (!sess.loggedIn) {
+      } else if (sess && !sess.loggedIn && isAppVisible) {
         sess.loggedIn = true;
         localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
       }
 
-      const loginView = document.getElementById("loginView");
-      const appView = document.getElementById("appView");
-      if (loginView && appView && (sess.loggedIn || sess.access_token || localStorage.getItem(CATALOG_KEY))) {
+      if (loginView && appView && sess && (sess.loggedIn || sess.access_token)) {
         loginView.classList.add("hidden");
         appView.classList.remove("hidden");
       }
@@ -101,33 +103,6 @@
     } catch (_) {
       return [];
     }
-  }
-
-  function getCatalog() {
-    try {
-      const raw = localStorage.getItem(CATALOG_KEY);
-      if (raw) {
-        const arr = JSON.parse(raw);
-        if (Array.isArray(arr) && arr.length) {
-          window.__lumeraProducts = arr;
-          return arr;
-        }
-      }
-      if (Array.isArray(window.__lumeraProducts) && window.__lumeraProducts.length) {
-        return window.__lumeraProducts;
-      }
-      return [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function setCatalog(list) {
-    try {
-      const cleanList = Array.isArray(list) ? list : [];
-      window.__lumeraProducts = cleanList;
-      localStorage.setItem(CATALOG_KEY, JSON.stringify(cleanList));
-    } catch (_) {}
   }
 
   function getCostMap() {
@@ -155,6 +130,89 @@
   function saveStockMap(map) {
     try {
       localStorage.setItem(`zg_stock_${STORE_ID}`, JSON.stringify(map || {}));
+    } catch (_) {}
+  }
+
+  function extractItemsFromDom() {
+    const itemsList = document.getElementById("itemsList");
+    const stockMap = getStockMap();
+    const costMap = getCostMap();
+    if (!itemsList) return [];
+
+    const rows = Array.from(itemsList.querySelectorAll(".row"));
+    return rows
+      .map((row, idx) => {
+        const b = row.querySelector("b");
+        const name = norm(b ? b.textContent : "");
+        if (!name) return null;
+
+        const pid = row.getAttribute("data-lumera-pid") || `dom_item_${idx}_${name}`;
+        row.setAttribute("data-lumera-pid", pid);
+
+        const infoDiv = b && b.parentElement ? b.parentElement.querySelector("div") : null;
+        const infoText = norm(infoDiv ? infoDiv.textContent : "");
+        const parts = infoText.split("•").map((x) => norm(x));
+        const category = parts[0] || "مشروبات";
+        const priceMatch = (parts[1] || infoText).match(/([\d.]+)/);
+        const price = priceMatch ? Number(priceMatch[1]) : 0;
+
+        const s = stockMap[pid];
+        const countable = Boolean(s && s.countable) || (parts[2] ? parts[2].includes("متبقي") : false);
+        const qtyMatch = (parts[2] || "").match(/(\d+)/);
+        const qty = countable ? (s && s.qty !== undefined ? Number(s.qty) : qtyMatch ? Number(qtyMatch[1]) : 0) : null;
+        const cost = costMap[pid] !== undefined ? Number(costMap[pid]) : 0;
+
+        return { id: pid, name, category, price, cost, countable, qty };
+      })
+      .filter(Boolean);
+  }
+
+  function getCatalog() {
+    try {
+      const domItems = extractItemsFromDom();
+      const raw = localStorage.getItem(CATALOG_KEY);
+      const saved = raw ? JSON.parse(raw) : [];
+
+      if (domItems.length) {
+        const savedByName = new Map((Array.isArray(saved) ? saved : []).map((x) => [norm(x.name), x]));
+        const merged = domItems.map((d) => {
+          const prev = savedByName.get(norm(d.name));
+          if (prev && prev.id && !String(prev.id).startsWith("dom_item_")) {
+            return {
+              ...prev,
+              name: d.name,
+              category: d.category || prev.category,
+              price: d.price || prev.price,
+              cost: d.cost ?? prev.cost ?? 0,
+              countable: d.countable,
+              qty: d.qty
+            };
+          }
+          return d;
+        });
+        window.__lumeraProducts = merged;
+        localStorage.setItem(CATALOG_KEY, JSON.stringify(merged));
+        return merged;
+      }
+
+      if (Array.isArray(saved) && saved.length) {
+        window.__lumeraProducts = saved;
+        return saved;
+      }
+      if (Array.isArray(window.__lumeraProducts) && window.__lumeraProducts.length) {
+        return window.__lumeraProducts;
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function setCatalog(list) {
+    try {
+      const cleanList = Array.isArray(list) ? list : [];
+      window.__lumeraProducts = cleanList;
+      localStorage.setItem(CATALOG_KEY, JSON.stringify(cleanList));
     } catch (_) {}
   }
 
@@ -393,14 +451,21 @@
     });
     itemsList.querySelectorAll(".row").forEach((row) => {
       row.style.cursor = "pointer";
-      row.querySelectorAll("div").forEach((div) => {
-        if (!div.hasAttribute("data-lumera-line") && !div.querySelector("b")) {
-          const txt = norm(div.textContent);
-          if (txt.includes("تحديد عدد") || txt === "الكلفة" || txt.startsWith("الكلفة:")) {
-            div.remove();
-          }
+      const children = Array.from(row.children);
+      if (children.length > 1) {
+        for (let i = 1; i < children.length; i++) {
+          children[i].remove();
         }
-      });
+      }
+      const firstDiv = row.firstElementChild;
+      if (firstDiv) {
+        Array.from(firstDiv.children).forEach((ch) => {
+          const txt = norm(ch.textContent);
+          if (!ch.hasAttribute("data-lumera-line") && ch.tagName !== "B" && (txt.includes("تحديد عدد") || txt === "الكلفة")) {
+            ch.remove();
+          }
+        });
+      }
     });
   }
 
@@ -688,7 +753,7 @@
 
   async function patchProductRemote(id, name, category, price) {
     const sess = keepLoggedInSession();
-    if (!id || String(id).startsWith("local_")) return true;
+    if (!id || String(id).startsWith("local_") || String(id).startsWith("dom_item_")) return true;
 
     const headers = {
       "Content-Type": "application/json",
@@ -728,7 +793,7 @@
   }
 
   async function deleteProductRemote(id) {
-    if (!id || String(id).startsWith("local_")) return true;
+    if (!id || String(id).startsWith("local_") || String(id).startsWith("dom_item_")) return true;
     const sess = keepLoggedInSession();
     const headers = { apikey: API_KEY };
     if (sess?.access_token) {
@@ -867,120 +932,4 @@
     const pCat = document.getElementById("pCat");
     if (!pCat) return;
     let customInp = document.getElementById("lumeraMainNewCat");
-    if (!customInp && pCat.parentElement) {
-      customInp = document.createElement("input");
-      customInp.type = "text";
-      customInp.id = "lumeraMainNewCat";
-      customInp.placeholder = "اكتب اسم القسم الجديد";
-      customInp.style.cssText =
-        "display:none; margin-top:6px; width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1;";
-      pCat.parentElement.appendChild(customInp);
-
-      customInp.addEventListener("change", function () {
-        const val = norm(customInp.value);
-        if (val) {
-          saveCustomCat(val);
-          populateCategorySelect(pCat, val);
-          customInp.value = "";
-          customInp.style.display = "none";
-        }
-      });
-    }
-    populateCategorySelect(pCat, pCat.value || "آيس كريم");
-    bindAddCatOptionOnSelect(pCat, customInp);
-  }
-
-  function bindCatBarClicks() {
-    const bar = document.getElementById("catsBar");
-    if (!bar || bar.dataset.lumeraBarBound) return;
-    bar.dataset.lumeraBarBound = "1";
-
-    bar.addEventListener(
-      "click",
-      function (e) {
-        const chip = e.target.closest(".chip");
-        if (!chip) return;
-        const catName = norm(chip.textContent) || "الكل";
-        filterCashierByCategory(catName);
-      },
-      true
-    );
-  }
-
-  function bindLogoutAndLoginButtons() {
-    document.addEventListener(
-      "click",
-      function (e) {
-        const btn = e.target && e.target.closest("button");
-        if (!btn) return;
-        const txt = norm(btn.textContent);
-        const onclickAttr = btn.getAttribute("onclick") || "";
-        if (txt === "خروج" || txt === "تسجيل الخروج" || /logout/i.test(onclickAttr)) {
-          performLogout();
-        } else if (txt === "دخول" || txt === "تسجيل الدخول" || /doLogin\s*\(/.test(onclickAttr)) {
-          setUserLoggedOut(false);
-        }
-      },
-      true
-    );
-  }
-
-  function bindListClicks() {
-    const itemsList = document.getElementById("itemsList");
-    if (!itemsList || itemsList.dataset.lumeraEditBound) return;
-    itemsList.dataset.lumeraEditBound = "1";
-
-    itemsList.addEventListener("click", function (e) {
-      const row = e.target.closest(".row");
-      if (!row) return;
-      const rows = Array.from(itemsList.querySelectorAll(".row"));
-      const idx = rows.indexOf(row);
-      const catalog = getCatalog();
-      const pidAttr = row.getAttribute("data-lumera-pid");
-      const rowText = norm(row.textContent);
-
-      const matched =
-        (pidAttr && catalog.find((p) => String(p.id) === String(pidAttr))) ||
-        catalog.find((p) => p.name && rowText.startsWith(norm(p.name))) ||
-        catalog[idx] ||
-        null;
-
-      if (matched) {
-        openModalForItem(matched);
-      }
-    });
-  }
-
-  function init() {
-    const sess = keepLoggedInSession();
-    if (!sess && isUserLoggedOut()) return;
-
-    try {
-      const st = JSON.parse(localStorage.getItem(STATE_KEY) || "{}");
-      if (st && st.cat) currentActiveCat = norm(st.cat) || "الكل";
-    } catch (_) {}
-
-    injectCleanStyles();
-    buildModal();
-    observeItemsList();
-    bindCatBarClicks();
-    bindLogoutAndLoginButtons();
-    enhanceMainAddFormCategory();
-    bindListClicks();
-
-    const list = getCatalog();
-    syncAllCategoryChips();
-    if (list.length) {
-      renderItemsListAndGrid(list, getCostMap());
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
-  setTimeout(init, 600);
-  setTimeout(init, 1600);
-  setTimeout(init, 3000);
-})();
+    if (!customInp && pCat.
