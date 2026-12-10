@@ -14,7 +14,7 @@
     body { padding-bottom: 84px; }
     .hidden { display: none !important; }
     .box { width: calc(100% - 24px); max-width: 460px; margin: 14px auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; }
-    .wide { max-width: 1080px; }
+    .wide { max-width: 1120px; }
     label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 4px; }
     input, select, textarea { width: 100%; max-width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; color: #0f172a; font-family: inherit; }
     button { border: none; border-radius: 8px; padding: 10px 12px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
@@ -25,21 +25,22 @@
     .sm { padding: 6px 10px; font-size: 12px; }
     .log { margin-top: 12px; background: #0f172a; color: #f8fafc; padding: 10px; border-radius: 8px; font-size: 12px; direction: ltr; text-align: left; white-space: pre-wrap; min-height: 60px; }
     header { position: sticky; top: 0; z-index: 20; width: 100%; background: #fff; border-bottom: 1px solid #cbd5e1; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; -webkit-overflow-scrolling: touch; }
-    .chip { padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-size: 12px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    .cats { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; margin-bottom: 10px; }
+    .chip { padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-size: 12px; font-weight: 700; white-space: nowrap; }
     .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .pos-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-    @media (min-width: 820px) { .pos-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; } }
+    @media (min-width: 820px) { .pos-grid { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; } }
     .items-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     @media (min-width: 640px) { .items-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     .tile { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; background: #fff; word-break: break-word; }
+    .tile:focus, .tile:focus-visible { outline: 2px solid var(--accent); border-color: var(--accent); background: var(--accent-soft); }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #cbd5e1; font-size: 13px; }
     .row:last-child { border-bottom: none; }
     .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
     @media (min-width: 640px) { .stats { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
     .stat { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; text-align: center; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; width: 100%; background: #fff; border-top: 1px solid #cbd5e1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); z-index: 40; }
-    .nav button { background: none; color: #64748b; border-radius: 0; padding: 12px 4px; font-size: 12px; white-space: nowrap; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; width: 100%; background: #fff; border-top: 1px solid #cbd5e1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); z-index: 40; }
+    .nav button { background: none; color: #64748b; border-radius: 0; padding: 12px 2px; font-size: 12px; white-space: nowrap; }
     .nav button.active { color: var(--accent); background: var(--accent-soft); }
     #itemsList button { display: none !important; }
     .zg-toast {
@@ -73,7 +74,7 @@
       border-radius: 12px;
       padding: 14px;
       width: 100%;
-      max-width: 460px;
+      max-width: 480px;
       max-height: 88vh;
       overflow-y: auto;
     }
@@ -115,7 +116,7 @@
     <input id="password" type="password" />
     <button type="button" class="main" onclick="doLogin()">دخول</button>
     <button type="button" class="sec" style="width:100%; margin-top:8px;" onclick="doPing()">فحص الاتصال بالسيرفر</button>
-    <div class="log" id="log">Ready v21...</div>
+    <div class="log" id="log">Ready v22...</div>
   </div>
 
   <div id="appView" class="hidden">
@@ -133,8 +134,12 @@
     <section id="sec-pos" class="box wide pos-grid">
       <div class="box wide" style="margin:0; width:100%;">
         <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:8px; margin-bottom:8px;">
-          <input id="posSearch" type="text" placeholder="ابحث بالاسم أو امسح الباركود..." oninput="renderGrid()" onkeydown="onPosBarcodeKey(event)" />
+          <input id="posSearch" type="text" placeholder="ابحث بالاسم أو امسح الباركود (Tab للانتقال، Enter للاختيار)..." oninput="renderGrid()" onkeydown="onPosSearchKey(event)" />
           <button type="button" class="sec sm" onclick="clearPosSearch()">مسح</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+          <span style="font-size:12px; font-weight:700; color:#64748b;">الأقسام</span>
+          <button type="button" class="sec sm" onclick="promptAddCategory('pCat')">+ إضافة قسم</button>
         </div>
         <div id="catsBar" class="cats"></div>
         <div id="itemsGrid" class="items-grid"></div>
@@ -186,7 +191,7 @@
       </div>
 
       <label for="pName">اسم الصنف</label>
-      <input id="pName" type="text" placeholder="مثال: لاتيه أو بسكوت أو شيبس أو بيبسي" />
+      <input id="pName" type="text" placeholder="مثال: لاتيه أو ميلك شيك أو وافل نوتيلا" />
 
       <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
         <div>
@@ -196,8 +201,10 @@
           </div>
           <select id="pCat">
             <option value="مشروبات">مشروبات</option>
+            <option value="مشروبات باردة">مشروبات باردة</option>
+            <option value="ميلك شيك">ميلك شيك</option>
             <option value="وافل وكريب">وافل وكريب</option>
-            <option value="مواد جاهزة">مواد جاهزة</option>
+            <option value="ايس كريم">ايس كريم</option>
           </select>
         </div>
         <div>
@@ -275,6 +282,47 @@
       <div id="expList"></div>
     </section>
 
+    <section id="sec-customers" class="box wide hidden">
+      <h3 style="margin:0 0 8px; font-size:15px;">سجل العملاء ورسائل واتساب</h3>
+
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:10px; margin-bottom:12px;">
+        <div style="font-weight:800; font-size:13px; margin-bottom:6px;">إضافة أو تحديث عميل</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:8px;">
+          <div>
+            <label for="custNewName" style="margin-top:0;">اسم العميل</label>
+            <input id="custNewName" type="text" placeholder="مثال: أحمد" />
+          </div>
+          <div>
+            <label for="custNewPhone" style="margin-top:0;">رقم الواتساب</label>
+            <input id="custNewPhone" type="text" placeholder="مثال: 9639..." />
+          </div>
+        </div>
+        <button type="button" class="main" style="margin-top:8px;" onclick="addOrUpdateCustomerFromForm()">حفظ العميل</button>
+      </div>
+
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:10px; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+          <span style="font-weight:800; font-size:13px;">رسالة جماعية (عروض / تذكير)</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="sec sm" onclick="toggleSelectAllCustomers(true)">تحديد الكل</button>
+            <button type="button" class="sec sm" onclick="toggleSelectAllCustomers(false)">إلغاء التحديد</button>
+          </div>
+        </div>
+        <label for="bulkWaMsg" style="margin-top:4px;">نص الرسالة الجماعية</label>
+        <textarea id="bulkWaMsg" rows="3" placeholder="مثال: أهلاً بك في Lumera Café & Waffles، يسعدنا دعوتك لتجربة عروضنا الجديدة اليوم!"></textarea>
+        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+          <button type="button" class="ok" style="flex:1; margin-top:0;" onclick="startBulkWhatsapp()">إرسال للمحددين (واحداً تلو الآخر)</button>
+          <button type="button" class="sec" style="flex:1;" onclick="copyBulkPhones()">نسخ أرقام المحددين</button>
+        </div>
+        <div id="bulkWaStatus" style="font-size:12px; color:#64748b; margin-top:6px;"></div>
+      </div>
+
+      <label for="custSearch">بحث في العملاء (الاسم أو الرقم)</label>
+      <input id="custSearch" type="text" placeholder="ابحث بالاسم أو رقم الواتساب..." oninput="renderCustomers()" />
+
+      <div id="customersList" style="margin-top:10px;"></div>
+    </section>
+
     <section id="sec-settings" class="box wide hidden">
       <h3 style="margin:0 0 8px; font-size:15px;">إعدادات المحل والواجهة</h3>
       <label for="setShopName">اسم المحل / الكافيه</label>
@@ -305,12 +353,30 @@
       <button type="button" id="t-pos" class="active" onclick="goTab('pos')">الكاشير</button>
       <button type="button" id="t-items" onclick="goTab('items')">الأصناف</button>
       <button type="button" id="t-finance" onclick="goTab('finance')">المالية</button>
+      <button type="button" id="t-customers" onclick="goTab('customers')">العملاء</button>
       <button type="button" id="t-settings" onclick="goTab('settings')">الإعدادات</button>
     </nav>
   </div>
 
+  <!-- نافذة تحديد العدد السريعة عند ضغط Enter على صنف -->
+  <div id="zgQtyModal" class="zg-modal-backdrop">
+    <div class="zg-modal-card" style="max-width:340px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 id="qtyModalTitle" style="margin:0; font-size:15px;">تحديد العدد</h3>
+        <button type="button" class="sec sm" onclick="closeQtyModal(true)">إغلاق</button>
+      </div>
+      <input type="hidden" id="qtyModalProductId" />
+      <label for="qtyModalInput">العدد المطلوب</label>
+      <input id="qtyModalInput" type="number" min="1" step="1" value="1" onkeydown="onQtyModalKey(event)" />
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button type="button" class="ok" style="flex:1; margin-top:0;" onclick="confirmQtyModal()">تأكيد</button>
+        <button type="button" class="sec" style="flex:1;" onclick="closeQtyModal(true)">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <!-- نافذة إتمام البيع والآلة الحاسبة -->
-  <div id="zgCheckoutModal" class="zg-modal-backdrop">
+  <div id="zgCheckoutModal" class="zg-modal-backdrop" onkeydown="onCheckoutModalKey(event)">
     <div class="zg-modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <h3 style="margin:0; font-size:15px;">إتمام البيع والحساب</h3>
@@ -346,8 +412,16 @@
         </div>
       </div>
 
-      <label for="chkCustomerPhone">رقم واتساب الزبون (اختياري لإرسال الفاتورة)</label>
-      <input id="chkCustomerPhone" type="text" placeholder="مثال: 9639..." />
+      <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:6px;">
+        <div>
+          <label for="chkCustomerName">اسم الزبون (اختياري)</label>
+          <input id="chkCustomerName" type="text" placeholder="مثال: محمود" />
+        </div>
+        <div>
+          <label for="chkCustomerPhone">رقم واتساب الزبون</label>
+          <input id="chkCustomerPhone" type="text" placeholder="مثال: 9639..." />
+        </div>
+      </div>
 
       <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:12px;">
         <button type="button" class="ok" style="margin-top:0; grid-column:span 2;" onclick="confirmAndSaveSale(false)">تأكيد وحفظ الفاتورة</button>
@@ -406,9 +480,11 @@
     const BASE = "https://ltdyfuudhudgrxbiujea.supabase.co";
     const KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
     const STORE = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
+    const DEFAULT_CATEGORIES = ["مشروبات", "مشروبات باردة", "ميلك شيك", "وافل وكريب", "ايس كريم"];
 
     let token = "", user = null, products = [], cart = [], sales = [], expenses = [], cat = "الكل", customTotal = null;
     let camStream = null, camTimer = null, lastPendingSale = null;
+    let selectedCustomerPhones = new Set();
 
     function isAnyModalOpen() {
       return Array.from(document.querySelectorAll(".zg-modal-backdrop")).some(m => m.style.display === "flex");
@@ -501,6 +577,195 @@
       showToast("تم حفظ الإعدادات");
     }
 
+    function customersKey() { return `zg_customers_${STORE}`; }
+    function getCustomers() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(customersKey()) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+    function saveCustomers(arr) {
+      localStorage.setItem(customersKey(), JSON.stringify(arr));
+    }
+
+    function cleanPhone(raw) {
+      return String(raw || "").replace(/\D/g, "");
+    }
+
+    function upsertCustomer(name, phone, amountSpent = 0) {
+      const digits = cleanPhone(phone);
+      const cleanName = String(name || "").trim();
+      if (!digits && !cleanName) return null;
+      const list = getCustomers();
+      const idx = digits ? list.findIndex(c => cleanPhone(c.phone) === digits) : -1;
+      const nowIso = new Date().toISOString();
+
+      if (idx >= 0) {
+        const cur = list[idx];
+        list[idx] = {
+          ...cur,
+          name: cleanName || cur.name || "عميل",
+          phone: digits || cur.phone,
+          visits: Number(cur.visits || 0) + (amountSpent > 0 ? 1 : 0),
+          totalSpent: Number(cur.totalSpent || 0) + Number(amountSpent || 0),
+          lastVisit: nowIso
+        };
+        saveCustomers(list);
+        return list[idx];
+      } else {
+        const rec = {
+          id: `cust-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          name: cleanName || "عميل",
+          phone: digits,
+          visits: amountSpent > 0 ? 1 : 0,
+          totalSpent: Number(amountSpent || 0),
+          lastVisit: nowIso
+        };
+        list.unshift(rec);
+        saveCustomers(list);
+        return rec;
+      }
+    }
+
+    function addOrUpdateCustomerFromForm() {
+      const name = document.getElementById("custNewName").value.trim();
+      const phone = document.getElementById("custNewPhone").value.trim();
+      if (!cleanPhone(phone)) {
+        showToast("أدخل رقم واتساب صحيح");
+        return;
+      }
+      upsertCustomer(name || "عميل", phone, 0);
+      document.getElementById("custNewName").value = "";
+      document.getElementById("custNewPhone").value = "";
+      renderCustomers();
+      showToast("تم حفظ بيانات العميل");
+    }
+
+    function deleteCustomer(phone) {
+      const digits = cleanPhone(phone);
+      const list = getCustomers().filter(c => cleanPhone(c.phone) !== digits);
+      selectedCustomerPhones.delete(digits);
+      saveCustomers(list);
+      renderCustomers();
+      showToast("تم حذف العميل");
+    }
+
+    function toggleCustomerSelection(phone, checked) {
+      const digits = cleanPhone(phone);
+      if (!digits) return;
+      if (checked) selectedCustomerPhones.add(digits);
+      else selectedCustomerPhones.delete(digits);
+    }
+
+    function toggleSelectAllCustomers(selectAll) {
+      selectedCustomerPhones.clear();
+      if (selectAll) {
+        getCustomers().forEach(c => {
+          const d = cleanPhone(c.phone);
+          if (d) selectedCustomerPhones.add(d);
+        });
+      }
+      renderCustomers();
+    }
+
+    function sendSingleWhatsappToCustomer(phone, name) {
+      const digits = cleanPhone(phone);
+      if (!digits) {
+        showToast("لا يوجد رقم صالح لهذا العميل");
+        return;
+      }
+      const customText = (document.getElementById("bulkWaMsg")?.value || "").trim();
+      const s = getSettings();
+      const text = customText
+        ? customText.replace(/\{name\}/g, name || "عميلنا العزيز")
+        : `مرحباً ${name || ""} من ${s.shopName}! نتشرف بخدمتكم دائماً.`;
+      window.open(`https://wa.me/${digits}?text=${encodeURIComponent(text)}`, "_blank");
+    }
+
+    function copyBulkPhones() {
+      const phones = Array.from(selectedCustomerPhones);
+      if (!phones.length) {
+        showToast("اختر عميلاً واحداً على الأقل");
+        return;
+      }
+      navigator.clipboard?.writeText(phones.join(", ")).catch(() => {});
+      showToast(`تم نسخ ${phones.length} أرقام`);
+    }
+
+    function startBulkWhatsapp() {
+      const phones = Array.from(selectedCustomerPhones);
+      const msg = (document.getElementById("bulkWaMsg")?.value || "").trim();
+      const statusEl = document.getElementById("bulkWaStatus");
+      if (!phones.length) {
+        showToast("اختر عميلاً واحداً على الأقل");
+        return;
+      }
+      if (!msg) {
+        showToast("اكتب نص الرسالة الجماعية أولاً");
+        return;
+      }
+      const customers = getCustomers();
+      let idx = 0;
+
+      function sendNext() {
+        if (idx >= phones.length) {
+          if (statusEl) statusEl.textContent = `تم فتح جميع محادثات المحددين (${phones.length}).`;
+          showToast("اكتمل تجهيز الإرسال الجماعي");
+          return;
+        }
+        const ph = phones[idx];
+        const cust = customers.find(c => cleanPhone(c.phone) === ph);
+        const personalized = msg.replace(/\{name\}/g, cust?.name || "عميلنا العزيز");
+        if (statusEl) statusEl.textContent = `جاري فتح ${idx + 1} من ${phones.length}: ${cust?.name || ph}`;
+        window.open(`https://wa.me/${ph}?text=${encodeURIComponent(personalized)}`, "_blank");
+        idx += 1;
+        if (idx < phones.length) {
+          setTimeout(sendNext, 1300);
+        } else if (statusEl) {
+          statusEl.textContent = `تم تجهيز ${phones.length} محادثة.`;
+        }
+      }
+
+      sendNext();
+    }
+
+    function renderCustomers() {
+      const q = (document.getElementById("custSearch")?.value || "").trim().toLowerCase();
+      const list = getCustomers().filter(c => {
+        if (!q) return true;
+        return String(c.name || "").toLowerCase().includes(q) || String(c.phone || "").includes(q);
+      });
+
+      const wrap = document.getElementById("customersList");
+      if (!wrap) return;
+      if (!list.length) {
+        wrap.innerHTML = `<div style="font-size:13px; color:#64748b;">لا يوجد عملاء مسجلون بعد.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = list.map(c => {
+        const digits = cleanPhone(c.phone);
+        const checked = selectedCustomerPhones.has(digits) ? "checked" : "";
+        return `
+          <div class="row">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              <input type="checkbox" ${checked} onchange="toggleCustomerSelection('${digits}', this.checked)" style="width:auto;" />
+              <div style="min-width:0;">
+                <b>${c.name || "عميل"}</b> • <span style="direction:ltr; display:inline-block;">${digits || "-"}</span>
+                <div style="font-size:11px; color:#64748b;">الفواتير: ${Number(c.visits || 0)} • الإجمالي: ${money(c.totalSpent || 0)}</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button type="button" class="ok sm" style="margin-top:0;" onclick="sendSingleWhatsappToCustomer('${digits}', '${String(c.name || "").replace(/'/g, "\\'")}')">واتساب</button>
+              <button type="button" class="bad sm" style="margin-top:0;" onclick="deleteCustomer('${digits}')">حذف</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function exportBackup() {
       const keys = [
         `zg_stock_${STORE}`,
@@ -509,6 +774,7 @@
         `zg_custom_cats_${STORE}`,
         `zg_carry_${STORE}`,
         `zg_invoice_meta_${STORE}`,
+        customersKey(),
         settingsKey(),
         "zg_lumera_catalog_v2"
       ];
@@ -580,12 +846,9 @@
     function saveCustomCats(arr) { localStorage.setItem(customCatsKey(), JSON.stringify(arr)); }
 
     function getAllCategories(extraCat) {
-      const set = new Set(["مشروبات", "وافل وكريب", "مواد جاهزة"]);
+      const set = new Set(DEFAULT_CATEGORIES);
       getCustomCats().forEach(c => {
         if (c && String(c).trim()) set.add(String(c).trim());
-      });
-      (products || []).forEach(p => {
-        if (p && p.category && String(p.category).trim()) set.add(String(p.category).trim());
       });
       if (extraCat && String(extraCat).trim()) set.add(String(extraCat).trim());
       return Array.from(set);
@@ -602,7 +865,7 @@
 
     function syncAllCategoryViews(selectedCat) {
       const pCat = document.getElementById("pCat");
-      const prevPCat = selectedCat || (pCat ? pCat.value : "مشروبات");
+      const prevPCat = selectedCat || (pCat ? pCat.value : DEFAULT_CATEGORIES[0]);
       populateCatSelect(pCat, prevPCat);
 
       const editCat = document.getElementById("zgEditCat");
@@ -620,10 +883,12 @@
     function addCategoryName(rawName) {
       if (!rawName || !String(rawName).trim()) return "";
       const clean = String(rawName).trim();
-      const custom = getCustomCats();
-      if (!custom.includes(clean)) {
-        custom.push(clean);
-        saveCustomCats(custom);
+      if (!DEFAULT_CATEGORIES.includes(clean)) {
+        const custom = getCustomCats();
+        if (!custom.includes(clean)) {
+          custom.push(clean);
+          saveCustomCats(custom);
+        }
       }
       syncAllCategoryViews(clean);
       return clean;
@@ -646,11 +911,12 @@
     }
 
     function goTab(tab) {
-      ["pos", "items", "finance", "settings"].forEach(id => {
+      ["pos", "items", "finance", "customers", "settings"].forEach(id => {
         document.getElementById("sec-" + id).classList.toggle("hidden", id !== tab);
         document.getElementById("t-" + id).classList.toggle("active", id === tab);
       });
       if (tab === "finance") loadFinance();
+      if (tab === "customers") renderCustomers();
       if (tab === "items") populateCatSelect(document.getElementById("pCat"), document.getElementById("pCat")?.value);
       if (tab === "pos") {
         renderCats();
@@ -730,21 +996,130 @@
     }
     function setCat(c) { cat = c; renderCats(); renderGrid(); focusBarcodeInput(); }
 
-    function renderGrid() {
+    function getFilteredProducts() {
       const q = (document.getElementById("posSearch")?.value || "").trim().toLowerCase();
-      const list = products.filter(p => {
+      return products.filter(p => {
         const matchCat = cat === "الكل" || p.category === cat;
         const matchQ = !q || String(p.name || "").toLowerCase().includes(q) || String(p.barcode || "").toLowerCase().includes(q);
         return matchCat && matchQ;
       });
+    }
+
+    function renderGrid() {
+      const list = getFilteredProducts();
       document.getElementById("itemsGrid").innerHTML = list.length ? list.map(p =>
-        `<div class="tile" onclick="addCart('${p.id}')">
+        `<div class="tile" tabindex="0" data-pid="${p.id}" onclick="addCart('${p.id}')" onkeydown="onTileKey(event, '${p.id}')">
           <div style="font-weight:800; font-size:13px;">${p.name}</div>
           <div style="color:var(--accent); font-weight:800; font-size:12px; margin-top:4px;">${money(p.price)}</div>
           <div style="font-size:10px; color:#64748b; margin-top:3px;">#${p.barcode || "-"}</div>
           <div style="font-size:11px; color:#64748b; margin-top:2px;">${p.countable ? `العدد: ${p.qty ?? 0}` : "عدد لا نهائي"}</div>
         </div>`
       ).join("") : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف مطابقة.</div>`;
+    }
+
+    function focusFirstTile() {
+      const first = document.querySelector("#itemsGrid .tile");
+      if (first) {
+        first.focus({ preventScroll: false });
+        return true;
+      }
+      return false;
+    }
+
+    function onPosSearchKey(e) {
+      if (e.key === "Enter") {
+        const val = e.target.value.trim();
+        if (!val) return;
+        const exactMatch = products.find(p => String(p.barcode || "").trim() === val);
+        if (exactMatch) {
+          e.preventDefault();
+          handleBarcodeScanned(val);
+          return;
+        }
+        const filtered = getFilteredProducts();
+        if (filtered.length > 0) {
+          e.preventDefault();
+          openQtyModal(filtered[0].id, 1, true);
+        }
+        return;
+      }
+      if (e.key === "Tab" && !e.shiftKey) {
+        if (focusFirstTile()) {
+          e.preventDefault();
+        }
+      } else if (e.key === "ArrowDown") {
+        if (focusFirstTile()) {
+          e.preventDefault();
+        }
+      }
+    }
+
+    function onTileKey(e, pid) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        openQtyModal(pid, 1, true);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        focusBarcodeInput();
+      }
+    }
+
+    function openQtyModal(pid, defaultQty = 1, clearSearchAfter = false) {
+      const p = products.find(x => x.id === pid);
+      if (!p) return;
+      openQtyModal._clearSearch = clearSearchAfter;
+      document.getElementById("qtyModalProductId").value = p.id;
+      document.getElementById("qtyModalTitle").textContent = `عدد: ${p.name}`;
+      const inp = document.getElementById("qtyModalInput");
+      inp.value = String(defaultQty || 1);
+      document.getElementById("zgQtyModal").style.display = "flex";
+      setTimeout(() => {
+        inp.focus();
+        inp.select();
+      }, 30);
+    }
+
+    function closeQtyModal(returnToSearch = false) {
+      document.getElementById("zgQtyModal").style.display = "none";
+      if (openQtyModal._clearSearch) {
+        const searchEl = document.getElementById("posSearch");
+        if (searchEl) searchEl.value = "";
+        renderGrid();
+      }
+      openQtyModal._clearSearch = false;
+      if (returnToSearch) focusBarcodeInput();
+    }
+
+    function onQtyModalKey(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        confirmQtyModal();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeQtyModal(true);
+      }
+    }
+
+    function confirmQtyModal() {
+      const pid = document.getElementById("qtyModalProductId").value;
+      const qtyVal = Math.max(1, Math.floor(Number(document.getElementById("qtyModalInput").value || 1)));
+      const p = products.find(x => x.id === pid);
+      if (!p) return;
+      if (p.countable && qtyVal > Number(p.qty || 0)) {
+        showToast(`المتوفر من ${p.name}: ${Number(p.qty || 0)}`);
+        return;
+      }
+      const ex = cart.find(x => x.id === p.id);
+      const nextTotal = (ex ? ex.qty : 0) + qtyVal;
+      if (p.countable && nextTotal > Number(p.qty || 0)) {
+        showToast(`المتوفر من ${p.name}: ${Number(p.qty || 0)}`);
+        return;
+      }
+      if (ex) ex.qty = nextTotal;
+      else cart.push({ id: p.id, name: p.name, price: p.price, cost: Number(p.cost || 0), qty: qtyVal, countable: p.countable });
+      resetTotal();
+      closeQtyModal(true);
+      showToast(`تمت إضافة ${p.name} × ${qtyVal}`);
     }
 
     function handleBarcodeScanned(code) {
@@ -761,18 +1136,6 @@
       renderGrid();
       focusBarcodeInput();
       showToast(`تمت إضافة: ${found.name}`);
-    }
-
-    function onPosBarcodeKey(e) {
-      if (e.key === "Enter") {
-        const val = e.target.value.trim();
-        if (!val) return;
-        const exactMatch = products.find(p => String(p.barcode || "").trim() === val);
-        if (exactMatch) {
-          e.preventDefault();
-          handleBarcodeScanned(val);
-        }
-      }
     }
 
     async function openCameraScanner() {
@@ -1200,10 +1563,13 @@
     async function seedItems() {
       const preset = [
         { name: "لاتيه", category: "مشروبات", price: 180, countable: false, qty: null },
+        { name: "آيس لاتيه بارد", category: "مشروبات باردة", price: 220, countable: false, qty: null },
+        { name: "ميلك شيك فانيلا", category: "ميلك شيك", price: 250, countable: false, qty: null },
         { name: "وافل نوتيلا", category: "وافل وكريب", price: 280, countable: false, qty: null },
-        { name: "بسكوت", category: "مواد جاهزة", price: 100, countable: true, qty: 20 },
-        { name: "شيبس", category: "مواد جاهزة", price: 120, countable: true, qty: 15 },
-        { name: "بيبسي", category: "مواد جاهزة", price: 110, countable: true, qty: 24 }
+        { name: "بوظة آيس كريم", category: "ايس كريم", price: 150, countable: false, qty: null },
+        { name: "بسكوت", category: "مشروبات", price: 100, countable: true, qty: 20 },
+        { name: "شيبس", category: "مشروبات", price: 120, countable: true, qty: 15 },
+        { name: "بيبسي", category: "مشروبات باردة", price: 110, countable: true, qty: 24 }
       ];
       const names = new Set(products.map(p => p.name));
       for (const item of preset) {
@@ -1252,7 +1618,9 @@
       document.getElementById("chkInvNum").textContent = `#${invCode}`;
       document.getElementById("chkDueAmount").textContent = money(t.final);
       document.getElementById("chkPayMethod").value = defaultMethod;
-      document.getElementById("chkPaidCash").value = t.final.toFixed(2);
+      const paidInp = document.getElementById("chkPaidCash");
+      paidInp.value = t.final.toFixed(2);
+      document.getElementById("chkCustomerName").value = "";
       document.getElementById("chkCustomerPhone").value = "";
 
       const quickWrap = document.getElementById("chkQuickAmounts");
@@ -1265,11 +1633,35 @@
       onCheckoutMethodChange();
       calcChange();
       document.getElementById("zgCheckoutModal").style.display = "flex";
+      setTimeout(() => {
+        if (document.getElementById("chkPayMethod").value === "cash") {
+          paidInp.focus();
+          paidInp.select();
+        }
+      }, 40);
     }
 
     function closeCheckoutModal() {
       document.getElementById("zgCheckoutModal").style.display = "none";
       focusBarcodeInput();
+    }
+
+    function onCheckoutModalKey(e) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeCheckoutModal();
+        return;
+      }
+      if (e.key === "Enter") {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+        if (tag === "textarea") return;
+        if (tag === "button") {
+          const txt = (e.target.textContent || "").trim();
+          if (txt.includes("طباعة") || txt.includes("واتساب")) return;
+        }
+        e.preventDefault();
+        confirmAndSaveSale(false);
+      }
     }
 
     function onCheckoutMethodChange() {
@@ -1300,6 +1692,7 @@
       const method = document.getElementById("chkPayMethod").value || "cash";
       const paidCash = Number(document.getElementById("chkPaidCash").value || t.final);
       const changeAmt = method === "cash" ? Math.max(0, paidCash - t.final) : 0;
+      const customerName = (document.getElementById("chkCustomerName").value || "").trim();
       const customerPhone = (document.getElementById("chkCustomerPhone").value || "").trim();
       const nextSeq = getNextInvoiceSeq();
       const invCode = formatInvoiceNumber(nextSeq);
@@ -1324,6 +1717,11 @@
       }
       saveStockMap(m);
 
+      if (cleanPhone(customerPhone) || customerName) {
+        upsertCustomer(customerName || "عميل", customerPhone, t.final);
+        renderCustomers();
+      }
+
       const saleId = createdSale?.id || `local-${Date.now()}`;
       const metaMap = getInvMetaMap();
       metaMap[saleId] = {
@@ -1331,6 +1729,7 @@
         code: invCode,
         paidCash,
         changeAmt,
+        customerName,
         customerPhone,
         voided: false,
         createdAt: createdSale?.created_at || new Date().toISOString()
@@ -1345,6 +1744,7 @@
         payment_method: method,
         paidCash,
         changeAmt,
+        customerName,
         customerPhone,
         created_at: createdSale?.created_at || new Date().toISOString()
       };
@@ -1369,6 +1769,7 @@
       const payLabel = saved.payment_method === "cash" ? "نقدي" : "فيزا / بطاقة";
       const text = [
         `*${s.shopName}*`,
+        saved.customerName ? `العميل: ${saved.customerName}` : "",
         `رقم الفاتورة: *#${saved.code}*`,
         `التاريخ: ${new Date(saved.created_at).toLocaleString("ar-SY")}`,
         "------------------",
@@ -1379,7 +1780,7 @@
         saved.payment_method === "cash" ? `المدفوع: ${money(saved.paidCash)} | الباقي: ${money(saved.changeAmt)}` : ""
       ].filter(Boolean).join("\n");
 
-      const phoneClean = (saved.customerPhone || "").replace(/\D/g, "");
+      const phoneClean = cleanPhone(saved.customerPhone);
       const url = phoneClean
         ? `https://wa.me/${phoneClean}?text=${encodeURIComponent(text)}`
         : `https://wa.me/?text=${encodeURIComponent(text)}`;
@@ -1679,6 +2080,7 @@
     }
 
     applySettingsToUI();
+    renderCustomers();
   </script>
 </body>
 </html>
