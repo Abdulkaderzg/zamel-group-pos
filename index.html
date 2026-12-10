@@ -300,20 +300,17 @@
       ).join("") : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف بعد. أضف صنفاً أو اضغط زر الإضافة الجاهزة.</div>`;
     }
 
-    function renderList() {
+        function renderList() {
       document.getElementById("itemsList").innerHTML = products.length ? products.map(p =>
-        `<div class="row">
-          <div><b>${p.name}</b><div style="font-size:11px; color:#64748b;">${p.category} • ${money(p.price)} • ${p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"}</div></div>
-          <div style="display:flex; gap:5px;">
-            ${p.countable
-              ? `<button type="button" class="sec sm" onclick="editQty('${p.id}', -1)">-1</button>
-                 <button type="button" class="sec sm" onclick="editQty('${p.id}', 1)">+1</button>
-                 <button type="button" class="sec sm" onclick="setQtyPrompt('${p.id}')">جرد</button>`
-              : `<button type="button" class="sec sm" onclick="setQtyPrompt('${p.id}')">تحديد عدد</button>`}
+        `<div class="row" data-lumera-pid="${p.id}" style="cursor:pointer;">
+          <div>
+            <b>${p.name}</b>
+            <div style="font-size:11px; color:#64748b;">${p.category} • ${money(p.price)} • ${p.countable ? `متبقي: ${p.qty ?? 0}` : "عدد لا نهائي"}</div>
           </div>
         </div>`
       ).join("") : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف</div>`;
     }
+
 
     function editQty(id, d) {
       const p = products.find(x => x.id === id);
