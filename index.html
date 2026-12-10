@@ -314,6 +314,22 @@
       ).join("") : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف</div>`;
     }
 
+    document.addEventListener("click", function (e) {
+      const row = e.target.closest("#itemsList [data-lumera-pid], #itemsList .row");
+      if (!row) return;
+      const pid = row.getAttribute("data-lumera-pid") || row.dataset.pid || row.dataset.id;
+      if (!pid) return;
+
+      if (typeof window.openLumeraItemEditor === "function") {
+        window.openLumeraItemEditor(pid);
+      } else if (typeof window.editLumeraItem === "function") {
+        window.editLumeraItem(pid);
+      } else if (typeof window.openItemModal === "function") {
+        window.openItemModal(pid);
+      } else {
+        row.dispatchEvent(new CustomEvent("lumera:edit-item", { bubbles: true, detail: { id: pid } }));
+      }
+    });
 
     function editQty(id, d) {
       const p = products.find(x => x.id === id);
@@ -495,7 +511,7 @@
 <script src="categories-colors-addon.js?v=9"></script>
 <script src="cost-profit-addon.js"></script>
 <script src="session-guard-addon.js"></script>
-<script src="item-editor-addon.js?v=10"></script>
+<script src="item-editor-addon.js?v=12"></script>
 
 
 
