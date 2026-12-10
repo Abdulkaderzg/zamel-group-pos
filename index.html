@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="manifest" href="manifest.json" />
-<title>Zamel Group POS</title>
+  <link rel="manifest" href="manifest.json" />
+  <title>Zamel Group POS</title>
   <style>
     body { margin: 0; font-family: system-ui, sans-serif; background: #f1f5f9; color: #0f172a; padding-bottom: 76px; }
     .hidden { display: none !important; }
@@ -36,8 +36,6 @@
     .nav button.active { color: #ea580c; background: #fff7ed; }
     #itemsList button { display: none !important; }
   </style>
-  
-
 </head>
 <body>
   <div class="box" id="loginView">
@@ -303,7 +301,7 @@
       ).join("") : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف بعد. أضف صنفاً أو اضغط زر الإضافة الجاهزة.</div>`;
     }
 
-        function renderList() {
+    function renderList() {
       document.getElementById("itemsList").innerHTML = products.length ? products.map(p =>
         `<div class="row" data-lumera-pid="${p.id}" style="cursor:pointer;">
           <div>
@@ -314,7 +312,7 @@
       ).join("") : `<div style="font-size:13px; color:#64748b;">لا توجد أصناف</div>`;
     }
 
-            (function setupDirectItemEditor() {
+    (function setupDirectItemEditor() {
       if (document.getElementById("zgItemModal")) return;
 
       function costKey() { return `zg_costs_${STORE}`; }
@@ -352,7 +350,7 @@
         if (currentCat && String(currentCat).trim()) set.add(String(currentCat).trim());
 
         const cats = Array.from(set);
-        selectEl.innerHTML = cats.map(c => `<option value="${c.replace(/"/g, "&quot;")}">${c}</option>`).join("");
+        selectEl.innerHTML = cats.map(c => `<option value="${String(c).replace(/"/g, "&quot;")}">${c}</option>`).join("");
         if (currentCat && cats.includes(currentCat)) {
           selectEl.value = currentCat;
         }
@@ -433,7 +431,7 @@
         const price = Number(priceEl.value || 0);
         const cost = Number(costEl.value || 0);
         const profit = price - cost;
-        profitEl.textContent = typeof money === "function" ? money(profit) : `${profit.toFixed(2)} ل.س`;
+        profitEl.textContent = money(profit);
         profitEl.style.color = profit < 0 ? "#dc2626" : "#16a34a";
       }
 
@@ -473,8 +471,8 @@
 
         const cMap = getCostMap();
         const bMap = getBarcodeMap();
-        const curCost = cMap[p.id] !== undefined ? Number(cMap[p.id]) : (p.cost !== undefined ? Number(p.cost) : "");
-        const curBarcode = bMap[p.id] !== undefined ? String(bMap[p.id]) : (p.barcode ? String(p.barcode) : "");
+        const curCost = cMap[p.id] !== undefined ? Number(cMap[p.id]) : "";
+        const curBarcode = bMap[p.id] !== undefined ? String(bMap[p.id]) : "";
 
         document.getElementById("zgEditId").value = p.id;
         document.getElementById("zgEditName").value = p.name || "";
@@ -584,92 +582,6 @@
         }
       });
     })();
-
-
-      function openEditorForId(id) {
-        const p = products.find(x => String(x.id) === String(id));
-        if (!p) return alert("تعذر العثور على الصنف");
-        document.getElementById("zgEditId").value = p.id;
-        document.getElementById("zgEditName").value = p.name || "";
-        document.getElementById("zgEditCat").value = p.category || "مشروبات";
-        document.getElementById("zgEditPrice").value = Number(p.price || 0);
-        modeEl.value = p.countable ? "qty" : "inf";
-        qtyWrap.style.display = p.countable ? "block" : "none";
-        document.getElementById("zgEditQty").value = p.countable ? Number(p.qty || 0) : 0;
-        modal.style.display = "flex";
-      }
-
-      document.addEventListener("click", function (e) {
-        if (e.target.closest("#zgItemModal")) return;
-        const row = e.target.closest("#itemsList [data-lumera-pid], #itemsList .row");
-        if (!row) return;
-        const pid = row.getAttribute("data-lumera-pid") || row.dataset.pid || row.dataset.id;
-        if (pid) openEditorForId(pid);
-      });
-
-      document.getElementById("zgSaveBtn").addEventListener("click", async () => {
-        const id = document.getElementById("zgEditId").value;
-        const name = document.getElementById("zgEditName").value.trim();
-        const category = document.getElementById("zgEditCat").value;
-        const price = Number(document.getElementById("zgEditPrice").value);
-        const countable = modeEl.value === "qty";
-        const qty = countable ? Math.max(0, Math.floor(Number(document.getElementById("zgEditQty").value || 0))) : null;
-
-        if (!id || !name || isNaN(price) || price <= 0) {
-          return alert("يرجى إدخال اسم صحيح وسعر أكبر من صفر");
-        }
-
-        try {
-          const r = await fetch(`${BASE}/rest/v1/products?id=eq.${encodeURIComponent(id)}&store_id=eq.${encodeURIComponent(STORE)}`, {
-            method: "PATCH",
-            headers: hdr({ Prefer: "return=representation" }),
-            body: JSON.stringify({ name, category, sizes: [{ label: "عادي", price }] })
-          });
-          if (!r.ok) throw new Error(await r.text());
-
-          const m = getStockMap();
-          m[id] = { countable, qty };
-          saveStockMap(m);
-
-          modal.style.display = "none";
-          await loadProducts();
-        } catch (err) {
-          alert("فشل حفظ التعديل: " + err.message);
-        }
-      });
-
-      document.getElementById("zgDelBtn").addEventListener("click", async () => {
-        const id = document.getElementById("zgEditId").value;
-        if (!id) return;
-        if (!confirm("هل أنت متأكد من حذف هذا الصنف؟")) return;
-
-        try {
-          const soldRows = await getRows(`sales?store_id=eq.${encodeURIComponent(STORE)}&select=id,items`);
-          const usedInSales = (soldRows || []).some(s =>
-            Array.isArray(s.items) && s.items.some(it => String(it.id) === String(id))
-          );
-          if (usedInSales) {
-            return alert("لا يمكن حذف الصنف لأنه مسجل في فواتير مبيعات سابقة");
-          }
-
-          const r = await fetch(`${BASE}/rest/v1/products?id=eq.${encodeURIComponent(id)}&store_id=eq.${encodeURIComponent(STORE)}`, {
-            method: "DELETE",
-            headers: hdr()
-          });
-          if (!r.ok) throw new Error(await r.text());
-
-          const m = getStockMap();
-          delete m[id];
-          saveStockMap(m);
-
-          modal.style.display = "none";
-          await loadProducts();
-        } catch (err) {
-          alert("فشل حذف الصنف: " + err.message);
-        }
-      });
-    })();
-
 
     function editQty(id, d) {
       const p = products.find(x => x.id === id);
@@ -845,16 +757,10 @@
       loadFinance();
     }
   </script>
-  
 
-
-<script src="categories-colors-addon.js?v=9"></script>
-<script src="cost-profit-addon.js"></script>
-<script src="session-guard-addon.js"></script>
-<script src="item-editor-addon.js?v=12"></script>
-
-
-
+  <script src="categories-colors-addon.js?v=9"></script>
+  <script src="cost-profit-addon.js"></script>
+  <script src="session-guard-addon.js"></script>
+  <script src="item-editor-addon.js?v=12"></script>
 </body>
-
 </html>
