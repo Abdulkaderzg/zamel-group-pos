@@ -489,99 +489,14 @@
       loadFinance();
     }
   </script>
-  <script>
-(f
-  // إضافة قسم "آيس كريم" إلى قائمة اختيار القسم عند إضافة صنف
-  const pCatSelect = document.getElementById("pCat");
-  if (pCatSelect && !Array.from(pCatSelect.options).some(o => norm(o.value) === "آيس كريم")) {
-    const opt = document.createElement("option");
-    opt.value = "آيس كريم";
-    opt.textContent = "آيس كريم";
-    pCatSelect.appendChild(opt);
-  }
+  
 
-  // تحديث شريط الأقسام ليشمل "آيس كريم" ويعمل بدقة
-  function rebuildCatsBar() {
-    const bar = document.getElementById("catsBar");
-    if (!bar) return;
-    const currentCat = norm(window.cat || "الكل");
-    bar.innerHTML = EXTRA_CATS.map(c => {
-      const active = norm(c) === currentCat ? "active" : "";
-      return `<button type="button" class="chip ${active}" data-cat="${c}">${c}</button>`;
-    }).join("");
 
-    bar.querySelectorAll(".chip").forEach(btn => {
-      btn.onclick = function () {
-        const chosen = norm(btn.getAttribute("data-cat") || "الكل");
-        window.cat = chosen;
-        if (typeof window.setCat === "function") {
-          window.setCat(chosen);
-        }
-        renderFilteredGridAndColors();
-      };
-    });
-  }
-
-  function renderFilteredGridAndColors() {
-    const grid = document.getElementById("itemsGrid");
-    if (!grid) return;
-    const activeCat = norm(window.cat || "الكل");
-    const allItems = Array.isArray(window.products) ? window.products : [];
-
-    const filtered = activeCat === "الكل"
-      ? allItems
-      : allItems.filter(p => norm(p.category) === activeCat);
-
-    if (!filtered.length) {
-      grid.innerHTML = `<div style="font-size:13px; color:#64748b;">لا توجد أصناف في قسم "${activeCat}".</div>`;
-      return;
-    }
-
-    grid.innerHTML = filtered.map(p => {
-      const pCat = norm(p.category || "مشروبات");
-      const palette = CAT_COLORS[pCat] || { bg: "#ffffff", border: "#cbd5e1" };
-      const priceStr = typeof window.money === "function"
-        ? window.money(p.price)
-        : `${Number(p.price || 0).toFixed(2)} ل.س`;
-      const countText = p.countable ? `العدد: ${p.qty ?? 0}` : "عدد لا نهائي";
-
-</script>
 <script src="categories-colors-addon.js?v=9"></script>
+<script src="cost-profit-addon.js"></script>
+<script src="session-guard-addon.js"></script>
+<script src="item-editor-addon.js?v=9"></script>
 
-
-
-
-
-
-   <!--
-  <script src="media-addon.js"></script>
-  <script src="cost-profit-addon.js"></script>
-  <script src="session-guard-addon.js"></script>
-  <script src="settings-users-addon.js"></script>
-  <script src="barcode-addon.js"></script>
-  <script src="receipt-check-addon.js"></script>
-  <script src="checkout-calc-addon.js"></script>
-  <script src="edit-product-addon.js"></script>
-  <script src="auto-barcode-addon.js"></script>
-  <script src="stock-display-addon.js"></script>
-  <script src="product-images-addon.js"></script>
-  -->
-  <script src="cost-profit-addon.js"></script>
-  <script src="session-guard-addon.js"></script>
-  <script src="item-editor-addon.js?v=9"></script>
-
-
-  <!--
-  <script src="media-addon.js"></script>
-  <script 
-  <script src="barcode-addon.js"></script>
-  <script src="receipt-check-addon.js"></script>
-  <script src="checkout-calc-addon.js"></script>
-  <script src="edit-product-addon.js"></script>
-  <script src="auto-barcode-addon.js"></script>
-  <script src="stock-display-addon.js"></script>
-  <script src="product-images-addon.js"></script>
-  -->
 
 
 </body>
