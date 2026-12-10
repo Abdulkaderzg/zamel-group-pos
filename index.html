@@ -125,7 +125,7 @@
     <input id="password" type="password" />
     <button type="button" class="main" onclick="doLogin()">دخول</button>
     <button type="button" class="sec" style="width:100%; margin-top:8px;" onclick="doPing()">فحص الاتصال بالسيرفر</button>
-    <div class="log" id="log">Ready v24...</div>
+    <div class="log" id="log">Ready v26...</div>
   </div>
 
   <div id="appView" class="hidden">
@@ -325,7 +325,7 @@
         <label for="bulkWaMsg" style="margin-top:4px;">نص الرسالة الجماعية</label>
         <textarea id="bulkWaMsg" rows="3" placeholder="مثال: أهلاً بك في Lumera Café & Waffles، يسعدنا دعوتك لتجربة عروضنا الجديدة اليوم!"></textarea>
         <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-          <button type="button" class="ok" style="flex:1; margin-top:0;" onclick="startBulkWhatsapp()">إرسال للمحددين (واحداً تلو الآخر)</button>
+          <button type="button" class="ok" style="flex:1; margin-top:0;" onclick="startBulkWhatsapp()">نسخ رسائل المحددين</button>
           <button type="button" class="sec" style="flex:1;" onclick="copyBulkPhones()">نسخ أرقام المحددين</button>
         </div>
         <div id="bulkWaStatus" style="font-size:12px; color:var(--ink-muted); margin-top:6px;"></div>
@@ -344,6 +344,9 @@
 
       <label for="setPhone">رقم واتساب المحل (اختياري مع رمز الدولة، مثال: 963900000000)</label>
       <input id="setPhone" type="text" placeholder="مثال: 9639..." />
+
+      <label for="setLogoUrl">رابط صورة لوغو المحل (للطباعة كملصق)</label>
+      <input id="setLogoUrl" type="text" placeholder="مثال: https://.../logo.png أو data:image/..." />
 
       <label for="setThemeColor">لون الواجهة</label>
       <select id="setThemeColor">
@@ -544,6 +547,23 @@
       return `${roundTo5(n)} ل.س`;
     }
 
+    function formatLatinDateTime(isoInput) {
+      const d = isoInput ? new Date(isoInput) : new Date();
+      if (isNaN(d.getTime())) return "";
+      const dateStr = d.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      });
+      const timeStr = d.toLocaleTimeString("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      });
+      return `${dateStr} • ${timeStr}`;
+    }
+
     function isAnyModalOpen() {
       return Array.from(document.querySelectorAll(".zg-modal-backdrop")).some(m => m.style.display === "flex");
     }
@@ -582,7 +602,7 @@
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => {
         el.classList.add("hidden");
-      }, 1100);
+      }, 1300);
     }
 
     function log(m) { document.getElementById("log").textContent = m; }
@@ -596,10 +616,11 @@
           shopName: raw.shopName || "Lumera Café & Waffles",
           phone: raw.phone || "",
           themeColor: raw.themeColor || "#ea580c",
-          invoicePrefix: raw.invoicePrefix || "INV"
+          invoicePrefix: raw.invoicePrefix || "INV",
+          logoUrl: raw.logoUrl || ""
         };
       } catch (_) {
-        return { shopName: "Lumera Café & Waffles", phone: "", themeColor: "#ea580c", invoicePrefix: "INV" };
+        return { shopName: "Lumera Café & Waffles", phone: "", themeColor: "#ea580c", invoicePrefix: "INV", logoUrl: "" };
       }
     }
 
@@ -615,10 +636,12 @@
       const pEl = document.getElementById("setPhone");
       const cEl = document.getElementById("setThemeColor");
       const iEl = document.getElementById("setInvoicePrefix");
+      const lEl = document.getElementById("setLogoUrl");
       if (nEl) nEl.value = s.shopName;
       if (pEl) pEl.value = s.phone;
       if (cEl) cEl.value = s.themeColor;
       if (iEl) iEl.value = s.invoicePrefix;
+      if (lEl) lEl.value = s.logoUrl;
     }
 
     function saveSettings() {
@@ -626,7 +649,8 @@
         shopName: (document.getElementById("setShopName").value || "").trim() || "Lumera Café & Waffles",
         phone: (document.getElementById("setPhone").value || "").trim(),
         themeColor: document.getElementById("setThemeColor").value || "#ea580c",
-        invoicePrefix: (document.getElementById("setInvoicePrefix").value || "INV").trim() || "INV"
+        invoicePrefix: (document.getElementById("setInvoicePrefix").value || "INV").trim() || "INV",
+        logoUrl: (document.getElementById("setLogoUrl")?.value || "").trim()
       };
       localStorage.setItem(settingsKey(), JSON.stringify(s));
       applySettingsToUI();
@@ -772,20 +796,43 @@
       renderCustomers();
     }
 
-    function sendSingleWhatsappToCustomer(phone, name) {
-      const digits = normalizePhone(phone);
-      if (!digits) {
-        showToast("لا يوجد رقم صالح لهذا العميل");
-        return;
+    function copyToClipboardSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(() => false);
       }
+      return Promise.resolve(false);
+    }
+
+    function triggerWhatsappDesktop(phoneDigits, text) {
+      const clean = normalizePhone(phoneDigits);
+      const encodedText = encodeURIComponent(text || "");
+      const url = clean
+        ? `whatsapp://send?phone=${clean}&text=${encodedText}`
+        : `whatsapp://send?text=${encodedText}`;
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 250);
+    }
+
+    async function sendSingleWhatsappToCustomer(phone, name) {
+      const digits = normalizePhone(phone);
       const customText = (document.getElementById("bulkWaMsg")?.value || "").trim();
       const s = getSettings();
       const text = customText
         ? customText.replace(/\{name\}/g, name || "عميلنا العزيز")
         : `مرحباً ${name || ""} من ${s.shopName}! نتشرف بخدمتكم دائماً.`;
-      navigator.clipboard?.writeText(text).catch(() => {});
-      const win = window.open(`https://wa.me/${digits}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-      if (!win) showToast("تم نسخ الرسالة؛ الصقها في واتساب ويب");
+
+      await copyToClipboardSafe(text);
+      if (!digits || digits.length < 10) {
+        showToast("تم نسخ الرسالة؛ الرقم ناقص أو غير صالح");
+        return;
+      }
+      triggerWhatsappDesktop(digits, text);
+      showToast("تم نسخ الرسالة وتوجيه الإرسال للتطبيق");
     }
 
     function copyBulkPhones() {
@@ -794,11 +841,11 @@
         showToast("اختر عميلاً واحداً على الأقل");
         return;
       }
-      navigator.clipboard?.writeText(phones.join(", ")).catch(() => {});
+      copyToClipboardSafe(phones.join(", "));
       showToast(`تم نسخ ${phones.length} أرقام`);
     }
 
-    function startBulkWhatsapp() {
+    async function startBulkWhatsapp() {
       const phones = Array.from(selectedCustomerPhones);
       const msg = (document.getElementById("bulkWaMsg")?.value || "").trim();
       const statusEl = document.getElementById("bulkWaStatus");
@@ -810,30 +857,19 @@
         showToast("اكتب نص الرسالة الجماعية أولاً");
         return;
       }
-      const customers = deduplicateCustomers(getCustomers());
-      let idx = 0;
 
-      function sendNext() {
-        if (idx >= phones.length) {
-          if (statusEl) statusEl.textContent = `تم تجهيز جميع محادثات المحددين (${phones.length}).`;
-          showToast("اكتمل تجهيز الإرسال الجماعي");
-          return;
-        }
-        const ph = phones[idx];
+      const customers = deduplicateCustomers(getCustomers());
+      const formattedList = phones.map((ph, i) => {
         const cust = customers.find(c => normalizePhone(c.phone) === ph);
         const personalized = msg.replace(/\{name\}/g, cust?.name || "عميلنا العزيز");
-        navigator.clipboard?.writeText(personalized).catch(() => {});
-        if (statusEl) statusEl.textContent = `جاري فتح ${idx + 1} من ${phones.length}: ${cust?.name || ph}`;
-        window.open(`https://wa.me/${ph}?text=${encodeURIComponent(personalized)}`, "_blank", "noopener,noreferrer");
-        idx += 1;
-        if (idx < phones.length) {
-          setTimeout(sendNext, 1300);
-        } else if (statusEl) {
-          statusEl.textContent = `تم تجهيز ${phones.length} محادثة.`;
-        }
-      }
+        return `${i + 1}) ${cust?.name || "عميل"} (${ph}):\n${personalized}`;
+      }).join("\n\n");
 
-      sendNext();
+      await copyToClipboardSafe(formattedList);
+      if (statusEl) {
+        statusEl.textContent = `تم نسخ ${phones.length} رسالة مخصصة للحافظة بدون فتح نوافذ متكررة.`;
+      }
+      showToast(`تم نسخ رسائل ${phones.length} عميل للحافظة`);
     }
 
     function renderCustomers() {
@@ -2161,11 +2197,12 @@
       const s = getSettings();
       const lines = (saved.items || []).map(i => `• ${i.name} × ${i.qty} = ${money(roundTo5(i.price * i.qty))}`).join("\n");
       const payLabel = saved.payment_method === "cash" ? "نقدي" : "فيزا / بطاقة";
+      const dtText = formatLatinDateTime(saved.created_at);
       const text = [
-        `*${s.shopName}*`,
+        `🏷️ *${s.shopName}*`,
         saved.customerName ? `العميل: ${saved.customerName}` : "",
         `رقم الفاتورة: *#${saved.code}*`,
-        `التاريخ: ${new Date(saved.created_at).toLocaleString("ar-SY")}`,
+        `التاريخ والوقت: ${dtText}`,
         "------------------",
         lines,
         "------------------",
@@ -2174,15 +2211,14 @@
         saved.payment_method === "cash" ? `المدفوع: ${money(saved.paidCash)} | الباقي: ${money(saved.changeAmt)}` : ""
       ].filter(Boolean).join("\n");
 
-      navigator.clipboard?.writeText(text).catch(() => {});
+      await copyToClipboardSafe(text);
       const phoneClean = normalizePhone(saved.customerPhone);
-      const url = phoneClean
-        ? `https://wa.me/${phoneClean}?text=${encodeURIComponent(text)}`
-        : `https://wa.me/?text=${encodeURIComponent(text)}`;
-      const win = window.open(url, "_blank", "noopener,noreferrer");
-      if (!win) {
-        showToast("تم نسخ الفاتورة؛ الصقها في واتساب ويب");
+      if (!phoneClean || phoneClean.length < 10) {
+        showToast("تم نسخ الفاتورة بأرقام موحدة؛ الصقها مباشرة");
+        return;
       }
+      triggerWhatsappDesktop(phoneClean, text);
+      showToast("تم نسخ الفاتورة وتوجيه الإرسال للتطبيق");
     }
 
     function printInvoiceData(saleObj) {
@@ -2194,13 +2230,22 @@
         `<tr><td style="padding:4px 0;">${i.name}</td><td style="text-align:center;">${i.qty}</td><td style="text-align:left;">${money(roundTo5(i.price * i.qty))}</td></tr>`
       ).join("");
 
+      const stickerHtml = s.logoUrl
+        ? `<div style="display:inline-block; padding:6px 10px; border:2px solid #000; border-radius:10px; margin-bottom:6px;">
+             <img src="${s.logoUrl.replace(/"/g, "&quot;")}" alt="${s.shopName}" style="max-height:54px; max-width:140px; object-fit:contain; display:block; margin:0 auto;" />
+           </div>`
+        : "";
+
       const area = document.getElementById("zgPrintArea");
       area.classList.remove("hidden");
       area.innerHTML = `
         <div style="max-width:300px; margin:0 auto; font-family:system-ui,sans-serif; font-size:13px;">
-          <h3 style="margin:0; text-align:center;">${s.shopName}</h3>
-          <div style="text-align:center; font-size:12px;">فاتورة رقم: #${code}</div>
-          <div style="text-align:center; font-size:11px; margin-bottom:8px;">${new Date(saleObj.created_at || Date.now()).toLocaleString("ar-SY")}</div>
+          <div style="text-align:center;">
+            ${stickerHtml}
+            <h3 style="margin:2px 0;">${s.shopName}</h3>
+            <div style="font-size:12px;">فاتورة رقم: #${code}</div>
+            <div style="font-size:11px; margin-bottom:8px;">${formatLatinDateTime(saleObj.created_at || Date.now())}</div>
+          </div>
           <table style="width:100%; border-collapse:collapse; border-top:1px dashed #000; border-bottom:1px dashed #000;">
             <thead><tr><th style="text-align:right;">الصنف</th><th style="text-align:center;">العدد</th><th style="text-align:left;">المجموع</th></tr></thead>
             <tbody>${rowsHtml}</tbody>
