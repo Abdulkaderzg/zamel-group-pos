@@ -12,6 +12,7 @@
   let currentActiveCat = "الكل";
   let salesCache = [];
   let isUpdatingSelect = false;
+  let listObserver = null;
 
   const origAlert = window.alert ? window.alert.bind(window) : null;
   window.alert = function (msg) {
@@ -384,6 +385,36 @@
     return false;
   }
 
+  function stripLegacyButtonsInItemsList() {
+    const itemsList = document.getElementById("itemsList");
+    if (!itemsList) return;
+    itemsList.querySelectorAll("button").forEach((btn) => {
+      btn.remove();
+    });
+    itemsList.querySelectorAll(".row").forEach((row) => {
+      row.style.cursor = "pointer";
+      row.querySelectorAll("div").forEach((div) => {
+        if (!div.hasAttribute("data-lumera-line") && !div.querySelector("b")) {
+          const txt = norm(div.textContent);
+          if (txt.includes("تحديد عدد") || txt === "الكلفة" || txt.startsWith("الكلفة:")) {
+            div.remove();
+          }
+        }
+      });
+    });
+  }
+
+  function observeItemsList() {
+    const itemsList = document.getElementById("itemsList");
+    if (!itemsList) return;
+    stripLegacyButtonsInItemsList();
+    if (listObserver) return;
+    listObserver = new MutationObserver(() => {
+      stripLegacyButtonsInItemsList();
+    });
+    listObserver.observe(itemsList, { childList: true, subtree: true });
+  }
+
   function injectCleanStyles() {
     let style = document.getElementById("lumera-item-modal-css");
     if (!style) {
@@ -395,14 +426,8 @@
       #itemsList .row button,
       #itemsList button,
       #itemsList .row > button,
-      #itemsList .row > div > button,
-      #itemsList .row > div > div:not([data-lumera-line]) {
+      #itemsList .row > div > button {
         display: none !important;
-        visibility: hidden !important;
-      }
-      #itemsList [data-lumera-line] {
-        display: block !important;
-        visibility: visible !important;
       }
       #itemsList .row {
         cursor: pointer !important;
@@ -737,6 +762,7 @@
         .join("");
     }
 
+    stripLegacyButtonsInItemsList();
     syncAllCategoryChips();
     filterCashierByCategory(currentActiveCat);
   }
@@ -936,6 +962,7 @@
 
     injectCleanStyles();
     buildModal();
+    observeItemsList();
     bindCatBarClicks();
     bindLogoutAndLoginButtons();
     enhanceMainAddFormCategory();
