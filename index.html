@@ -125,7 +125,7 @@
     <input id="password" type="password" />
     <button type="button" class="main" onclick="doLogin()">دخول</button>
     <button type="button" class="sec" style="width:100%; margin-top:8px;" onclick="doPing()">فحص الاتصال بالسيرفر</button>
-    <div class="log" id="log">Ready v23...</div>
+    <div class="log" id="log">Ready v24...</div>
   </div>
 
   <div id="appView" class="hidden">
@@ -143,7 +143,7 @@
     <section id="sec-pos" class="box wide pos-grid">
       <div class="box wide" style="margin:0; width:100%; box-shadow:none; background:var(--bg-subtle);">
         <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:8px; margin-bottom:8px;">
-          <input id="posSearch" type="text" placeholder="ابحث بالاسم أو امسح الباركود (Tab للانتقال، Enter للاختيار)..." oninput="renderGrid()" onkeydown="onPosSearchKey(event)" />
+          <input id="posSearch" type="text" placeholder="ابحث، باركود، أو اكتب c15 / a15 ثم Enter..." oninput="renderGrid()" onkeydown="onPosSearchKey(event)" />
           <button type="button" class="sec sm" onclick="clearPosSearch()">مسح</button>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
@@ -157,30 +157,35 @@
       <div class="box wide" style="margin:0; width:100%; box-shadow:none; background:var(--bg-subtle);">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <h3 style="margin:0; font-size:15px;">الفاتورة الحالية</h3>
-          <button type="button" class="sec sm" onclick="clearCart()">تفريغ</button>
+          <button type="button" class="sec sm" onclick="clearCart()">تفريغ (F9)</button>
         </div>
         <div id="cartBox" style="margin-top:8px;">الفاتورة فارغة</div>
 
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+          <button type="button" class="sec sm" onclick="openItemDiscModal()">خصم صنف (Alt+C)</button>
+          <button type="button" class="sec sm" onclick="openBillDiscModal()">خصم الفاتورة (Alt+A)</button>
+        </div>
+
         <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:8px;">
           <div>
-            <label for="discountPct">خصم (% لغاية 100%)</label>
-            <input id="discountPct" type="number" min="0" max="100" step="0.1" placeholder="0" oninput="onDiscountInput()" />
+            <label for="discountPct">خصم الفاتورة (%)</label>
+            <input id="discountPct" type="number" min="0" max="100" step="0.5" placeholder="0" oninput="onDiscountInput()" />
           </div>
           <div>
             <label for="customTotal">تعديل التوتال يدوياً (ل.س)</label>
-            <input id="customTotal" type="number" min="0" step="0.01" placeholder="تلقائي" oninput="onCustomTotalInput()" />
+            <input id="customTotal" type="number" min="0" step="5" placeholder="تلقائي" oninput="onCustomTotalInput()" />
           </div>
         </div>
 
         <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center;">
-          <span id="calcInfo" style="font-size:12px; color:var(--ink-muted);">الحساب تلقائي</span>
+          <span id="calcInfo" style="font-size:12px; color:var(--ink-muted);">الحساب مقرّب لمضاعفات 5</span>
           <button type="button" class="sec sm" onclick="resetTotal()">إعادة ضبط التوتال</button>
         </div>
 
         <div style="margin-top:10px; background:var(--bg-surface); border:1px solid var(--border-soft); border-radius:10px; padding:10px;">
-          <div style="display:flex; justify-content:space-between; font-size:13px;"><span>المجموع:</span><span id="subText">0.00 ل.س</span></div>
-          <div style="display:flex; justify-content:space-between; font-size:13px; margin-top:4px;"><span>الخصم:</span><span id="discText">- 0.00 ل.س</span></div>
-          <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:800; margin-top:6px; color:var(--accent);"><span>الإجمالي:</span><span id="totalText">0.00 ل.س</span></div>
+          <div style="display:flex; justify-content:space-between; font-size:13px;"><span>المجموع:</span><span id="subText">0 ل.س</span></div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-top:4px;"><span>الخصم:</span><span id="discText">- 0 ل.س</span></div>
+          <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:800; margin-top:6px; color:var(--accent);"><span>الإجمالي:</span><span id="totalText">0 ل.س</span></div>
         </div>
 
         <label for="payMethod">طريقة الدفع</label>
@@ -218,7 +223,7 @@
         </div>
         <div>
           <label for="pPrice">السعر (ل.س)</label>
-          <input id="pPrice" type="number" step="0.01" placeholder="0.00" />
+          <input id="pPrice" type="number" step="5" placeholder="0" />
         </div>
       </div>
 
@@ -265,15 +270,15 @@
       </div>
 
       <div class="stats">
-        <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">المدوّر السابق</div><div id="fCarryIn" style="font-weight:800;">0.00 ل.س</div></div>
-        <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">مبيعات الفترة</div><div id="fSales" style="font-weight:800; color:#16a34a;">0.00 ل.س</div></div>
-        <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">ربح تقديري</div><div id="fProfit" style="font-weight:800; color:#0284c7;">0.00 ل.س</div></div>
-        <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">مصاريف الفترة</div><div id="fExp" style="font-weight:800; color:#dc2626;">0.00 ل.س</div></div>
-        <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">الكاش / المدوّر</div><div id="fCarryOut" style="font-weight:800; color:var(--accent);">0.00 ل.س</div></div>
+        <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">المدوّر السابق</div><div id="fCarryIn" style="font-weight:800;">0 ل.س</div></div>
+        <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">مبيعات الفترة</div><div id="fSales" style="font-weight:800; color:#16a34a;">0 ل.س</div></div>
+        <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">ربح تقديري</div><div id="fProfit" style="font-weight:800; color:#0284c7;">0 ل.س</div></div>
+        <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">مصاريف الفترة</div><div id="fExp" style="font-weight:800; color:#dc2626;">0 ل.س</div></div>
+        <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">الكاش / المدوّر</div><div id="fCarryOut" style="font-weight:800; color:var(--accent);">0 ل.س</div></div>
       </div>
 
       <label for="carryVal">تعديل المدوّر السابق (ل.س)</label>
-      <input id="carryVal" type="number" step="0.01" />
+      <input id="carryVal" type="number" step="5" />
       <div style="display:flex; gap:8px; margin-top:8px;">
         <button type="button" class="sec" style="flex:1;" onclick="saveCarry()">حفظ المدوّر</button>
         <button type="button" class="main" style="flex:1; margin-top:0;" onclick="closeCash()">إغلاق وترحيل</button>
@@ -282,7 +287,7 @@
       <label for="eTitle">إضافة مصروف - البيان</label>
       <input id="eTitle" type="text" placeholder="مثال: حليب" />
       <label for="eAmount">المبلغ (ل.س)</label>
-      <input id="eAmount" type="number" step="0.01" placeholder="0.00" />
+      <input id="eAmount" type="number" step="5" placeholder="0" />
       <button type="button" class="bad" onclick="addExpense()">حفظ المصروف</button>
 
       <h3 style="margin:14px 0 6px; font-size:15px;">الفواتير والمبيعات</h3>
@@ -367,6 +372,38 @@
     </nav>
   </div>
 
+  <!-- نافذة خصم نسبة على آخر صنف مضاف (Alt + C) -->
+  <div id="zgItemDiscModal" class="zg-modal-backdrop">
+    <div class="zg-modal-card" style="max-width:340px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 id="itemDiscTitle" style="margin:0; font-size:15px;">خصم على الصنف (%)</h3>
+        <button type="button" class="sec sm" onclick="closeItemDiscModal()">إغلاق</button>
+      </div>
+      <label for="itemDiscPctInput">نسبة الخصم للصنف (0 - 100%) ثم Enter</label>
+      <input id="itemDiscPctInput" type="number" min="0" max="100" step="0.5" value="0" onkeydown="onItemDiscKey(event)" />
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button type="button" class="ok" style="flex:1; margin-top:0;" onclick="applyItemDiscModal()">تطبيق (Enter)</button>
+        <button type="button" class="sec" style="flex:1;" onclick="closeItemDiscModal()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة خصم نسبة على كامل الفاتورة (Alt + A) -->
+  <div id="zgBillDiscModal" class="zg-modal-backdrop">
+    <div class="zg-modal-card" style="max-width:340px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:15px;">خصم على كامل الفاتورة (%)</h3>
+        <button type="button" class="sec sm" onclick="closeBillDiscModal()">إغلاق</button>
+      </div>
+      <label for="billDiscPctInput">نسبة الخصم الكلي (0 - 100%) ثم Enter</label>
+      <input id="billDiscPctInput" type="number" min="0" max="100" step="0.5" value="0" onkeydown="onBillDiscKey(event)" />
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button type="button" class="ok" style="flex:1; margin-top:0;" onclick="applyBillDiscModal()">تطبيق (Enter)</button>
+        <button type="button" class="sec" style="flex:1;" onclick="closeBillDiscModal()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <!-- نافذة تحديد العدد السريعة عند ضغط Enter على صنف -->
   <div id="zgQtyModal" class="zg-modal-backdrop">
     <div class="zg-modal-card" style="max-width:340px;">
@@ -399,7 +436,7 @@
         </div>
         <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:800; color:var(--accent); margin-top:4px;">
           <span>المطلوب دفعه:</span>
-          <span id="chkDueAmount">0.00 ل.س</span>
+          <span id="chkDueAmount">0 ل.س</span>
         </div>
       </div>
 
@@ -411,13 +448,13 @@
 
       <div id="chkCashCalcWrap">
         <label for="chkPaidCash">المبلغ المستلم من الزبون (ل.س)</label>
-        <input id="chkPaidCash" type="number" step="0.01" min="0" placeholder="أدخل المبلغ المدفوع" oninput="calcChange()" />
+        <input id="chkPaidCash" type="number" step="5" min="0" placeholder="أدخل المبلغ المدفوع" oninput="calcChange()" />
 
         <div id="chkQuickAmounts" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"></div>
 
         <div style="margin-top:10px; padding:10px; border-radius:10px; background:#ecfdf5; border:1px solid #86efac; display:flex; justify-content:space-between; align-items:center;">
           <span style="font-weight:700;">الباقي للزبون:</span>
-          <b id="chkChangeAmount" style="font-size:17px; color:#15803d;">0.00 ل.س</b>
+          <b id="chkChangeAmount" style="font-size:17px; color:#15803d;">0 ل.س</b>
         </div>
       </div>
 
@@ -456,7 +493,7 @@
       </select>
 
       <label for="invEditTotal">الإجمالي النهائي (ل.س)</label>
-      <input id="invEditTotal" type="number" step="0.01" min="0" />
+      <input id="invEditTotal" type="number" step="5" min="0" />
 
       <div style="margin-top:10px;">
         <div style="font-size:12px; font-weight:700; margin-bottom:6px;">أصناف الفاتورة (تعديل الكميات يحدّث المخزون تلقائياً):</div>
@@ -494,6 +531,18 @@
     let token = "", user = null, products = [], cart = [], sales = [], expenses = [], cat = "الكل", customTotal = null;
     let camStream = null, camTimer = null, lastPendingSale = null;
     let selectedCustomerPhones = new Set();
+    let lastAddedCartIndex = -1;
+    let billDiscountPct = 0;
+
+    function roundTo5(val) {
+      const n = Number(val || 0);
+      if (n <= 0) return 0;
+      return Math.round(n / 5) * 5;
+    }
+
+    function money(n) {
+      return `${roundTo5(n)} ل.س`;
+    }
 
     function isAnyModalOpen() {
       return Array.from(document.querySelectorAll(".zg-modal-backdrop")).some(m => m.style.display === "flex");
@@ -533,11 +582,10 @@
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => {
         el.classList.add("hidden");
-      }, 1000);
+      }, 1100);
     }
 
     function log(m) { document.getElementById("log").textContent = m; }
-    function money(n) { return `${Number(n || 0).toFixed(2)} ل.س`; }
     function hdr(extra = {}) { return { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${token || KEY}`, ...extra }; }
 
     function settingsKey() { return `zg_settings_${STORE}`; }
@@ -603,12 +651,57 @@
       return String(raw || "").replace(/\D/g, "");
     }
 
+    function normalizePhone(raw) {
+      let d = cleanPhone(raw);
+      if (d.startsWith("00")) d = d.slice(2);
+      return d;
+    }
+
+    function deduplicateCustomers(list) {
+      const source = Array.isArray(list) ? list : getCustomers();
+      const map = new Map();
+      let removedCount = 0;
+
+      for (const item of source) {
+        const norm = normalizePhone(item.phone);
+        if (!norm) continue;
+
+        if (!map.has(norm)) {
+          map.set(norm, {
+            ...item,
+            phone: norm,
+            name: String(item.name || "عميل").trim() || "عميل",
+            visits: Number(item.visits || 0),
+            totalSpent: roundTo5(item.totalSpent || 0)
+          });
+        } else {
+          removedCount += 1;
+          const existing = map.get(norm);
+          existing.visits = Number(existing.visits || 0) + Number(item.visits || 0);
+          existing.totalSpent = roundTo5(Number(existing.totalSpent || 0) + Number(item.totalSpent || 0));
+          if (item.name && String(item.name).trim() && existing.name === "عميل") {
+            existing.name = String(item.name).trim();
+          }
+          if (new Date(item.lastVisit || 0) > new Date(existing.lastVisit || 0)) {
+            existing.lastVisit = item.lastVisit || existing.lastVisit;
+          }
+        }
+      }
+
+      const cleaned = Array.from(map.values());
+      if (removedCount > 0) {
+        saveCustomers(cleaned);
+        showToast(`تم حذف ${removedCount} رقم مكرر تلقائياً`);
+      }
+      return cleaned;
+    }
+
     function upsertCustomer(name, phone, amountSpent = 0) {
-      const digits = cleanPhone(phone);
+      const digits = normalizePhone(phone);
       const cleanName = String(name || "").trim();
       if (!digits && !cleanName) return null;
-      const list = getCustomers();
-      const idx = digits ? list.findIndex(c => cleanPhone(c.phone) === digits) : -1;
+      const list = deduplicateCustomers(getCustomers());
+      const idx = digits ? list.findIndex(c => normalizePhone(c.phone) === digits) : -1;
       const nowIso = new Date().toISOString();
 
       if (idx >= 0) {
@@ -618,7 +711,7 @@
           name: cleanName || cur.name || "عميل",
           phone: digits || cur.phone,
           visits: Number(cur.visits || 0) + (amountSpent > 0 ? 1 : 0),
-          totalSpent: Number(cur.totalSpent || 0) + Number(amountSpent || 0),
+          totalSpent: roundTo5(Number(cur.totalSpent || 0) + Number(amountSpent || 0)),
           lastVisit: nowIso
         };
         saveCustomers(list);
@@ -629,7 +722,7 @@
           name: cleanName || "عميل",
           phone: digits,
           visits: amountSpent > 0 ? 1 : 0,
-          totalSpent: Number(amountSpent || 0),
+          totalSpent: roundTo5(amountSpent || 0),
           lastVisit: nowIso
         };
         list.unshift(rec);
@@ -641,7 +734,7 @@
     function addOrUpdateCustomerFromForm() {
       const name = document.getElementById("custNewName").value.trim();
       const phone = document.getElementById("custNewPhone").value.trim();
-      if (!cleanPhone(phone)) {
+      if (!normalizePhone(phone)) {
         showToast("أدخل رقم واتساب صحيح");
         return;
       }
@@ -653,8 +746,8 @@
     }
 
     function deleteCustomer(phone) {
-      const digits = cleanPhone(phone);
-      const list = getCustomers().filter(c => cleanPhone(c.phone) !== digits);
+      const digits = normalizePhone(phone);
+      const list = deduplicateCustomers(getCustomers()).filter(c => normalizePhone(c.phone) !== digits);
       selectedCustomerPhones.delete(digits);
       saveCustomers(list);
       renderCustomers();
@@ -662,7 +755,7 @@
     }
 
     function toggleCustomerSelection(phone, checked) {
-      const digits = cleanPhone(phone);
+      const digits = normalizePhone(phone);
       if (!digits) return;
       if (checked) selectedCustomerPhones.add(digits);
       else selectedCustomerPhones.delete(digits);
@@ -671,8 +764,8 @@
     function toggleSelectAllCustomers(selectAll) {
       selectedCustomerPhones.clear();
       if (selectAll) {
-        getCustomers().forEach(c => {
-          const d = cleanPhone(c.phone);
+        deduplicateCustomers(getCustomers()).forEach(c => {
+          const d = normalizePhone(c.phone);
           if (d) selectedCustomerPhones.add(d);
         });
       }
@@ -680,7 +773,7 @@
     }
 
     function sendSingleWhatsappToCustomer(phone, name) {
-      const digits = cleanPhone(phone);
+      const digits = normalizePhone(phone);
       if (!digits) {
         showToast("لا يوجد رقم صالح لهذا العميل");
         return;
@@ -690,7 +783,9 @@
       const text = customText
         ? customText.replace(/\{name\}/g, name || "عميلنا العزيز")
         : `مرحباً ${name || ""} من ${s.shopName}! نتشرف بخدمتكم دائماً.`;
-      window.open(`https://wa.me/${digits}?text=${encodeURIComponent(text)}`, "_blank");
+      navigator.clipboard?.writeText(text).catch(() => {});
+      const win = window.open(`https://wa.me/${digits}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+      if (!win) showToast("تم نسخ الرسالة؛ الصقها في واتساب ويب");
     }
 
     function copyBulkPhones() {
@@ -715,20 +810,21 @@
         showToast("اكتب نص الرسالة الجماعية أولاً");
         return;
       }
-      const customers = getCustomers();
+      const customers = deduplicateCustomers(getCustomers());
       let idx = 0;
 
       function sendNext() {
         if (idx >= phones.length) {
-          if (statusEl) statusEl.textContent = `تم فتح جميع محادثات المحددين (${phones.length}).`;
+          if (statusEl) statusEl.textContent = `تم تجهيز جميع محادثات المحددين (${phones.length}).`;
           showToast("اكتمل تجهيز الإرسال الجماعي");
           return;
         }
         const ph = phones[idx];
-        const cust = customers.find(c => cleanPhone(c.phone) === ph);
+        const cust = customers.find(c => normalizePhone(c.phone) === ph);
         const personalized = msg.replace(/\{name\}/g, cust?.name || "عميلنا العزيز");
+        navigator.clipboard?.writeText(personalized).catch(() => {});
         if (statusEl) statusEl.textContent = `جاري فتح ${idx + 1} من ${phones.length}: ${cust?.name || ph}`;
-        window.open(`https://wa.me/${ph}?text=${encodeURIComponent(personalized)}`, "_blank");
+        window.open(`https://wa.me/${ph}?text=${encodeURIComponent(personalized)}`, "_blank", "noopener,noreferrer");
         idx += 1;
         if (idx < phones.length) {
           setTimeout(sendNext, 1300);
@@ -742,9 +838,9 @@
 
     function renderCustomers() {
       const q = (document.getElementById("custSearch")?.value || "").trim().toLowerCase();
-      const list = getCustomers().filter(c => {
+      const list = deduplicateCustomers(getCustomers()).filter(c => {
         if (!q) return true;
-        return String(c.name || "").toLowerCase().includes(q) || String(c.phone || "").includes(q);
+        return String(c.name || "").toLowerCase().includes(q) || normalizePhone(c.phone).includes(q);
       });
 
       const wrap = document.getElementById("customersList");
@@ -755,7 +851,7 @@
       }
 
       wrap.innerHTML = list.map(c => {
-        const digits = cleanPhone(c.phone);
+        const digits = normalizePhone(c.phone);
         const checked = selectedCustomerPhones.has(digits) ? "checked" : "";
         return `
           <div class="row">
@@ -934,9 +1030,153 @@
       if (tab === "settings") applySettingsToUI();
     }
 
+    function openItemDiscModal() {
+      if (!cart.length) {
+        showToast("أضف صنفاً على الفاتورة أولاً");
+        return;
+      }
+      const idx = (lastAddedCartIndex >= 0 && lastAddedCartIndex < cart.length)
+        ? lastAddedCartIndex
+        : cart.length - 1;
+      lastAddedCartIndex = idx;
+      const item = cart[idx];
+      document.getElementById("itemDiscTitle").textContent = `خصم صنف: ${item.name}`;
+      const inp = document.getElementById("itemDiscPctInput");
+      inp.value = String(item.itemDiscPct || 0);
+      document.getElementById("zgItemDiscModal").style.display = "flex";
+      setTimeout(() => { inp.focus(); inp.select(); }, 30);
+    }
+
+    function closeItemDiscModal() {
+      document.getElementById("zgItemDiscModal").style.display = "none";
+      focusBarcodeInput();
+    }
+
+    function quickApplyItemDiscount(pct) {
+      if (!cart.length) {
+        showToast("أضف صنفاً على الفاتورة أولاً");
+        return;
+      }
+      const idx = (lastAddedCartIndex >= 0 && lastAddedCartIndex < cart.length)
+        ? lastAddedCartIndex
+        : cart.length - 1;
+      lastAddedCartIndex = idx;
+
+      let cleanPct = Number(pct);
+      if (isNaN(cleanPct) || cleanPct < 0) cleanPct = 0;
+      if (cleanPct > 100) cleanPct = 100;
+
+      cart[idx].itemDiscPct = cleanPct;
+      const newUnit = getItemUnitPrice(cart[idx]);
+      cart[idx].price = newUnit;
+      billDiscountPct = 0;
+      resetTotal();
+      showToast(`خصم صنف ${cleanPct}% ← ${newUnit} ل.س`);
+      focusBarcodeInput();
+    }
+
+    function applyItemDiscModal() {
+      const pct = Number(document.getElementById("itemDiscPctInput").value || 0);
+      closeItemDiscModal();
+      quickApplyItemDiscount(pct);
+    }
+
+    function onItemDiscKey(e) {
+      if (e.key === "Enter") { e.preventDefault(); applyItemDiscModal(); }
+      else if (e.key === "Escape") { e.preventDefault(); closeItemDiscModal(); }
+    }
+
+    function openBillDiscModal() {
+      if (!cart.length) {
+        showToast("الفاتورة فارغة");
+        return;
+      }
+      const inp = document.getElementById("billDiscPctInput");
+      inp.value = String(billDiscountPct || 0);
+      document.getElementById("zgBillDiscModal").style.display = "flex";
+      setTimeout(() => { inp.focus(); inp.select(); }, 30);
+    }
+
+    function closeBillDiscModal() {
+      document.getElementById("zgBillDiscModal").style.display = "none";
+      focusBarcodeInput();
+    }
+
+    function quickApplyBillDiscount(pct) {
+      if (!cart.length) {
+        showToast("الفاتورة فارغة");
+        return;
+      }
+      let cleanPct = Number(pct);
+      if (isNaN(cleanPct) || cleanPct < 0) cleanPct = 0;
+      if (cleanPct > 100) cleanPct = 100;
+
+      cart.forEach(it => {
+        it.itemDiscPct = 0;
+        it.price = roundTo5(it.basePrice !== undefined ? it.basePrice : it.price);
+      });
+      billDiscountPct = cleanPct;
+      resetTotal();
+      showToast(cleanPct > 0 ? `خصم الفاتورة ${cleanPct}%` : "تم إلغاء خصم الفاتورة");
+      focusBarcodeInput();
+    }
+
+    function applyBillDiscModal() {
+      const pct = Number(document.getElementById("billDiscPctInput").value || 0);
+      closeBillDiscModal();
+      quickApplyBillDiscount(pct);
+    }
+
+    function onBillDiscKey(e) {
+      if (e.key === "Enter") { e.preventDefault(); applyBillDiscModal(); }
+      else if (e.key === "Escape") { e.preventDefault(); closeBillDiscModal(); }
+    }
+
+    function handleDiscountCommandFromSearch(rawText) {
+      const t = String(rawText || "").trim().toLowerCase();
+      const itemMatch = t.match(/^c\s*(\d+(?:\.\d+)?)$/);
+      if (itemMatch) {
+        quickApplyItemDiscount(Number(itemMatch[1]));
+        return true;
+      }
+      const billMatch = t.match(/^a\s*(\d+(?:\.\d+)?)$/);
+      if (billMatch) {
+        quickApplyBillDiscount(Number(billMatch[1]));
+        return true;
+      }
+      return false;
+    }
+
     document.addEventListener("keydown", function (e) {
       const appView = document.getElementById("appView");
       if (!appView || appView.classList.contains("hidden")) return;
+
+      if (e.altKey && !e.ctrlKey && !e.metaKey) {
+        const k = (e.key || "").toLowerCase();
+        if (k === "c") {
+          e.preventDefault();
+          openItemDiscModal();
+          return;
+        }
+        if (k === "a") {
+          e.preventDefault();
+          openBillDiscModal();
+          return;
+        }
+        const presetItemDisc = { "1": 10, "2": 15, "3": 20 };
+        if (presetItemDisc[e.key]) {
+          e.preventDefault();
+          quickApplyItemDiscount(presetItemDisc[e.key]);
+          return;
+        }
+      }
+
+      if (e.key === "F9") {
+        e.preventDefault();
+        clearCart();
+        showToast("تم تفريغ الفاتورة");
+        return;
+      }
 
       const tabShortcuts = {
         F7: "pos",
@@ -995,7 +1235,7 @@
           document.getElementById("userInfo").textContent = user?.email || email;
           applySettingsToUI();
           setToday();
-          document.getElementById("carryVal").value = getCarry().toFixed(2);
+          document.getElementById("carryVal").value = roundTo5(getCarry());
           await loadProducts();
           focusBarcodeInput();
           showToast("تم تسجيل الدخول");
@@ -1011,7 +1251,7 @@
         const rows = await getRows(`products?store_id=eq.${encodeURIComponent(STORE)}&order=created_at.desc`);
         products = rows.map(r => {
           const s = map[r.id];
-          const price = Array.isArray(r.sizes) && r.sizes[0] ? Number(r.sizes[0].price || 0) : Number(r.price || 0);
+          const price = roundTo5(Array.isArray(r.sizes) && r.sizes[0] ? Number(r.sizes[0].price || 0) : Number(r.price || 0));
           return {
             id: r.id,
             name: r.name,
@@ -1072,6 +1312,12 @@
       if (e.key === "Enter") {
         const val = e.target.value.trim();
         if (!val) return;
+        if (handleDiscountCommandFromSearch(val)) {
+          e.preventDefault();
+          e.target.value = "";
+          renderGrid();
+          return;
+        }
         const exactMatch = products.find(p => String(p.barcode || "").trim() === val);
         if (exactMatch) {
           e.preventDefault();
@@ -1151,14 +1397,29 @@
         showToast(`المتوفر من ${p.name}: ${Number(p.qty || 0)}`);
         return;
       }
-      const ex = cart.find(x => x.id === p.id);
-      const nextTotal = (ex ? ex.qty : 0) + qtyVal;
+      const exIdx = cart.findIndex(x => x.id === p.id);
+      const nextTotal = (exIdx >= 0 ? cart[exIdx].qty : 0) + qtyVal;
       if (p.countable && nextTotal > Number(p.qty || 0)) {
         showToast(`المتوفر من ${p.name}: ${Number(p.qty || 0)}`);
         return;
       }
-      if (ex) ex.qty = nextTotal;
-      else cart.push({ id: p.id, name: p.name, price: p.price, cost: Number(p.cost || 0), qty: qtyVal, countable: p.countable });
+      const baseP = roundTo5(p.price);
+      if (exIdx >= 0) {
+        cart[exIdx].qty = nextTotal;
+        lastAddedCartIndex = exIdx;
+      } else {
+        cart.push({
+          id: p.id,
+          name: p.name,
+          basePrice: baseP,
+          price: baseP,
+          cost: Number(p.cost || 0),
+          qty: qtyVal,
+          itemDiscPct: 0,
+          countable: p.countable
+        });
+        lastAddedCartIndex = cart.length - 1;
+      }
       resetTotal();
       closeQtyModal(true);
       showToast(`تمت إضافة ${p.name} × ${qtyVal}`);
@@ -1291,14 +1552,14 @@
             </div>
             <div>
               <label for="zgEditPrice">السعر (ل.س)</label>
-              <input id="zgEditPrice" type="number" step="0.01" />
+              <input id="zgEditPrice" type="number" step="5" />
             </div>
           </div>
 
           <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
             <div>
               <label for="zgEditCost">الكلفة (ل.س)</label>
-              <input id="zgEditCost" type="number" min="0" step="0.01" placeholder="0.00" />
+              <input id="zgEditCost" type="number" min="0" step="5" placeholder="0" />
             </div>
             <div>
               <label for="zgEditMode">نظام العدد</label>
@@ -1311,7 +1572,7 @@
 
           <div style="margin-top:8px; padding:8px 10px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:8px; font-size:12px; display:flex; justify-content:space-between;">
             <span>الربح المتوقع للقطعة:</span>
-            <b id="zgProfitPreview">0.00 ل.س</b>
+            <b id="zgProfitPreview">0 ل.س</b>
           </div>
 
           <div id="zgEditQtyWrap" style="display:none;">
@@ -1343,10 +1604,10 @@
       const barcodeEl = document.getElementById("zgEditBarcode");
 
       function updateProfitPreview() {
-        const price = Number(priceEl.value || 0);
+        const price = roundTo5(priceEl.value || 0);
         const cost = Number(costEl.value || 0);
         const profit = price - cost;
-        profitEl.textContent = money(profit);
+        profitEl.textContent = `${Math.round(profit)} ل.س`;
         profitEl.style.color = profit < 0 ? "#dc2626" : "#16a34a";
       }
 
@@ -1369,7 +1630,7 @@
 
       document.getElementById("zgPrintBarcodeBtn").addEventListener("click", () => {
         const nameVal = document.getElementById("zgEditName").value.trim() || "صنف";
-        const priceVal = Number(priceEl.value || 0);
+        const priceVal = roundTo5(priceEl.value || 0);
         let codeVal = barcodeEl.value.trim();
         if (!codeVal) {
           codeVal = generateAutoBarcode(nameVal);
@@ -1394,7 +1655,7 @@
         document.getElementById("zgEditId").value = p.id;
         document.getElementById("zgEditName").value = p.name || "";
         populateCatSelect(catEl, p.category || "مشروبات");
-        priceEl.value = Number(p.price || 0);
+        priceEl.value = roundTo5(p.price || 0);
         costEl.value = curCost !== "" && !isNaN(curCost) ? curCost : "";
         barcodeEl.value = curBarcode;
         modeEl.value = p.countable ? "qty" : "inf";
@@ -1416,7 +1677,7 @@
         const id = document.getElementById("zgEditId").value;
         const name = document.getElementById("zgEditName").value.trim();
         const category = catEl.value;
-        const price = Number(priceEl.value);
+        const price = roundTo5(priceEl.value);
         const costRaw = costEl.value;
         const cost = costRaw === "" ? 0 : Math.max(0, Number(costRaw));
         const countable = modeEl.value === "qty";
@@ -1503,45 +1764,108 @@
       });
     })();
 
+    function getItemUnitPrice(item) {
+      const baseUnit = Number(item.basePrice !== undefined ? item.basePrice : item.price || 0);
+      const itemDisc = Math.min(100, Math.max(0, Number(item.itemDiscPct || 0)));
+      return roundTo5(baseUnit * (1 - itemDisc / 100));
+    }
+
     function addCart(id) {
       const p = products.find(x => x.id === id);
       if (!p) return;
-      const ex = cart.find(x => x.id === id);
-      const next = (ex ? ex.qty : 0) + 1;
+      const exIdx = cart.findIndex(x => x.id === id);
+      const next = (exIdx >= 0 ? cart[exIdx].qty : 0) + 1;
       if (p.countable && next > Number(p.qty || 0)) {
         showToast(`المتوفر من ${p.name}: ${Number(p.qty || 0)}`);
         return;
       }
-      if (ex) ex.qty = next; else cart.push({ id: p.id, name: p.name, price: p.price, cost: Number(p.cost || 0), qty: 1, countable: p.countable });
+      const baseP = roundTo5(p.price);
+      if (exIdx >= 0) {
+        cart[exIdx].qty = next;
+        lastAddedCartIndex = exIdx;
+      } else {
+        cart.push({
+          id: p.id,
+          name: p.name,
+          basePrice: baseP,
+          price: baseP,
+          cost: Number(p.cost || 0),
+          qty: 1,
+          itemDiscPct: 0,
+          countable: p.countable
+        });
+        lastAddedCartIndex = cart.length - 1;
+      }
       resetTotal();
     }
 
     function getTotals() {
-      const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const pct = Math.min(100, Math.max(0, Number(document.getElementById("discountPct").value || 0)));
-      const disc = (sub * pct) / 100;
-      const auto = Math.max(0, sub - disc);
-      const final = customTotal !== null ? Math.max(0, customTotal) : auto;
-      return { sub, pct, disc, final };
+      const rawSub = cart.reduce((s, i) => {
+        const bPrice = Number(i.basePrice !== undefined ? i.basePrice : i.price || 0);
+        return s + bPrice * Number(i.qty || 0);
+      }, 0);
+
+      const afterItemsSub = cart.reduce((s, i) => {
+        const unit = getItemUnitPrice(i);
+        return s + unit * Number(i.qty || 0);
+      }, 0);
+
+      const billPct = Math.min(100, Math.max(0, Number(billDiscountPct || 0)));
+
+      let final = billPct > 0
+        ? roundTo5(rawSub * (1 - billPct / 100))
+        : roundTo5(afterItemsSub);
+
+      if (customTotal !== null) {
+        final = roundTo5(customTotal);
+      }
+
+      const subRounded = roundTo5(rawSub);
+      const discRounded = Math.max(0, roundTo5(subRounded - final));
+      return { sub: subRounded, pct: billPct, disc: discRounded, final };
     }
 
     function renderCart() {
-      document.getElementById("cartBox").innerHTML = cart.length ? cart.map((i, idx) =>
-        `<div class="row"><div><b>${i.name}</b><div style="font-size:11px; color:var(--ink-muted);">${money(i.price)} × ${i.qty}</div></div>
-         <div style="display:flex; gap:5px;"><button type="button" class="sec sm" onclick="qtyCart(${idx},-1)">-</button><button type="button" class="sec sm" onclick="qtyCart(${idx},1)">+</button></div></div>`
-      ).join("") : "الفاتورة فارغة";
+      document.getElementById("cartBox").innerHTML = cart.length ? cart.map((i, idx) => {
+        const unit = getItemUnitPrice(i);
+        const lineTotal = roundTo5(unit * i.qty);
+        const discBadge = Number(i.itemDiscPct || 0) > 0
+          ? ` • <span style="color:#16a34a;">خصم صنف ${i.itemDiscPct}%</span>`
+          : "";
+        const activeMark = idx === lastAddedCartIndex ? ` style="background:var(--accent-soft); border-radius:6px; padding:8px 6px;"` : "";
+        return `<div class="row"${activeMark}>
+          <div>
+            <b>${i.name}</b>${discBadge}
+            <div style="font-size:11px; color:var(--ink-muted);">${unit} ل.س × ${i.qty} = <b>${lineTotal} ل.س</b></div>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="sec sm" onclick="qtyCart(${idx},-1)">-</button>
+            <button type="button" class="sec sm" onclick="qtyCart(${idx},1)">+</button>
+          </div>
+        </div>`;
+      }).join("") : "الفاتورة فارغة";
+
+      const discInp = document.getElementById("discountPct");
+      if (discInp && document.activeElement !== discInp) {
+        discInp.value = billDiscountPct ? String(billDiscountPct) : "";
+      }
+
       const t = getTotals();
       document.getElementById("subText").textContent = money(t.sub);
       document.getElementById("discText").textContent = `- ${money(t.disc)}`;
       document.getElementById("totalText").textContent = money(t.final);
-      document.getElementById("calcInfo").textContent = customTotal !== null ? "توتال معدّل يدوياً" : `خصم ${t.pct}%`;
+      document.getElementById("calcInfo").textContent = customTotal !== null
+        ? "توتال معدّل يدوياً (مقرّب لـ 5)"
+        : (billDiscountPct > 0 ? `خصم الفاتورة ${billDiscountPct}% (مقرّب لـ 5)` : "الحساب مقرّب لمضاعفات 5");
     }
 
     function qtyCart(idx, d) {
       const i = cart[idx]; if (!i) return;
       const n = i.qty + d;
-      if (n <= 0) cart.splice(idx, 1);
-      else {
+      if (n <= 0) {
+        cart.splice(idx, 1);
+        if (lastAddedCartIndex >= cart.length) lastAddedCartIndex = cart.length - 1;
+      } else {
         const p = products.find(x => x.id === i.id);
         if (p && p.countable && n > Number(p.qty || 0)) {
           showToast(`الحد المتوفر: ${Number(p.qty || 0)}`);
@@ -1554,24 +1878,48 @@
 
     function onDiscountInput() {
       const el = document.getElementById("discountPct");
-      const v = Number(el.value);
-      if (el.value !== "" && !isNaN(v)) { if (v < 0) el.value = "0"; if (v > 100) el.value = "100"; }
-      customTotal = null; document.getElementById("customTotal").value = ""; renderCart();
-    }
-
-    function onCustomTotalInput() {
-      const v = Number(document.getElementById("customTotal").value);
-      customTotal = document.getElementById("customTotal").value === "" || isNaN(v) ? null : Math.max(0, v);
+      let v = Number(el.value || 0);
+      if (v < 0) v = 0;
+      if (v > 100) v = 100;
+      billDiscountPct = v;
+      if (v > 0) {
+        cart.forEach(it => {
+          it.itemDiscPct = 0;
+          it.price = roundTo5(it.basePrice !== undefined ? it.basePrice : it.price);
+        });
+      }
+      customTotal = null;
+      document.getElementById("customTotal").value = "";
       renderCart();
     }
 
-    function resetTotal() { customTotal = null; document.getElementById("customTotal").value = ""; renderCart(); }
-    function clearCart() { cart = []; document.getElementById("discountPct").value = ""; resetTotal(); focusBarcodeInput(); }
+    function onCustomTotalInput() {
+      const raw = document.getElementById("customTotal").value;
+      const v = Number(raw);
+      customTotal = raw === "" || isNaN(v) ? null : roundTo5(v);
+      renderCart();
+    }
+
+    function resetTotal() {
+      customTotal = null;
+      document.getElementById("customTotal").value = "";
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      lastAddedCartIndex = -1;
+      billDiscountPct = 0;
+      const dEl = document.getElementById("discountPct");
+      if (dEl) dEl.value = "";
+      resetTotal();
+      focusBarcodeInput();
+    }
 
     async function addProduct() {
       const name = document.getElementById("pName").value.trim();
       const category = document.getElementById("pCat").value;
-      const price = Number(document.getElementById("pPrice").value);
+      const price = roundTo5(document.getElementById("pPrice").value);
       const countable = document.getElementById("pStockMode").value === "qty";
       const qty = countable ? Math.max(0, Math.floor(Number(document.getElementById("pQty").value || 0))) : null;
       let barcode = document.getElementById("pBarcode").value.trim();
@@ -1616,7 +1964,7 @@
       const names = new Set(products.map(p => p.name));
       for (const item of preset) {
         if (names.has(item.name)) continue;
-        const created = await postRow("products", { store_id: STORE, name: item.name, category: item.category, sizes: [{ label: "عادي", price: item.price }] });
+        const created = await postRow("products", { store_id: STORE, name: item.name, category: item.category, sizes: [{ label: "عادي", price: roundTo5(item.price) }] });
         const row = Array.isArray(created) ? created[0] : created;
         if (row?.id) {
           const m = getStockMap();
@@ -1661,12 +2009,12 @@
       document.getElementById("chkDueAmount").textContent = money(t.final);
       document.getElementById("chkPayMethod").value = defaultMethod;
       const paidInp = document.getElementById("chkPaidCash");
-      paidInp.value = t.final.toFixed(2);
+      paidInp.value = String(roundTo5(t.final));
       document.getElementById("chkCustomerName").value = "";
       document.getElementById("chkCustomerPhone").value = "";
 
       const quickWrap = document.getElementById("chkQuickAmounts");
-      const baseAmt = Math.ceil(t.final);
+      const baseAmt = roundTo5(t.final);
       const suggestions = Array.from(new Set([baseAmt, baseAmt + 50, baseAmt + 100, baseAmt + 500].filter(x => x >= 0)));
       quickWrap.innerHTML = suggestions.map(val =>
         `<button type="button" class="sec sm" onclick="document.getElementById('chkPaidCash').value='${val}'; calcChange();">${val}</button>`
@@ -1716,30 +2064,34 @@
     function calcChange() {
       const t = getTotals();
       const paid = Number(document.getElementById("chkPaidCash").value || 0);
-      const diff = paid - t.final;
+      const diff = roundTo5(paid - t.final);
       const el = document.getElementById("chkChangeAmount");
       if (!el) return;
       if (paid <= 0 && t.final > 0) {
-        el.textContent = `0.00 ل.س`;
+        el.textContent = `0 ل.س`;
         el.style.color = "var(--ink-muted)";
         return;
       }
       el.textContent = money(Math.max(0, diff));
-      el.style.color = diff < 0 ? "#dc2626" : "#15803d";
+      el.style.color = paid < t.final ? "#dc2626" : "#15803d";
     }
 
     async function confirmAndSaveSale(shouldPrint) {
       if (!cart.length) return;
       const t = getTotals();
       const method = document.getElementById("chkPayMethod").value || "cash";
-      const paidCash = Number(document.getElementById("chkPaidCash").value || t.final);
-      const changeAmt = method === "cash" ? Math.max(0, paidCash - t.final) : 0;
+      const paidCash = roundTo5(document.getElementById("chkPaidCash").value || t.final);
+      const changeAmt = method === "cash" ? Math.max(0, roundTo5(paidCash - t.final)) : 0;
       const customerName = (document.getElementById("chkCustomerName").value || "").trim();
       const customerPhone = (document.getElementById("chkCustomerPhone").value || "").trim();
       const nextSeq = getNextInvoiceSeq();
       const invCode = formatInvoiceNumber(nextSeq);
 
-      const snapshotItems = cart.map(i => ({ ...i }));
+      const snapshotItems = cart.map(i => ({
+        ...i,
+        price: getItemUnitPrice(i)
+      }));
+
       const createdRows = await postRow("sales", {
         store_id: STORE,
         created_by: user.id,
@@ -1759,7 +2111,7 @@
       }
       saveStockMap(m);
 
-      if (cleanPhone(customerPhone) || customerName) {
+      if (normalizePhone(customerPhone) || customerName) {
         upsertCustomer(customerName || "عميل", customerPhone, t.final);
         renderCustomers();
       }
@@ -1807,7 +2159,7 @@
       const saved = await confirmAndSaveSale(false);
       if (!saved) return;
       const s = getSettings();
-      const lines = (saved.items || []).map(i => `• ${i.name} × ${i.qty} = ${money(i.price * i.qty)}`).join("\n");
+      const lines = (saved.items || []).map(i => `• ${i.name} × ${i.qty} = ${money(roundTo5(i.price * i.qty))}`).join("\n");
       const payLabel = saved.payment_method === "cash" ? "نقدي" : "فيزا / بطاقة";
       const text = [
         `*${s.shopName}*`,
@@ -1822,11 +2174,15 @@
         saved.payment_method === "cash" ? `المدفوع: ${money(saved.paidCash)} | الباقي: ${money(saved.changeAmt)}` : ""
       ].filter(Boolean).join("\n");
 
-      const phoneClean = cleanPhone(saved.customerPhone);
+      navigator.clipboard?.writeText(text).catch(() => {});
+      const phoneClean = normalizePhone(saved.customerPhone);
       const url = phoneClean
         ? `https://wa.me/${phoneClean}?text=${encodeURIComponent(text)}`
         : `https://wa.me/?text=${encodeURIComponent(text)}`;
-      window.open(url, "_blank");
+      const win = window.open(url, "_blank", "noopener,noreferrer");
+      if (!win) {
+        showToast("تم نسخ الفاتورة؛ الصقها في واتساب ويب");
+      }
     }
 
     function printInvoiceData(saleObj) {
@@ -1835,7 +2191,7 @@
       const meta = getInvMetaMap()[saleObj.id] || {};
       const code = saleObj.code || meta.code || saleObj.id;
       const rowsHtml = (saleObj.items || []).map(i =>
-        `<tr><td style="padding:4px 0;">${i.name}</td><td style="text-align:center;">${i.qty}</td><td style="text-align:left;">${money(i.price * i.qty)}</td></tr>`
+        `<tr><td style="padding:4px 0;">${i.name}</td><td style="text-align:center;">${i.qty}</td><td style="text-align:left;">${money(roundTo5(i.price * i.qty))}</td></tr>`
       ).join("");
 
       const area = document.getElementById("zgPrintArea");
@@ -1876,8 +2232,8 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
     function setToday() { const t = todayStr(); document.getElementById("dFrom").value = t; document.getElementById("dTo").value = t; loadFinance(); }
-    function getCarry() { const v = Number(localStorage.getItem(`zg_carry_${STORE}`) || 0); return isNaN(v) ? 0 : v; }
-    function setCarry(v) { localStorage.setItem(`zg_carry_${STORE}`, String(Number(v || 0))); }
+    function getCarry() { const v = Number(localStorage.getItem(`zg_carry_${STORE}`) || 0); return isNaN(v) ? 0 : roundTo5(v); }
+    function setCarry(v) { localStorage.setItem(`zg_carry_${STORE}`, String(roundTo5(v || 0))); }
 
     function ensureInvoiceCodesForSales(list) {
       const metaMap = getInvMetaMap();
@@ -1907,7 +2263,7 @@
           const unitCost = it.cost !== undefined ? Number(it.cost) : (prod ? Number(prod.cost || 0) : Number(cMap[it.id] || 0));
           return acc + unitCost * Number(it.qty || 1);
         }, 0);
-        return sum + (Number(s.total_amount || 0) - itemsCost);
+        return sum + (roundTo5(s.total_amount || 0) - itemsCost);
       }, 0);
     }
 
@@ -1921,12 +2277,12 @@
       });
 
       const validSales = filteredSales.filter(x => !metaMap[x.id]?.voided);
-      const cIn = getCarry();
-      const sSum = validSales.reduce((a, b) => a + Number(b.total_amount || 0), 0);
-      const cashSum = sales.filter(x => !metaMap[x.id]?.voided && x.payment_method === "cash").reduce((a, b) => a + Number(b.total_amount || 0), 0);
-      const eSum = expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
-      const estProfit = computeEstimatedProfit(validSales);
-      const cOut = cIn + cashSum - eSum;
+      const cIn = roundTo5(getCarry());
+      const sSum = roundTo5(validSales.reduce((a, b) => a + roundTo5(b.total_amount || 0), 0));
+      const cashSum = roundTo5(sales.filter(x => !metaMap[x.id]?.voided && x.payment_method === "cash").reduce((a, b) => a + roundTo5(b.total_amount || 0), 0));
+      const eSum = roundTo5(expenses.reduce((a, b) => a + roundTo5(b.amount || 0), 0));
+      const estProfit = roundTo5(computeEstimatedProfit(validSales));
+      const cOut = roundTo5(cIn + cashSum - eSum);
 
       document.getElementById("fCarryIn").textContent = money(cIn);
       document.getElementById("fSales").textContent = money(sSum);
@@ -1979,7 +2335,7 @@
       document.getElementById("invEditId").value = s.id;
       document.getElementById("invModalNum").textContent = `#${meta.code || s.id}`;
       document.getElementById("invEditPay").value = s.payment_method || "cash";
-      document.getElementById("invEditTotal").value = Number(s.total_amount || 0);
+      document.getElementById("invEditTotal").value = roundTo5(s.total_amount || 0);
 
       const items = Array.isArray(s.items) ? s.items : [];
       document.getElementById("invItemsEditor").innerHTML = items.length
@@ -2002,10 +2358,10 @@
       document.querySelectorAll("#invItemsEditor [data-inv-idx]").forEach(inp => {
         const idx = Number(inp.getAttribute("data-inv-idx"));
         const qty = Math.max(0, Math.floor(Number(inp.value || 0)));
-        const unit = Number(s.items[idx]?.price || 0);
+        const unit = roundTo5(s.items[idx]?.price || 0);
         sum += qty * unit;
       });
-      document.getElementById("invEditTotal").value = sum.toFixed(2);
+      document.getElementById("invEditTotal").value = String(roundTo5(sum));
     }
 
     function closeInvoiceModal() {
@@ -2018,7 +2374,7 @@
       if (!s) return;
 
       const payMethod = document.getElementById("invEditPay").value;
-      const newTotal = Math.max(0, Number(document.getElementById("invEditTotal").value || 0));
+      const newTotal = roundTo5(document.getElementById("invEditTotal").value || 0);
 
       const oldItems = Array.isArray(s.items) ? s.items : [];
       const newItems = [];
@@ -2097,19 +2453,19 @@
 
     function closeCash() {
       const metaMap = getInvMetaMap();
-      const cIn = getCarry();
-      const cashSum = sales.filter(x => !metaMap[x.id]?.voided && x.payment_method === "cash").reduce((a, b) => a + Number(b.total_amount || 0), 0);
-      const eSum = expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
-      const cOut = cIn + cashSum - eSum;
+      const cIn = roundTo5(getCarry());
+      const cashSum = roundTo5(sales.filter(x => !metaMap[x.id]?.voided && x.payment_method === "cash").reduce((a, b) => a + roundTo5(b.total_amount || 0), 0));
+      const eSum = roundTo5(expenses.reduce((a, b) => a + roundTo5(b.amount || 0), 0));
+      const cOut = roundTo5(cIn + cashSum - eSum);
       setCarry(cOut);
-      document.getElementById("carryVal").value = cOut.toFixed(2);
+      document.getElementById("carryVal").value = String(cOut);
       loadFinance();
       showToast(`تم ترحيل المدوّر: ${money(cOut)}`);
     }
 
     async function addExpense() {
       const title = document.getElementById("eTitle").value.trim();
-      const amount = Number(document.getElementById("eAmount").value);
+      const amount = roundTo5(document.getElementById("eAmount").value);
       if (!title || isNaN(amount) || amount <= 0) {
         showToast("اكتب البيان والمبلغ");
         return;
