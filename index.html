@@ -35,6 +35,7 @@
     .cats { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; margin-bottom: 10px; }
     .chip { padding: 6px 12px; border: 1px solid var(--border-soft); border-radius: 8px; background: var(--bg-subtle); color: var(--ink-main); font-size: 12px; font-weight: 700; white-space: nowrap; }
     .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .chip.warn.active { background: #dc2626; color: #fff; border-color: #dc2626; }
     .pos-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     @media (min-width: 820px) { .pos-grid { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; } }
     .items-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -70,7 +71,8 @@
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--border-soft); font-size: 13px; }
     .row:last-child { border-bottom: none; }
     .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
-    @media (min-width: 640px) { .stats { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    @media (min-width: 640px) { .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 920px) { .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
     .stat { background: var(--bg-subtle); border: 1px solid var(--border-soft); border-radius: 10px; padding: 10px; text-align: center; }
     .nav { position: fixed; bottom: 0; left: 0; right: 0; width: 100%; background: var(--bg-surface); border-top: 1px solid var(--border-soft); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); z-index: 40; box-shadow: 0 -2px 8px rgba(15, 23, 42, .05); }
     .nav button { background: none; color: var(--ink-muted); border-radius: 0; padding: 10px 2px; font-size: 11px; white-space: nowrap; line-height: 1.3; }
@@ -143,26 +145,10 @@
       outline: 2px solid var(--accent);
       outline-offset: -2px;
     }
-    .badge-void {
-      display: inline-block;
-      background: #fee2e2;
-      color: #b91c1c;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 6px;
-      margin-right: 4px;
-    }
-    .badge-ok {
-      display: inline-block;
-      background: #dcfce7;
-      color: #15803d;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 6px;
-      margin-right: 4px;
-    }
+    .badge-void { display: inline-block; background: #fee2e2; color: #b91c1c; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-right: 4px; }
+    .badge-ok { display: inline-block; background: #dcfce7; color: #15803d; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-right: 4px; }
+    .badge-credit { display: inline-block; background: #fef3c7; color: #b45309; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-right: 4px; }
+    .cloud-pill { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-soft); color: var(--ink-muted); }
     @media print {
       body > *:not(#zgPrintArea) { display: none !important; }
       #zgPrintArea { display: block !important; position: static !important; padding: 10px; color: #000; background: #fff; }
@@ -181,7 +167,7 @@
     <input id="password" type="password" />
     <button type="button" class="main" onclick="doLogin()">دخول</button>
     <button type="button" class="sec" style="width:100%; margin-top:8px;" onclick="doPing()">فحص الاتصال بالسيرفر</button>
-    <div class="log" id="log">Ready v26...</div>
+    <div class="log" id="log">Ready v27...</div>
   </div>
 
   <div id="appView" class="hidden">
@@ -202,9 +188,12 @@
           <input id="posSearch" type="text" placeholder="ابحث، باركود، أو اكتب c15 / a15 ثم Enter..." oninput="renderGrid()" onkeydown="onPosSearchKey(event)" />
           <button type="button" class="sec sm" onclick="clearPosSearch()">مسح</button>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
           <span style="font-size:12px; font-weight:700; color:var(--ink-muted);">الأقسام</span>
-          <button type="button" class="sec sm" onclick="promptAddCategory('pCat')">+ إضافة قسم</button>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" id="posLowStockBtn" class="chip warn" onclick="togglePosLowStockFilter()">⚠ منخفض المخزون (<span id="posLowStockCount">0</span>)</button>
+            <button type="button" class="sec sm" onclick="promptAddCategory('pCat')">+ إضافة قسم</button>
+          </div>
         </div>
         <div id="catsBar" class="cats"></div>
         <div id="itemsGrid" class="items-grid"></div>
@@ -248,6 +237,7 @@
         <select id="payMethod">
           <option value="cash">نقدي</option>
           <option value="card">فيزا / بطاقة / تحويل</option>
+          <option value="credit">آجل / ذمة</option>
         </select>
 
         <button type="button" class="ok" onclick="openCheckoutModal()">إتمام الفاتورة (F8)</button>
@@ -257,7 +247,10 @@
     <section id="sec-items" class="box wide hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <h3 style="margin:0; font-size:15px;">إضافة صنف وجرد المواد</h3>
-        <button type="button" class="sec sm" onclick="seedItems()">إضافة أصناف جاهزة + بسكوت/شيبس/بيبسي</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="invLowStockBtn" class="chip warn" onclick="toggleInvLowStockFilter()">⚠ منخفض المخزون (<span id="invLowStockCount">0</span>)</button>
+          <button type="button" class="sec sm" onclick="seedItems()">إضافة أصناف جاهزة + بسكوت/شيبس/بيبسي</button>
+        </div>
       </div>
 
       <label for="pName">اسم الصنف</label>
@@ -307,19 +300,35 @@
     </section>
 
     <section id="sec-finance" class="box wide hidden">
-      <h3 style="margin:0 0 8px; font-size:15px;">المالية والمدوّر</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:15px;">المالية والمدوّر والذمم</h3>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span id="cloudSyncStatus" class="cloud-pill">مزامنة سحابية: جاهز</span>
+          <button type="button" class="sec sm" onclick="syncAllCloud(true)">مزامنة السحابة</button>
+        </div>
+      </div>
+
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px;">
         <div><label for="dFrom">من تاريخ</label><input id="dFrom" type="date" /></div>
         <div><label for="dTo">إلى تاريخ</label><input id="dTo" type="date" /></div>
         <div>
-          <label for="fPayFilter">طريقة الدفع</label>
-          <select id="fPayFilter" onchange="renderFinanceLists()">
+          <label for="fPayFilter">فلتر طريقة الدفع</label>
+          <select id="fPayFilter" onchange="setFinanceQuickFilter(this.value)">
             <option value="all">الكل</option>
             <option value="cash">نقدي</option>
             <option value="card">فيزا / بطاقة</option>
+            <option value="credit">آجل / ذمة</option>
           </select>
         </div>
       </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+        <button type="button" id="qf-all" class="chip active" onclick="setFinanceQuickFilter('all')">الكل</button>
+        <button type="button" id="qf-cash" class="chip" onclick="setFinanceQuickFilter('cash')">نقدي</button>
+        <button type="button" id="qf-card" class="chip" onclick="setFinanceQuickFilter('card')">فيزا / بطاقة</button>
+        <button type="button" id="qf-credit" class="chip" onclick="setFinanceQuickFilter('credit')">آجل / ذمة</button>
+      </div>
+
       <div style="display:flex; gap:8px; margin-top:10px;">
         <button type="button" class="main" style="flex:2; margin-top:0;" onclick="loadFinance()">بحث الفترة</button>
         <button type="button" class="sec" style="flex:1;" onclick="setToday()">اليوم</button>
@@ -328,6 +337,7 @@
       <div class="stats">
         <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">المدوّر السابق</div><div id="fCarryIn" style="font-weight:800;">0 ل.س</div></div>
         <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">مبيعات الفترة</div><div id="fSales" style="font-weight:800; color:#16a34a;">0 ل.س</div></div>
+        <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">الذمم / الآجل</div><div id="fCredit" style="font-weight:800; color:#b45309;">0 ل.س</div></div>
         <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">ربح تقديري</div><div id="fProfit" style="font-weight:800; color:#0284c7;">0 ل.س</div></div>
         <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">مصاريف الفترة</div><div id="fExp" style="font-weight:800; color:#dc2626;">0 ل.س</div></div>
         <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">الكاش / المدوّر</div><div id="fCarryOut" style="font-weight:800; color:var(--accent);">0 ل.س</div></div>
@@ -353,7 +363,7 @@
     </section>
 
     <section id="sec-customers" class="box wide hidden">
-      <h3 style="margin:0 0 8px; font-size:15px;">سجل العملاء ورسائل واتساب</h3>
+      <h3 style="margin:0 0 8px; font-size:15px;">سجل العملاء والذمم ورسائل واتساب</h3>
 
       <div style="background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:10px; padding:10px; margin-bottom:12px;">
         <div style="font-weight:800; font-size:13px; margin-bottom:6px;">إضافة أو تحديث عميل</div>
@@ -385,6 +395,11 @@
           <button type="button" class="sec" style="flex:1;" onclick="copyBulkPhones()">نسخ أرقام المحددين</button>
         </div>
         <div id="bulkWaStatus" style="font-size:12px; color:var(--ink-muted); margin-top:6px;"></div>
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+        <button type="button" id="cf-all" class="chip active" onclick="setCustomerFilter('all')">جميع العملاء</button>
+        <button type="button" id="cf-debt" class="chip warn" onclick="setCustomerFilter('debt')">عليهم ذمم فقط</button>
       </div>
 
       <label for="custSearch">بحث في العملاء (الاسم أو الرقم)</label>
@@ -463,7 +478,7 @@
     </div>
   </div>
 
-  <!-- نافذة تحديد العدد السريعة عند ضغط Enter على صنف -->
+  <!-- نافذة تحديد العدد السريعة -->
   <div id="zgQtyModal" class="zg-modal-backdrop">
     <div class="zg-modal-card" style="max-width:340px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -503,6 +518,7 @@
       <select id="chkPayMethod" onchange="onCheckoutMethodChange()">
         <option value="cash">نقدي</option>
         <option value="card">فيزا / بطاقة / تحويل</option>
+        <option value="credit">آجل / ذمة</option>
       </select>
 
       <div id="chkCashCalcWrap">
@@ -517,9 +533,18 @@
         </div>
       </div>
 
+      <div id="chkCreditWrap" class="hidden" style="margin-top:8px; padding:10px; border-radius:10px; background:#fffbeb; border:1px solid #fcd34d;">
+        <label for="chkCreditPaidNow" style="margin-top:0;">دفعة نقدية أولية الآن (ل.س)</label>
+        <input id="chkCreditPaidNow" type="number" step="5" min="0" value="0" oninput="calcCreditRemaining()" />
+        <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:800; color:#b45309; margin-top:8px;">
+          <span>المتبقي كذمة على العميل:</span>
+          <span id="chkCreditRemaining">0 ل.س</span>
+        </div>
+      </div>
+
       <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:6px;">
         <div class="cust-suggest-wrap">
-          <label for="chkCustomerName">اسم الزبون (اختياري)</label>
+          <label for="chkCustomerName">اسم الزبون <span id="chkCustReqMark" style="color:#dc2626;" class="hidden">*</span></label>
           <input id="chkCustomerName" type="text" autocomplete="off" placeholder="اكتب أول حرفين للبحث..." oninput="onCheckoutCustomerNameInput()" onkeydown="onCheckoutCustomerNameKey(event)" onfocus="onCheckoutCustomerNameInput()" />
           <div id="chkCustomerSuggest" class="cust-suggest-list hidden"></div>
         </div>
@@ -550,6 +575,7 @@
       <select id="invEditPay">
         <option value="cash">نقدي</option>
         <option value="card">فيزا / بطاقة / تحويل</option>
+        <option value="credit">آجل / ذمة</option>
       </select>
 
       <label for="invEditTotal">الإجمالي النهائي (ل.س)</label>
@@ -586,6 +612,7 @@
     const BASE = "https://ltdyfuudhudgrxbiujea.supabase.co";
     const KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
     const STORE = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
+    const CLOUD_STATE_TABLE = "store_pos_state";
     const DEFAULT_CATEGORIES = ["مشروبات", "مشروبات باردة", "ميلك شيك", "وافل وكريب", "ايس كريم"];
 
     let token = "", user = null, products = [], cart = [], sales = [], expenses = [], cat = "الكل", customTotal = null;
@@ -595,6 +622,10 @@
     let billDiscountPct = 0;
     let currentCustomerMatches = [];
     let activeSuggestIndex = -1;
+    let posLowStockOnly = false;
+    let invLowStockOnly = false;
+    let customerFilterMode = "all";
+    let cloudTableAvailable = null;
 
     function roundTo5(val) {
       const n = Number(val || 0);
@@ -604,6 +635,12 @@
 
     function money(n) {
       return `${roundTo5(n)} ل.س`;
+    }
+
+    function paymentLabel(method) {
+      if (method === "card") return "فيزا / بطاقة";
+      if (method === "credit") return "آجل / ذمة";
+      return "نقدي";
     }
 
     function formatLatinDateTime(isoInput) {
@@ -661,11 +698,164 @@
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => {
         el.classList.add("hidden");
-      }, 1300);
+      }, 1500);
     }
 
     function log(m) { document.getElementById("log").textContent = m; }
     function hdr(extra = {}) { return { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${token || KEY}`, ...extra }; }
+
+    function setCloudStatus(txt, ok = null) {
+      const el = document.getElementById("cloudSyncStatus");
+      if (!el) return;
+      el.textContent = txt;
+      el.style.color = ok === true ? "#15803d" : (ok === false ? "#b45309" : "var(--ink-muted)");
+    }
+
+    function buildLocalStateSnapshot() {
+      return {
+        carry: getCarry(),
+        customers: getCustomers(),
+        invoiceMeta: getInvMetaMap(),
+        stock: getStockMap(),
+        costs: getCostMap(),
+        barcodes: getBarcodeMap(),
+        customCats: getCustomCats(),
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function applyRemoteStateSnapshot(stateObj) {
+      if (!stateObj || typeof stateObj !== "object") return false;
+      let changed = false;
+
+      if (stateObj.carry !== undefined && !isNaN(Number(stateObj.carry))) {
+        const remoteCarry = roundTo5(stateObj.carry);
+        if (remoteCarry !== getCarry()) {
+          setCarry(remoteCarry);
+          const inp = document.getElementById("carryVal");
+          if (inp) inp.value = String(remoteCarry);
+          changed = true;
+        }
+      }
+
+      if (Array.isArray(stateObj.customers)) {
+        const merged = mergeCustomersWithLocal(getCustomers(), stateObj.customers);
+        saveCustomers(merged);
+        changed = true;
+      }
+
+      if (stateObj.invoiceMeta && typeof stateObj.invoiceMeta === "object") {
+        const curMeta = getInvMetaMap();
+        saveInvMetaMap({ ...stateObj.invoiceMeta, ...curMeta });
+        changed = true;
+      }
+
+      if (stateObj.stock && typeof stateObj.stock === "object") {
+        saveStockMap({ ...(stateObj.stock || {}), ...getStockMap() });
+      }
+      if (stateObj.costs && typeof stateObj.costs === "object") {
+        saveCostMap({ ...(stateObj.costs || {}), ...getCostMap() });
+      }
+      if (stateObj.barcodes && typeof stateObj.barcodes === "object") {
+        saveBarcodeMap({ ...(stateObj.barcodes || {}), ...getBarcodeMap() });
+      }
+      if (Array.isArray(stateObj.customCats)) {
+        const set = new Set([...getCustomCats(), ...stateObj.customCats]);
+        saveCustomCats(Array.from(set));
+      }
+      return changed;
+    }
+
+    function mergeCustomersWithLocal(localList, remoteList) {
+      const map = new Map();
+      [...(Array.isArray(remoteList) ? remoteList : []), ...(Array.isArray(localList) ? localList : [])].forEach(c => {
+        const norm = normalizePhone(c.phone);
+        const key = norm || `name:${String(c.name || "").trim().toLowerCase()}`;
+        if (!key || key === "name:") return;
+        const prev = map.get(key);
+        if (!prev) {
+          map.set(key, { ...c, phone: norm, debt: roundTo5(c.debt || 0), totalSpent: roundTo5(c.totalSpent || 0), visits: Number(c.visits || 0) });
+        } else {
+          const newer = new Date(c.lastVisit || 0) >= new Date(prev.lastVisit || 0) ? c : prev;
+          map.set(key, {
+            ...prev,
+            name: (c.name && c.name !== "عميل") ? c.name : prev.name,
+            phone: norm || prev.phone,
+            debt: Math.max(roundTo5(prev.debt || 0), roundTo5(c.debt || 0)),
+            totalSpent: Math.max(roundTo5(prev.totalSpent || 0), roundTo5(c.totalSpent || 0)),
+            visits: Math.max(Number(prev.visits || 0), Number(c.visits || 0)),
+            lastVisit: newer.lastVisit || prev.lastVisit
+          });
+        }
+      });
+      return Array.from(map.values());
+    }
+
+    async function pullCloudState() {
+      if (!token) return false;
+      try {
+        const r = await fetch(`${BASE}/rest/v1/${CLOUD_STATE_TABLE}?store_id=eq.${encodeURIComponent(STORE)}&select=payload,updated_at&limit=1`, { headers: hdr() });
+        if (!r.ok) {
+          if (r.status === 404 || r.status === 400) {
+            cloudTableAvailable = false;
+            setCloudStatus("سحابة محلية (أنشئ جدول store_pos_state للمزامنة الكاملة)", false);
+          }
+          return false;
+        }
+        cloudTableAvailable = true;
+        const rows = await r.json();
+        if (Array.isArray(rows) && rows[0]?.payload) {
+          applyRemoteStateSnapshot(rows[0].payload);
+          setCloudStatus("متصل بالسحابة • محدّث", true);
+          return true;
+        }
+        setCloudStatus("متصل بالسحابة • جاهز", true);
+        return true;
+      } catch (_) {
+        setCloudStatus("وضع محلي حالياً", false);
+        return false;
+      }
+    }
+
+    async function pushCloudState(notify = false) {
+      if (!token) return false;
+      if (cloudTableAvailable === false) return false;
+      try {
+        const payload = buildLocalStateSnapshot();
+        const r = await fetch(`${BASE}/rest/v1/${CLOUD_STATE_TABLE}?on_conflict=store_id`, {
+          method: "POST",
+          headers: hdr({ Prefer: "resolution=merge-duplicates,return=representation" }),
+          body: JSON.stringify({
+            store_id: STORE,
+            payload,
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (!r.ok) {
+          if (r.status === 404 || r.status === 400) {
+            cloudTableAvailable = false;
+            setCloudStatus("سحابة محلية (فواتير ومصاريف السحابة فعّالة)", false);
+          }
+          return false;
+        }
+        cloudTableAvailable = true;
+        setCloudStatus("متصل بالسحابة • تم الحفظ", true);
+        if (notify) showToast("تمت مزامنة البيانات مع السحابة");
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function syncAllCloud(notify = false) {
+      await pullCloudState();
+      await pushCloudState(false);
+      await loadFinance();
+      renderCustomers();
+      renderGrid();
+      renderList();
+      if (notify) showToast("تم تحديث البيانات من السحابة");
+    }
 
     function settingsKey() { return `zg_settings_${STORE}`; }
     function getSettings() {
@@ -747,21 +937,24 @@
 
       for (const item of source) {
         const norm = normalizePhone(item.phone);
-        if (!norm) continue;
+        const key = norm || `name:${String(item.name || "").trim().toLowerCase()}`;
+        if (!key || key === "name:") continue;
 
-        if (!map.has(norm)) {
-          map.set(norm, {
+        if (!map.has(key)) {
+          map.set(key, {
             ...item,
             phone: norm,
             name: String(item.name || "عميل").trim() || "عميل",
             visits: Number(item.visits || 0),
-            totalSpent: roundTo5(item.totalSpent || 0)
+            totalSpent: roundTo5(item.totalSpent || 0),
+            debt: roundTo5(item.debt || 0)
           });
         } else {
           removedCount += 1;
-          const existing = map.get(norm);
+          const existing = map.get(key);
           existing.visits = Number(existing.visits || 0) + Number(item.visits || 0);
           existing.totalSpent = roundTo5(Number(existing.totalSpent || 0) + Number(item.totalSpent || 0));
+          existing.debt = roundTo5(Number(existing.debt || 0) + Number(item.debt || 0));
           if (item.name && String(item.name).trim() && existing.name === "عميل") {
             existing.name = String(item.name).trim();
           }
@@ -774,30 +967,35 @@
       const cleaned = Array.from(map.values());
       if (removedCount > 0) {
         saveCustomers(cleaned);
-        showToast(`تم حذف ${removedCount} رقم مكرر تلقائياً`);
+        showToast(`تم حذف ${removedCount} سجل مكرر تلقائياً`);
       }
       return cleaned;
     }
 
-    function upsertCustomer(name, phone, amountSpent = 0) {
+    function upsertCustomer(name, phone, amountSpent = 0, debtDelta = 0) {
       const digits = normalizePhone(phone);
       const cleanName = String(name || "").trim();
       if (!digits && !cleanName) return null;
       const list = deduplicateCustomers(getCustomers());
-      const idx = digits ? list.findIndex(c => normalizePhone(c.phone) === digits) : -1;
+      const idx = digits
+        ? list.findIndex(c => normalizePhone(c.phone) === digits)
+        : list.findIndex(c => String(c.name || "").trim().toLowerCase() === cleanName.toLowerCase());
       const nowIso = new Date().toISOString();
 
       if (idx >= 0) {
         const cur = list[idx];
+        const nextDebt = Math.max(0, roundTo5(Number(cur.debt || 0) + Number(debtDelta || 0)));
         list[idx] = {
           ...cur,
           name: cleanName || cur.name || "عميل",
           phone: digits || cur.phone,
           visits: Number(cur.visits || 0) + (amountSpent > 0 ? 1 : 0),
           totalSpent: roundTo5(Number(cur.totalSpent || 0) + Number(amountSpent || 0)),
+          debt: nextDebt,
           lastVisit: nowIso
         };
         saveCustomers(list);
+        pushCloudState(false);
         return list[idx];
       } else {
         const rec = {
@@ -806,12 +1004,64 @@
           phone: digits,
           visits: amountSpent > 0 ? 1 : 0,
           totalSpent: roundTo5(amountSpent || 0),
+          debt: Math.max(0, roundTo5(debtDelta || 0)),
           lastVisit: nowIso
         };
         list.unshift(rec);
         saveCustomers(list);
+        pushCloudState(false);
         return rec;
       }
+    }
+
+    async function collectCustomerDebt(phone, name) {
+      const digits = normalizePhone(phone);
+      const list = deduplicateCustomers(getCustomers());
+      const idx = digits
+        ? list.findIndex(c => normalizePhone(c.phone) === digits)
+        : list.findIndex(c => String(c.name || "").trim() === String(name || "").trim());
+      if (idx < 0) return;
+      const cust = list[idx];
+      const curDebt = roundTo5(cust.debt || 0);
+      if (curDebt <= 0) {
+        showToast("لا توجد ذمة مستحقة على هذا العميل");
+        return;
+      }
+      const rawPay = prompt(`الذمة الحالية على ${cust.name}: ${curDebt} ل.س\nأدخل المبلغ المحصّل نقداً الآن:`, String(curDebt));
+      if (rawPay === null) return;
+      const payAmt = roundTo5(rawPay);
+      if (isNaN(payAmt) || payAmt <= 0) {
+        showToast("أدخل مبلغاً صحيحاً");
+        return;
+      }
+      const actualPaid = Math.min(curDebt, payAmt);
+      list[idx].debt = Math.max(0, roundTo5(curDebt - actualPaid));
+      list[idx].lastVisit = new Date().toISOString();
+      saveCustomers(list);
+
+      if (user?.id) {
+        try {
+          await postRow("expenses", {
+            store_id: STORE,
+            created_by: user.id,
+            title: `تحصيل ذمة: ${cust.name}`,
+            category: "تحصيل ذمة",
+            amount: -actualPaid
+          });
+        } catch (_) {}
+      }
+
+      await pushCloudState(false);
+      renderCustomers();
+      await loadFinance();
+      showToast(`تم تحصيل ${actualPaid} ل.س من ذمة ${cust.name}`);
+    }
+
+    function setCustomerFilter(mode) {
+      customerFilterMode = mode;
+      document.getElementById("cf-all")?.classList.toggle("active", mode === "all");
+      document.getElementById("cf-debt")?.classList.toggle("active", mode === "debt");
+      renderCustomers();
     }
 
     function selectCustomerSuggestion(name, phone) {
@@ -850,11 +1100,12 @@
         const safeName = String(c.name || "عميل").replace(/'/g, "\\'");
         const safePhone = normalizePhone(c.phone || "");
         const activeCls = i === activeSuggestIndex ? " active" : "";
+        const debtTxt = roundTo5(c.debt || 0) > 0 ? ` • ذمة: ${money(c.debt)}` : "";
         return `
           <div class="cust-suggest-item${activeCls}" data-idx="${i}" onmouseenter="setActiveSuggest(${i})" onclick="selectCustomerSuggestion('${safeName}', '${safePhone}')">
             <div>
               <b>${c.name || "عميل"}</b>
-              <div style="font-size:11px; color:var(--ink-muted);">الزيارات: ${Number(c.visits || 0)}</div>
+              <div style="font-size:11px; color:var(--ink-muted);">الزيارات: ${Number(c.visits || 0)}${debtTxt}</div>
             </div>
             <span style="direction:ltr; font-weight:700; color:var(--accent);">${safePhone || "-"}</span>
           </div>
@@ -949,11 +1200,11 @@
     function addOrUpdateCustomerFromForm() {
       const name = document.getElementById("custNewName").value.trim();
       const phone = document.getElementById("custNewPhone").value.trim();
-      if (!normalizePhone(phone)) {
-        showToast("أدخل رقم واتساب صحيح");
+      if (!normalizePhone(phone) && !name) {
+        showToast("أدخل اسم العميل أو رقم واتساب صحيح");
         return;
       }
-      upsertCustomer(name || "عميل", phone, 0);
+      upsertCustomer(name || "عميل", phone, 0, 0);
       document.getElementById("custNewName").value = "";
       document.getElementById("custNewPhone").value = "";
       renderCustomers();
@@ -965,6 +1216,7 @@
       const list = deduplicateCustomers(getCustomers()).filter(c => normalizePhone(c.phone) !== digits);
       selectedCustomerPhones.delete(digits);
       saveCustomers(list);
+      pushCloudState(false);
       renderCustomers();
       showToast("تم حذف العميل");
     }
@@ -1066,30 +1318,34 @@
     function renderCustomers() {
       const q = (document.getElementById("custSearch")?.value || "").trim().toLowerCase();
       const list = deduplicateCustomers(getCustomers()).filter(c => {
-        if (!q) return true;
-        return String(c.name || "").toLowerCase().includes(q) || normalizePhone(c.phone).includes(q);
+        const matchesDebt = customerFilterMode !== "debt" || roundTo5(c.debt || 0) > 0;
+        const matchesQuery = !q || String(c.name || "").toLowerCase().includes(q) || normalizePhone(c.phone).includes(q);
+        return matchesDebt && matchesQuery;
       });
 
       const wrap = document.getElementById("customersList");
       if (!wrap) return;
       if (!list.length) {
-        wrap.innerHTML = `<div style="font-size:13px; color:var(--ink-muted);">لا يوجد عملاء مسجلون بعد.</div>`;
+        wrap.innerHTML = `<div style="font-size:13px; color:var(--ink-muted);">${customerFilterMode === "debt" ? "لا يوجد عملاء عليهم ذمم حالياً." : "لا يوجد عملاء مسجلون بعد."}</div>`;
         return;
       }
 
       wrap.innerHTML = list.map(c => {
         const digits = normalizePhone(c.phone);
+        const debtVal = roundTo5(c.debt || 0);
         const checked = selectedCustomerPhones.has(digits) ? "checked" : "";
+        const debtBadge = debtVal > 0 ? `<span class="badge-credit">ذمة: ${money(debtVal)}</span>` : "";
         return `
           <div class="row">
             <div style="display:flex; align-items:center; gap:8px; min-width:0;">
               <input type="checkbox" ${checked} onchange="toggleCustomerSelection('${digits}', this.checked)" style="width:auto;" />
               <div style="min-width:0;">
-                <b>${c.name || "عميل"}</b> • <span style="direction:ltr; display:inline-block;">${digits || "-"}</span>
+                <b>${c.name || "عميل"}</b> • <span style="direction:ltr; display:inline-block;">${digits || "-"}</span> ${debtBadge}
                 <div style="font-size:11px; color:var(--ink-muted);">الفواتير: ${Number(c.visits || 0)} • الإجمالي: ${money(c.totalSpent || 0)}</div>
               </div>
             </div>
-            <div style="display:flex; gap:6px; flex-shrink:0;">
+            <div style="display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap;">
+              ${debtVal > 0 ? `<button type="button" class="main sm" style="margin-top:0; width:auto;" onclick="collectCustomerDebt('${digits}', '${String(c.name || "").replace(/'/g, "\\'")}')">تحصيل ذمة</button>` : ""}
               <button type="button" class="ok sm" style="margin-top:0;" onclick="sendSingleWhatsappToCustomer('${digits}', '${String(c.name || "").replace(/'/g, "\\'")}')">واتساب</button>
               <button type="button" class="bad sm" style="margin-top:0;" onclick="deleteCustomer('${digits}')">حذف</button>
             </div>
@@ -1147,6 +1403,33 @@
     function barcodeKey() { return `zg_lumera_barcodes_${STORE}`; }
     function getBarcodeMap() { try { return JSON.parse(localStorage.getItem(barcodeKey()) || "{}"); } catch (_) { return {}; } }
     function saveBarcodeMap(m) { localStorage.setItem(barcodeKey(), JSON.stringify(m)); }
+
+    function isLowStockProduct(p) {
+      return Boolean(p && p.countable && Number(p.qty ?? 0) <= 10);
+    }
+
+    function updateLowStockCounters() {
+      const count = products.filter(isLowStockProduct).length;
+      const posEl = document.getElementById("posLowStockCount");
+      const invEl = document.getElementById("invLowStockCount");
+      if (posEl) posEl.textContent = String(count);
+      if (invEl) invEl.textContent = String(count);
+      document.getElementById("posLowStockBtn")?.classList.toggle("active", posLowStockOnly);
+      document.getElementById("invLowStockBtn")?.classList.toggle("active", invLowStockOnly);
+    }
+
+    function togglePosLowStockFilter() {
+      posLowStockOnly = !posLowStockOnly;
+      updateLowStockCounters();
+      renderGrid();
+      focusBarcodeInput();
+    }
+
+    function toggleInvLowStockFilter() {
+      invLowStockOnly = !invLowStockOnly;
+      updateLowStockCounters();
+      renderList();
+    }
 
     function generateAutoBarcode(seedText) {
       const bMap = getBarcodeMap();
@@ -1235,6 +1518,7 @@
         populateCatSelect(sel, clean);
         sel.value = clean;
       }
+      pushCloudState(false);
       showToast(`تمت إضافة القسم: ${clean}`);
     }
 
@@ -1461,6 +1745,7 @@
           document.getElementById("appView").classList.remove("hidden");
           document.getElementById("userInfo").textContent = user?.email || email;
           applySettingsToUI();
+          await pullCloudState();
           setToday();
           document.getElementById("carryVal").value = roundTo5(getCarry());
           await loadProducts();
@@ -1492,6 +1777,7 @@
         });
         ensureBarcodesForProducts(products);
       } catch (_) { products = []; }
+      updateLowStockCounters();
       syncAllCategoryViews();
       renderGrid(); renderList(); renderCart();
     }
@@ -1509,8 +1795,9 @@
       const q = (document.getElementById("posSearch")?.value || "").trim().toLowerCase();
       return products.filter(p => {
         const matchCat = cat === "الكل" || p.category === cat;
+        const matchLow = !posLowStockOnly || isLowStockProduct(p);
         const matchQ = !q || String(p.name || "").toLowerCase().includes(q) || String(p.barcode || "").toLowerCase().includes(q);
-        return matchCat && matchQ;
+        return matchCat && matchLow && matchQ;
       });
     }
 
@@ -1524,6 +1811,7 @@
     }
 
     function renderGrid() {
+      updateLowStockCounters();
       const list = getFilteredProducts();
       document.getElementById("itemsGrid").innerHTML = list.length ? list.map(p =>
         `<div class="tile" tabindex="0" data-pid="${p.id}" onclick="addCart('${p.id}')" onkeydown="onTileKey(event, '${p.id}')">
@@ -1728,9 +2016,11 @@
     }
 
     function renderList() {
+      updateLowStockCounters();
       const wrap = document.getElementById("itemsList");
       wrap.className = "inv-grid";
-      wrap.innerHTML = products.length ? products.map(p => {
+      const visibleProducts = invLowStockOnly ? products.filter(isLowStockProduct) : products;
+      wrap.innerHTML = visibleProducts.length ? visibleProducts.map(p => {
         const q = Number(p.qty ?? 0);
         const isLow = p.countable && q <= 10;
         const stockHtml = !p.countable
@@ -1751,7 +2041,7 @@
             </div>
           </div>
         `;
-      }).join("") : `<div style="font-size:13px; color:var(--ink-muted);">لا توجد أصناف</div>`;
+      }).join("") : `<div style="font-size:13px; color:var(--ink-muted);">${invLowStockOnly ? "لا توجد أصناف منخفضة المخزون حالياً" : "لا توجد أصناف"}</div>`;
     }
 
     function printBarcodeLabel(name, price, barcode) {
@@ -1968,6 +2258,7 @@
           bMap[id] = barcode;
           saveBarcodeMap(bMap);
 
+          await pushCloudState(false);
           modal.style.display = "none";
           await loadProducts();
           syncCatalogCache(products);
@@ -2009,6 +2300,7 @@
           delete bMap[id];
           saveBarcodeMap(bMap);
 
+          await pushCloudState(false);
           modal.style.display = "none";
           await loadProducts();
           syncCatalogCache(products);
@@ -2197,6 +2489,7 @@
         saveBarcodeMap(bMap);
       }
       addCategoryName(category);
+      await pushCloudState(false);
       document.getElementById("pName").value = "";
       document.getElementById("pPrice").value = "";
       document.getElementById("pQty").value = "";
@@ -2230,6 +2523,7 @@
           saveBarcodeMap(bMap);
         }
       }
+      await pushCloudState(false);
       await loadProducts();
       showToast("تمت إضافة الأصناف الجاهزة");
     }
@@ -2265,6 +2559,7 @@
       document.getElementById("chkPayMethod").value = defaultMethod;
       const paidInp = document.getElementById("chkPaidCash");
       paidInp.value = String(roundTo5(t.final));
+      document.getElementById("chkCreditPaidNow").value = "0";
       document.getElementById("chkCustomerName").value = "";
       document.getElementById("chkCustomerPhone").value = "";
       hideCustomerSuggestions();
@@ -2278,11 +2573,14 @@
 
       onCheckoutMethodChange();
       calcChange();
+      calcCreditRemaining();
       document.getElementById("zgCheckoutModal").style.display = "flex";
       setTimeout(() => {
         if (document.getElementById("chkPayMethod").value === "cash") {
           paidInp.focus();
           paidInp.select();
+        } else if (document.getElementById("chkPayMethod").value === "credit") {
+          document.getElementById("chkCustomerName")?.focus();
         }
       }, 40);
     }
@@ -2327,7 +2625,18 @@
       const method = document.getElementById("chkPayMethod").value;
       document.getElementById("payMethod").value = method;
       document.getElementById("chkCashCalcWrap").style.display = method === "cash" ? "block" : "none";
+      document.getElementById("chkCreditWrap").classList.toggle("hidden", method !== "credit");
+      document.getElementById("chkCustReqMark").classList.toggle("hidden", method !== "credit");
       calcChange();
+      calcCreditRemaining();
+    }
+
+    function calcCreditRemaining() {
+      const t = getTotals();
+      const paidNow = Math.max(0, roundTo5(document.getElementById("chkCreditPaidNow")?.value || 0));
+      const rem = Math.max(0, roundTo5(t.final - paidNow));
+      const el = document.getElementById("chkCreditRemaining");
+      if (el) el.textContent = money(rem);
     }
 
     function calcChange() {
@@ -2349,10 +2658,20 @@
       if (!cart.length) return;
       const t = getTotals();
       const method = document.getElementById("chkPayMethod").value || "cash";
-      const paidCash = roundTo5(document.getElementById("chkPaidCash").value || t.final);
-      const changeAmt = method === "cash" ? Math.max(0, roundTo5(paidCash - t.final)) : 0;
       const customerName = (document.getElementById("chkCustomerName").value || "").trim();
       const customerPhone = (document.getElementById("chkCustomerPhone").value || "").trim();
+
+      if (method === "credit" && !customerName && !normalizePhone(customerPhone)) {
+        showToast("أدخل اسم الزبون أو رقمه لتسجيل الفاتورة بالآجل");
+        document.getElementById("chkCustomerName")?.focus();
+        return null;
+      }
+
+      const paidCash = method === "cash" ? roundTo5(document.getElementById("chkPaidCash").value || t.final) : 0;
+      const changeAmt = method === "cash" ? Math.max(0, roundTo5(paidCash - t.final)) : 0;
+      const creditPaidNow = method === "credit" ? Math.min(t.final, Math.max(0, roundTo5(document.getElementById("chkCreditPaidNow")?.value || 0))) : 0;
+      const creditDebtAmt = method === "credit" ? Math.max(0, roundTo5(t.final - creditPaidNow)) : 0;
+
       const nextSeq = getNextInvoiceSeq();
       const invCode = formatInvoiceNumber(nextSeq);
 
@@ -2381,7 +2700,7 @@
       saveStockMap(m);
 
       if (normalizePhone(customerPhone) || customerName) {
-        upsertCustomer(customerName || "عميل", customerPhone, t.final);
+        upsertCustomer(customerName || "عميل", customerPhone, t.final, creditDebtAmt);
         renderCustomers();
       }
 
@@ -2392,12 +2711,15 @@
         code: invCode,
         paidCash,
         changeAmt,
+        creditPaidNow,
+        creditDebtAmt,
         customerName,
         customerPhone,
         voided: false,
         createdAt: createdSale?.created_at || new Date().toISOString()
       };
       saveInvMetaMap(metaMap);
+      await pushCloudState(false);
 
       lastPendingSale = {
         id: saleId,
@@ -2407,6 +2729,8 @@
         payment_method: method,
         paidCash,
         changeAmt,
+        creditPaidNow,
+        creditDebtAmt,
         customerName,
         customerPhone,
         created_at: createdSale?.created_at || new Date().toISOString()
@@ -2429,7 +2753,7 @@
       if (!saved) return;
       const s = getSettings();
       const lines = (saved.items || []).map(i => `• ${i.name} × ${i.qty} = ${money(roundTo5(i.price * i.qty))}`).join("\n");
-      const payLabel = saved.payment_method === "cash" ? "نقدي" : "فيزا / بطاقة";
+      const payLabel = paymentLabel(saved.payment_method);
       const dtText = formatLatinDateTime(saved.created_at);
       const text = [
         `🏷️ *${s.shopName}*`,
@@ -2441,7 +2765,8 @@
         "------------------",
         `الإجمالي: *${money(saved.total_amount)}*`,
         `طريقة الدفع: ${payLabel}`,
-        saved.payment_method === "cash" ? `المدفوع: ${money(saved.paidCash)} | الباقي: ${money(saved.changeAmt)}` : ""
+        saved.payment_method === "cash" ? `المدفوع: ${money(saved.paidCash)} | الباقي: ${money(saved.changeAmt)}` : "",
+        saved.payment_method === "credit" ? `المدفوع: ${money(saved.creditPaidNow)} | الذمة المتبقية: ${money(saved.creditDebtAmt)}` : ""
       ].filter(Boolean).join("\n");
 
       await copyToClipboardSafe(text);
@@ -2459,6 +2784,7 @@
       const s = getSettings();
       const meta = getInvMetaMap()[saleObj.id] || {};
       const code = saleObj.code || meta.code || saleObj.id;
+      const method = saleObj.payment_method || "cash";
       const rowsHtml = (saleObj.items || []).map(i =>
         `<tr><td style="padding:4px 0;">${i.name}</td><td style="text-align:center;">${i.qty}</td><td style="text-align:left;">${money(roundTo5(i.price * i.qty))}</td></tr>`
       ).join("");
@@ -2477,6 +2803,7 @@
             ${stickerHtml}
             <h3 style="margin:2px 0;">${s.shopName}</h3>
             <div style="font-size:12px;">فاتورة رقم: #${code}</div>
+            ${(saleObj.customerName || meta.customerName) ? `<div style="font-size:12px;">العميل: ${saleObj.customerName || meta.customerName}</div>` : ""}
             <div style="font-size:11px; margin-bottom:8px;">${formatLatinDateTime(saleObj.created_at || Date.now())}</div>
           </div>
           <table style="width:100%; border-collapse:collapse; border-top:1px dashed #000; border-bottom:1px dashed #000;">
@@ -2487,9 +2814,12 @@
             <span>الإجمالي:</span>
             <span>${money(saleObj.total_amount)}</span>
           </div>
-          <div style="font-size:12px; margin-top:4px;">طريقة الدفع: ${saleObj.payment_method === "cash" ? "نقدي" : "فيزا / بطاقة"}</div>
-          ${saleObj.payment_method === "cash" && meta.paidCash !== undefined
+          <div style="font-size:12px; margin-top:4px;">طريقة الدفع: ${paymentLabel(method)}</div>
+          ${method === "cash" && meta.paidCash !== undefined
             ? `<div style="font-size:12px;">المدفوع: ${money(meta.paidCash)} — الباقي: ${money(meta.changeAmt || 0)}</div>`
+            : ""}
+          ${method === "credit"
+            ? `<div style="font-size:12px;">المدفوع: ${money(saleObj.creditPaidNow ?? meta.creditPaidNow ?? 0)} — الذمة: ${money(saleObj.creditDebtAmt ?? meta.creditDebtAmt ?? saleObj.total_amount)}</div>`
             : ""}
           <div style="text-align:center; font-size:11px; margin-top:10px;">شكراً لزيارتكم</div>
         </div>
@@ -2512,6 +2842,15 @@
     function setToday() { const t = todayStr(); document.getElementById("dFrom").value = t; document.getElementById("dTo").value = t; loadFinance(); }
     function getCarry() { const v = Number(localStorage.getItem(`zg_carry_${STORE}`) || 0); return isNaN(v) ? 0 : roundTo5(v); }
     function setCarry(v) { localStorage.setItem(`zg_carry_${STORE}`, String(roundTo5(v || 0))); }
+
+    function setFinanceQuickFilter(filterVal) {
+      const sel = document.getElementById("fPayFilter");
+      if (sel && sel.value !== filterVal) sel.value = filterVal;
+      ["all", "cash", "card", "credit"].forEach(k => {
+        document.getElementById(`qf-${k}`)?.classList.toggle("active", k === filterVal);
+      });
+      renderFinanceLists();
+    }
 
     function ensureInvoiceCodesForSales(list) {
       const metaMap = getInvMetaMap();
@@ -2547,6 +2886,9 @@
 
     function renderFinanceLists() {
       const filter = document.getElementById("fPayFilter")?.value || "all";
+      ["all", "cash", "card", "credit"].forEach(k => {
+        document.getElementById(`qf-${k}`)?.classList.toggle("active", k === filter);
+      });
       const metaMap = getInvMetaMap();
 
       const filteredSales = sales.filter(x => {
@@ -2554,16 +2896,28 @@
         return (x.payment_method || "cash") === filter;
       });
 
-      const validSales = filteredSales.filter(x => !metaMap[x.id]?.voided);
+      const validAllSales = sales.filter(x => !metaMap[x.id]?.voided);
+      const validFilteredSales = filteredSales.filter(x => !metaMap[x.id]?.voided);
+
       const cIn = roundTo5(getCarry());
-      const sSum = roundTo5(validSales.reduce((a, b) => a + roundTo5(b.total_amount || 0), 0));
-      const cashSum = roundTo5(sales.filter(x => !metaMap[x.id]?.voided && x.payment_method === "cash").reduce((a, b) => a + roundTo5(b.total_amount || 0), 0));
+      const sSum = roundTo5(validFilteredSales.reduce((a, b) => a + roundTo5(b.total_amount || 0), 0));
+      const creditSum = roundTo5(validAllSales.filter(x => x.payment_method === "credit").reduce((a, b) => {
+        const m = metaMap[b.id] || {};
+        const rem = m.creditDebtAmt !== undefined ? Number(m.creditDebtAmt) : Number(b.total_amount || 0);
+        return a + roundTo5(rem);
+      }, 0));
+      const cashSum = roundTo5(validAllSales.filter(x => (x.payment_method || "cash") === "cash").reduce((a, b) => a + roundTo5(b.total_amount || 0), 0));
+      const creditPaidSum = roundTo5(validAllSales.filter(x => x.payment_method === "credit").reduce((a, b) => {
+        const m = metaMap[b.id] || {};
+        return a + roundTo5(m.creditPaidNow || 0);
+      }, 0));
       const eSum = roundTo5(expenses.reduce((a, b) => a + roundTo5(b.amount || 0), 0));
-      const estProfit = roundTo5(computeEstimatedProfit(validSales));
-      const cOut = roundTo5(cIn + cashSum - eSum);
+      const estProfit = roundTo5(computeEstimatedProfit(validFilteredSales));
+      const cOut = roundTo5(cIn + cashSum + creditPaidSum - eSum);
 
       document.getElementById("fCarryIn").textContent = money(cIn);
       document.getElementById("fSales").textContent = money(sSum);
+      document.getElementById("fCredit").textContent = money(creditSum);
       document.getElementById("fProfit").textContent = money(estProfit);
       document.getElementById("fExp").textContent = money(eSum);
       document.getElementById("fCarryOut").textContent = money(cOut);
@@ -2572,12 +2926,15 @@
         const meta = metaMap[x.id] || {};
         const code = meta.code || x.id;
         const isVoid = Boolean(meta.voided);
-        const payTxt = x.payment_method === "cash" ? "نقدي" : "فيزا";
+        const method = x.payment_method || "cash";
+        const badgeClass = isVoid ? "badge-void" : (method === "credit" ? "badge-credit" : "badge-ok");
+        const badgeText = isVoid ? "ملغاة" : paymentLabel(method);
+        const custTxt = meta.customerName ? ` • الزبون: ${meta.customerName}` : "";
         return `
           <div class="row" style="${isVoid ? "opacity:.6;" : ""}">
             <div>
               <b>#${code}</b> • <b>${money(x.total_amount)}</b>
-              <span class="${isVoid ? "badge-void" : "badge-ok"}">${isVoid ? "ملغاة" : payTxt}</span>
+              <span class="${badgeClass}">${badgeText}</span>${custTxt}
               <div style="font-size:11px; color:var(--ink-muted);">${(Array.isArray(x.items) ? x.items : []).map(i => `${i.name} (${i.qty})`).join("، ")}</div>
             </div>
             <div style="display:flex; gap:6px;">
@@ -2589,11 +2946,16 @@
       }).join("") : "لا توجد مبيعات";
 
       document.getElementById("expList").innerHTML = expenses.length
-        ? expenses.map(x => `<div class="row"><span>${x.title}</span><b style="color:#dc2626;">${money(x.amount)}</b></div>`).join("")
+        ? expenses.map(x => {
+            const amt = roundTo5(x.amount);
+            const isIncome = Number(x.amount || 0) < 0;
+            return `<div class="row"><span>${x.title}</span><b style="color:${isIncome ? "#16a34a" : "#dc2626"};">${isIncome ? "+ " : ""}${money(Math.abs(amt))}</b></div>`;
+          }).join("")
         : "لا توجد مصاريف";
     }
 
     async function loadFinance() {
+      await pullCloudState();
       const sIso = encodeURIComponent(new Date(`${document.getElementById("dFrom").value || todayStr()}T00:00:00`).toISOString());
       const eIso = encodeURIComponent(new Date(`${document.getElementById("dTo").value || todayStr()}T23:59:59.999`).toISOString());
       const [sRes, eRes] = await Promise.allSettled([
@@ -2603,6 +2965,7 @@
       sales = sRes.status === "fulfilled" ? sRes.value : [];
       expenses = eRes.status === "fulfilled" ? eRes.value : [];
       ensureInvoiceCodesForSales(sales);
+      document.getElementById("carryVal").value = String(roundTo5(getCarry()));
       renderFinanceLists();
     }
 
@@ -2682,6 +3045,7 @@
         if (!r.ok) throw new Error(await r.text());
 
         saveStockMap(stockMap);
+        await pushCloudState(false);
         renderGrid();
         renderList();
         closeInvoiceModal();
@@ -2715,6 +3079,7 @@
 
       metaMap[saleId] = { ...(metaMap[saleId] || {}), voided: true };
       saveInvMetaMap(metaMap);
+      await pushCloudState(false);
 
       renderGrid();
       renderList();
@@ -2723,21 +3088,25 @@
       showToast("تم إلغاء الفاتورة وإرجاع المخزون");
     }
 
-    function saveCarry() {
+    async function saveCarry() {
       setCarry(Number(document.getElementById("carryVal").value || 0));
-      loadFinance();
+      await pushCloudState(false);
+      await loadFinance();
       showToast("تم حفظ المدوّر");
     }
 
-    function closeCash() {
+    async function closeCash() {
       const metaMap = getInvMetaMap();
+      const validSales = sales.filter(x => !metaMap[x.id]?.voided);
       const cIn = roundTo5(getCarry());
-      const cashSum = roundTo5(sales.filter(x => !metaMap[x.id]?.voided && x.payment_method === "cash").reduce((a, b) => a + roundTo5(b.total_amount || 0), 0));
+      const cashSum = roundTo5(validSales.filter(x => (x.payment_method || "cash") === "cash").reduce((a, b) => a + roundTo5(b.total_amount || 0), 0));
+      const creditPaidSum = roundTo5(validSales.filter(x => x.payment_method === "credit").reduce((a, b) => a + roundTo5(metaMap[b.id]?.creditPaidNow || 0), 0));
       const eSum = roundTo5(expenses.reduce((a, b) => a + roundTo5(b.amount || 0), 0));
-      const cOut = roundTo5(cIn + cashSum - eSum);
+      const cOut = roundTo5(cIn + cashSum + creditPaidSum - eSum);
       setCarry(cOut);
       document.getElementById("carryVal").value = String(cOut);
-      loadFinance();
+      await pushCloudState(false);
+      await loadFinance();
       showToast(`تم ترحيل المدوّر: ${money(cOut)}`);
     }
 
@@ -2749,6 +3118,7 @@
         return;
       }
       await postRow("expenses", { store_id: STORE, created_by: user.id, title, category: "تشغيلي", amount });
+      await pushCloudState(false);
       document.getElementById("eTitle").value = "";
       document.getElementById("eAmount").value = "";
       await loadFinance();
