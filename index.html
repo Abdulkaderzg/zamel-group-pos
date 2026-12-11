@@ -182,13 +182,13 @@
 
   <div class="box" id="loginView">
     <h2 style="margin:0 0 6px;">تسجيل الدخول - Zamel Group POS</h2>
-    <label for="email">البريد الإلكتروني</label>
-    <input id="email" type="email" />
+    <label for="email">اسم المستخدم أو البريد الإلكتروني</label>
+    <input id="email" type="text" placeholder="مثال: ahmad أو البريد الإلكتروني" />
     <label for="password">كلمة المرور</label>
     <input id="password" type="password" />
     <button type="button" class="main" onclick="doLogin()">دخول</button>
     <button type="button" class="sec" style="width:100%; margin-top:8px;" onclick="doPing()">فحص الاتصال بالسيرفر</button>
-    <div class="log" id="log">Ready v30...</div>
+    <div class="log" id="log">Ready v31...</div>
   </div>
 
   <div id="appView" class="hidden">
@@ -223,7 +223,6 @@
       </div>
 
       <div class="box wide" style="margin:0; width:100%; box-shadow:none; background:var(--bg-subtle);">
-        <!-- بوابة الفواتير المعلقة داخل الكاشير -->
         <div class="hold-gate">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <b style="font-size:13px;">بوابة الفواتير المعلقة</b>
@@ -378,11 +377,13 @@
         <div class="stat"><div style="font-size:11px; color:var(--ink-muted);">الكاش / المدوّر</div><div id="fCarryOut" style="font-weight:800; color:var(--accent);">0 ل.س</div></div>
       </div>
 
-      <label for="carryVal">تعديل المدوّر السابق (ل.س)</label>
-      <input id="carryVal" type="number" step="5" />
-      <div style="display:flex; gap:8px; margin-top:8px;">
-        <button type="button" class="sec" style="flex:1;" onclick="saveCarry()">حفظ المدوّر</button>
-        <button type="button" class="main" style="flex:1; margin-top:0;" onclick="closeCash()">إغلاق وترحيل</button>
+      <div id="carryAdminBox">
+        <label for="carryVal">تعديل المدوّر السابق (ل.س)</label>
+        <input id="carryVal" type="number" step="5" />
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button type="button" class="sec" style="flex:1;" onclick="saveCarry()">حفظ المدوّر</button>
+          <button type="button" class="main" style="flex:1; margin-top:0;" onclick="closeCash()">إغلاق وترحيل</button>
+        </div>
       </div>
 
       <label for="eTitle">إضافة مصروف - البيان</label>
@@ -470,6 +471,32 @@
         <button type="button" class="ok" style="flex:1; margin-top:0;" onclick="saveSettings()">حفظ الإعدادات</button>
         <button type="button" class="sec" style="flex:1;" onclick="exportBackup()">تصدير نسخة احتياطية JSON</button>
       </div>
+
+      <div style="margin-top:18px; padding-top:14px; border-top:1px dashed var(--border-soft);">
+        <h3 style="margin:0 0 6px; font-size:15px;">إضافة مستخدمين بدون إيميل</h3>
+        <div style="font-size:12px; color:var(--ink-muted); margin-bottom:8px;">
+          أدخل اسم المستخدم فقط (مثل <b>ahmad</b>) وكلمة المرور؛ يولّد النظام حساباً تلقائياً بصيغة <b>ahmad@lumera.local</b> ليدخل الموظف باسمه مباشرة دون الحاجة لبريد حقيقي.
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
+          <div>
+            <label for="staffUsername" style="margin-top:0;">اسم المستخدم (بدون @)</label>
+            <input id="staffUsername" type="text" placeholder="مثال: ahmad" />
+          </div>
+          <div>
+            <label for="staffPassword" style="margin-top:0;">كلمة المرور (6 أحرف فأكثر)</label>
+            <input id="staffPassword" type="password" placeholder="••••••" />
+          </div>
+          <div>
+            <label for="staffRole" style="margin-top:0;">الصلاحية</label>
+            <select id="staffRole">
+              <option value="cashier">كاشير</option>
+              <option value="admin">مدير</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="main" style="margin-top:10px;" onclick="addStaffUser()">إضافة مستخدم</button>
+        <div id="staffUsersList" style="margin-top:10px;"></div>
+      </div>
     </section>
 
     <nav class="nav">
@@ -529,7 +556,7 @@
   <div id="zgBillDiscModal" class="zg-modal-backdrop">
     <div class="zg-modal-card" style="max-width:340px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <h3 style="margin:0; font-size:15px;">خصم على كامل الفاتورة (%)</h3>
+        <h3 id="billDiscTitle" style="margin:0; font-size:15px;">خصم على كامل الفاتورة (%)</h3>
         <button type="button" class="sec sm" onclick="closeBillDiscModal()">إغلاق</button>
       </div>
       <label for="billDiscPctInput">نسبة الخصم الكلي (0 - 100%) ثم Enter</label>
@@ -649,10 +676,10 @@
         <div id="invItemsEditor"></div>
       </div>
 
-      <div style="display:flex; gap:8px; margin-top:12px;">
-        <button type="button" class="ok" style="flex:1; margin-top:0;" onclick="saveInvoiceEdits()">حفظ التعديل</button>
+      <div id="invModalActions" style="display:flex; gap:8px; margin-top:12px;">
+        <button type="button" id="invSaveEditBtn" class="ok" style="flex:1; margin-top:0;" onclick="saveInvoiceEdits()">حفظ التعديل</button>
         <button type="button" class="sec" style="flex:1;" onclick="printSaleById(document.getElementById('invEditId').value)">طباعة</button>
-        <button type="button" class="bad" style="flex:1; margin-top:0;" onclick="voidInvoiceById(document.getElementById('invEditId').value)">إلغاء الفاتورة</button>
+        <button type="button" id="invVoidBtn" class="bad" style="flex:1; margin-top:0;" onclick="voidInvoiceById(document.getElementById('invEditId').value)">إلغاء الفاتورة</button>
       </div>
     </div>
   </div>
@@ -678,6 +705,7 @@
     const CLOUD_STATE_TABLE = "store_pos_state";
     const DEFAULT_CATEGORIES = ["مشروبات", "مشروبات باردة", "ميلك شيك", "وافل وكريب", "ايس كريم"];
     const AUTO_SYNC_MS = 30 * 60 * 1000;
+    const LOCAL_USER_DOMAIN = "lumera.local";
 
     let token = "", user = null, products = [], cart = [], sales = [], expenses = [], cat = "الكل", customTotal = null;
     let camStream = null, camTimer = null, lastPendingSale = null;
@@ -694,6 +722,120 @@
     let lastSyncTimeText = "";
     let syncInProgress = false;
     let flushingPendingOps = false;
+    let activeRole = "admin";
+
+    function staffUsersKey() { return `zg_staff_users_${STORE}`; }
+    function getStaffUsers() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(staffUsersKey()) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+    function saveStaffUsers(arr) {
+      localStorage.setItem(staffUsersKey(), JSON.stringify(arr));
+    }
+
+    function normalizeLoginIdentifier(raw) {
+      const clean = String(raw || "").trim().toLowerCase();
+      if (!clean) return "";
+      if (clean.includes("@")) return clean;
+      const slug = clean.replace(/[^a-z0-9._-]/g, "");
+      return `${slug || clean}@${LOCAL_USER_DOMAIN}`;
+    }
+
+    function applyRolePermissions(roleVal) {
+      activeRole = roleVal === "cashier" ? "cashier" : "admin";
+      const isCashier = activeRole === "cashier";
+      document.getElementById("t-settings")?.classList.toggle("hidden", isCashier);
+      document.getElementById("carryAdminBox")?.classList.toggle("hidden", isCashier);
+      document.getElementById("invSaveEditBtn")?.classList.toggle("hidden", isCashier);
+      document.getElementById("invVoidBtn")?.classList.toggle("hidden", isCashier);
+    }
+
+    function renderStaffUsers() {
+      const wrap = document.getElementById("staffUsersList");
+      if (!wrap) return;
+      const list = getStaffUsers();
+      if (!list.length) {
+        wrap.innerHTML = `<div style="font-size:12px; color:var(--ink-muted);">لم يتم إضافة مستخدمين إضافيين بعد.</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(u => `
+        <div class="row">
+          <div>
+            <b>${u.username}</b> • <span style="font-size:11px; color:var(--ink-muted); direction:ltr; display:inline-block;">${u.email}</span>
+            <span class="badge-ok">${u.role === "cashier" ? "كاشير" : "مدير"}</span>
+          </div>
+          <button type="button" class="bad sm" style="margin-top:0;" onclick="removeStaffUser('${u.username}')">حذف</button>
+        </div>
+      `).join("");
+    }
+
+    async function addStaffUser() {
+      const rawUser = (document.getElementById("staffUsername")?.value || "").trim().toLowerCase();
+      const password = document.getElementById("staffPassword")?.value || "";
+      const role = document.getElementById("staffRole")?.value || "cashier";
+      const cleanUsername = rawUser.replace(/[^a-z0-9._-]/g, "");
+
+      if (!cleanUsername || password.length < 6) {
+        showToast("أدخل اسم مستخدم إنجليزي واضح وكلمة مرور 6 أحرف فأكثر");
+        return;
+      }
+
+      const generatedEmail = `${cleanUsername}@${LOCAL_USER_DOMAIN}`;
+      let authCreated = false;
+      let authAlreadyExists = false;
+
+      try {
+        const r = await fetch(`${BASE}/auth/v1/signup`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${KEY}` },
+          body: JSON.stringify({
+            email: generatedEmail,
+            password,
+            data: { role, username: cleanUsername, store_id: STORE }
+          })
+        });
+        const t = await r.text();
+        if (r.ok) {
+          authCreated = true;
+        } else if (t.toLowerCase().includes("already") || t.toLowerCase().includes("registered")) {
+          authAlreadyExists = true;
+        }
+      } catch (_) {}
+
+      const list = getStaffUsers().filter(x => x.username !== cleanUsername);
+      list.unshift({
+        username: cleanUsername,
+        email: generatedEmail,
+        role,
+        createdAt: new Date().toISOString()
+      });
+      saveStaffUsers(list);
+      await pushCloudState(false);
+      renderStaffUsers();
+
+      document.getElementById("staffUsername").value = "";
+      document.getElementById("staffPassword").value = "";
+
+      if (authCreated) {
+        showToast(`تم إنشاء حساب ${cleanUsername} (${generatedEmail})`);
+      } else if (authAlreadyExists) {
+        showToast(`تم تحديث بيانات ${cleanUsername} في القائمة`);
+      } else {
+        alert(`تم حفظ المستخدم (${cleanUsername}) في القائمة.\nإذا لم يقبل التسجيل التلقائي من المتصفح، أضفه في Supabase Authentication بنفس الاسم: ${generatedEmail}`);
+      }
+    }
+
+    async function removeStaffUser(username) {
+      const next = getStaffUsers().filter(x => x.username !== username);
+      saveStaffUsers(next);
+      await pushCloudState(false);
+      renderStaffUsers();
+      showToast("تم حذف المستخدم من القائمة");
+    }
 
     function heldInvoicesKey() { return `zg_held_invoices_${STORE}`; }
     function getHeldInvoices() {
@@ -1126,6 +1268,7 @@
         settings: getSettings(),
         carry: getCarry(),
         customers: getCustomers(),
+        staffUsers: getStaffUsers(),
         invoiceMeta: getInvMetaMap(),
         stock: getStockMap(),
         costs: getCostMap(),
@@ -1169,6 +1312,15 @@
         const merged = mergeCustomersWithLocal(getCustomers(), stateObj.customers);
         saveCustomers(merged);
         changed = true;
+      }
+
+      if (Array.isArray(stateObj.staffUsers)) {
+        const map = new Map();
+        [...stateObj.staffUsers, ...getStaffUsers()].forEach(u => {
+          if (u && u.username) map.set(u.username, u);
+        });
+        saveStaffUsers(Array.from(map.values()));
+        renderStaffUsers();
       }
 
       if (stateObj.invoiceMeta && typeof stateObj.invoiceMeta === "object") {
@@ -1384,6 +1536,7 @@
       if (cEl) cEl.value = s.themeColor;
       if (iEl) iEl.value = s.invoicePrefix;
       if (lEl) lEl.value = s.logoUrl;
+      renderStaffUsers();
     }
 
     async function saveSettings() {
@@ -1861,6 +2014,7 @@
         pendingOpsKey(),
         heldInvoicesKey(),
         customersKey(),
+        staffUsersKey(),
         settingsKey(),
         "zg_lumera_catalog_v2"
       ];
@@ -2041,6 +2195,10 @@
     }
 
     function goTab(tab) {
+      if (tab === "settings" && activeRole === "cashier") {
+        showToast("الإعدادات متاحة للمدير فقط");
+        return;
+      }
       ["pos", "items", "finance", "customers", "settings"].forEach(id => {
         document.getElementById("sec-" + id).classList.toggle("hidden", id !== tab);
         document.getElementById("t-" + id).classList.toggle("active", id === tab);
@@ -2263,14 +2421,15 @@
 
     async function doLogin() {
       applySettingsToUI();
-      const email = document.getElementById("email").value.trim();
+      const rawLogin = document.getElementById("email").value.trim();
+      const loginEmail = normalizeLoginIdentifier(rawLogin);
       const password = document.getElementById("password").value;
       log("Logging in...");
       try {
         const r = await fetch(`${BASE}/auth/v1/token?grant_type=password`, {
           method: "POST",
           headers: { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${KEY}` },
-          body: JSON.stringify({ email, password })
+          body: JSON.stringify({ email: loginEmail, password })
         });
         const t = await r.text();
         log(`HTTP ${r.status}\n${t.slice(0, 180)}`);
@@ -2280,11 +2439,26 @@
           user = d.user;
           document.getElementById("loginView").classList.add("hidden");
           document.getElementById("appView").classList.remove("hidden");
-          document.getElementById("userInfo").textContent = user?.email || email;
+
+          const localStaff = getStaffUsers().find(u => u.email.toLowerCase() === loginEmail.toLowerCase() || u.username.toLowerCase() === rawLogin.toLowerCase());
+          const resolvedRole = user?.user_metadata?.role || localStaff?.role || "admin";
+          applyRolePermissions(resolvedRole);
+
+          const displayLabel = localStaff?.username
+            ? `${localStaff.username} (${resolvedRole === "cashier" ? "كاشير" : "مدير"})`
+            : (user?.email || loginEmail);
+          document.getElementById("userInfo").textContent = displayLabel;
+
           applySettingsToUI();
           updateHeldBadge();
           await flushPendingOps();
           await pullCloudState();
+
+          const updatedStaff = getStaffUsers().find(u => u.email.toLowerCase() === loginEmail.toLowerCase() || u.username.toLowerCase() === rawLogin.toLowerCase());
+          if (updatedStaff?.role) {
+            applyRolePermissions(updatedStaff.role);
+          }
+
           startAutoSyncLoop();
           refreshCloudIndicator();
           setToday();
@@ -3584,7 +3758,7 @@
               <div style="font-size:11px; color:var(--ink-muted);">${(Array.isArray(x.items) ? x.items : []).map(i => `${i.name} (${i.qty})`).join("، ")}</div>
             </div>
             <div style="display:flex; gap:6px;">
-              <button type="button" class="sec sm" onclick="openInvoiceModal('${x.id}')">تعديل</button>
+              <button type="button" class="sec sm" onclick="openInvoiceModal('${x.id}')">${activeRole === "cashier" ? "عرض" : "تعديل"}</button>
               <button type="button" class="sec sm" onclick="printSaleById('${x.id}')">طباعة</button>
             </div>
           </div>
@@ -3686,6 +3860,7 @@
     }
 
     async function saveInvoiceEdits() {
+      if (activeRole === "cashier") return showToast("تعديل الفواتير متاح للمدير فقط");
       const saleId = document.getElementById("invEditId").value;
       const s = sales.find(x => String(x.id) === String(saleId));
       if (!s) return;
@@ -3750,6 +3925,7 @@
     }
 
     async function voidInvoiceById(saleId) {
+      if (activeRole === "cashier") return showToast("إلغاء الفواتير متاح للمدير فقط");
       const s = sales.find(x => String(x.id) === String(saleId));
       if (!s) return;
       if (!confirm("هل أنت متأكد من إلغاء هذه الفاتورة وإرجاع كمياتها للمخزون؟")) return;
@@ -3783,6 +3959,7 @@
     }
 
     async function saveCarry() {
+      if (activeRole === "cashier") return showToast("تعديل المدوّر متاح للمدير فقط");
       setCarry(Number(document.getElementById("carryVal").value || 0));
       await pushCloudState(false);
       await loadFinance();
@@ -3790,6 +3967,7 @@
     }
 
     async function closeCash() {
+      if (activeRole === "cashier") return showToast("إغلاق وترحيل الكاش متاح للمدير فقط");
       const metaMap = getInvMetaMap();
       const validSales = sales.filter(x => !metaMap[x.id]?.voided);
       const cIn = roundTo5(getCarry());
