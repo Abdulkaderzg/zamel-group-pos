@@ -148,7 +148,28 @@
     .badge-void { display: inline-block; background: #fee2e2; color: #b91c1c; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-right: 4px; }
     .badge-ok { display: inline-block; background: #dcfce7; color: #15803d; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-right: 4px; }
     .badge-credit { display: inline-block; background: #fef3c7; color: #b45309; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-right: 4px; }
-    .cloud-pill { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-soft); color: var(--ink-muted); max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cloud-pill { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-soft); color: var(--ink-muted); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hold-gate {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hold-badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 800;
+    }
     @media print {
       body > *:not(#zgPrintArea) { display: none !important; }
       #zgPrintArea { display: block !important; position: static !important; padding: 10px; color: #000; background: #fff; }
@@ -167,7 +188,7 @@
     <input id="password" type="password" />
     <button type="button" class="main" onclick="doLogin()">دخول</button>
     <button type="button" class="sec" style="width:100%; margin-top:8px;" onclick="doPing()">فحص الاتصال بالسيرفر</button>
-    <div class="log" id="log">Ready v28...</div>
+    <div class="log" id="log">Ready v30...</div>
   </div>
 
   <div id="appView" class="hidden">
@@ -202,6 +223,18 @@
       </div>
 
       <div class="box wide" style="margin:0; width:100%; box-shadow:none; background:var(--bg-subtle);">
+        <!-- بوابة الفواتير المعلقة داخل الكاشير -->
+        <div class="hold-gate">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <b style="font-size:13px;">بوابة الفواتير المعلقة</b>
+            <span id="heldCountBadge" class="hold-badge">0 معلّقة</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="sec sm" onclick="openHoldModal()" title="Ctrl + Q">تعليق (Ctrl+Q)</button>
+            <button type="button" class="main sm" style="margin-top:0; width:auto;" onclick="openHeldListModal()" title="Ctrl + W">المعلقة (Ctrl+W)</button>
+          </div>
+        </div>
+
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <h3 style="margin:0; font-size:15px;">الفاتورة الحالية</h3>
           <button type="button" class="sec sm" onclick="clearCart()">تفريغ (F9)</button>
@@ -448,6 +481,34 @@
     </nav>
   </div>
 
+  <!-- نافذة تعليق الفاتورة مع ملاحظة (Ctrl + Q) -->
+  <div id="zgHoldModal" class="zg-modal-backdrop">
+    <div class="zg-modal-card" style="max-width:380px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:15px;">تعليق الفاتورة الحالية</h3>
+        <button type="button" class="sec sm" onclick="closeHoldModal()">إغلاق</button>
+      </div>
+      <div id="holdSummaryText" style="font-size:12px; color:var(--ink-muted); margin-bottom:8px;"></div>
+      <label for="holdNoteInput">ملاحظة / اسم الزبون أو الطاولة</label>
+      <input id="holdNoteInput" type="text" placeholder="مثال: زبون الطاولة 2 أو أبو محمد..." onkeydown="onHoldNoteKey(event)" />
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button type="button" class="ok" style="flex:1; margin-top:0;" onclick="confirmHoldInvoice()">حفظ التعليق (Enter)</button>
+        <button type="button" class="sec" style="flex:1;" onclick="closeHoldModal()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الفواتير المعلقة (Ctrl + W) -->
+  <div id="zgHeldListModal" class="zg-modal-backdrop">
+    <div class="zg-modal-card" style="max-width:520px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:15px;">الفواتير المعلقة</h3>
+        <button type="button" class="sec sm" onclick="closeHeldListModal()">إغلاق (Esc)</button>
+      </div>
+      <div id="heldInvoicesList">لا توجد فواتير معلّقة حالياً.</div>
+    </div>
+  </div>
+
   <!-- نافذة خصم نسبة على آخر صنف مضاف (Alt + C) -->
   <div id="zgItemDiscModal" class="zg-modal-backdrop">
     <div class="zg-modal-card" style="max-width:340px;">
@@ -616,7 +677,7 @@
     const STORE = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
     const CLOUD_STATE_TABLE = "store_pos_state";
     const DEFAULT_CATEGORIES = ["مشروبات", "مشروبات باردة", "ميلك شيك", "وافل وكريب", "ايس كريم"];
-    const AUTO_SYNC_MS = 30 * 60 * 1000; // مزامنة تلقائية كل نصف ساعة (30 دقيقة)
+    const AUTO_SYNC_MS = 30 * 60 * 1000;
 
     let token = "", user = null, products = [], cart = [], sales = [], expenses = [], cat = "الكل", customTotal = null;
     let camStream = null, camTimer = null, lastPendingSale = null;
@@ -632,6 +693,170 @@
     let autoSyncTimer = null;
     let lastSyncTimeText = "";
     let syncInProgress = false;
+    let flushingPendingOps = false;
+
+    function heldInvoicesKey() { return `zg_held_invoices_${STORE}`; }
+    function getHeldInvoices() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(heldInvoicesKey()) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+    function saveHeldInvoices(arr) {
+      localStorage.setItem(heldInvoicesKey(), JSON.stringify(arr));
+      updateHeldBadge();
+    }
+
+    function updateHeldBadge() {
+      const count = getHeldInvoices().length;
+      const badge = document.getElementById("heldCountBadge");
+      if (badge) {
+        badge.textContent = `${count} معلّقة`;
+      }
+    }
+
+    function openHoldModal() {
+      if (!cart.length) {
+        showToast("الفاتورة فارغة ولا يوجد ما يُعلّق");
+        return;
+      }
+      const t = getTotals();
+      const totalQty = cart.reduce((s, i) => s + Number(i.qty || 0), 0);
+      const sumEl = document.getElementById("holdSummaryText");
+      if (sumEl) sumEl.textContent = `${totalQty} أصناف • الإجمالي: ${money(t.final)}`;
+      const inp = document.getElementById("holdNoteInput");
+      inp.value = "";
+      document.getElementById("zgHoldModal").style.display = "flex";
+      setTimeout(() => { inp.focus(); }, 30);
+    }
+
+    function closeHoldModal() {
+      document.getElementById("zgHoldModal").style.display = "none";
+      focusBarcodeInput();
+    }
+
+    function onHoldNoteKey(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        confirmHoldInvoice();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeHoldModal();
+      }
+    }
+
+    function confirmHoldInvoice() {
+      if (!cart.length) {
+        closeHoldModal();
+        return;
+      }
+      const noteRaw = (document.getElementById("holdNoteInput")?.value || "").trim();
+      const t = getTotals();
+      const heldList = getHeldInvoices();
+      const note = noteRaw || `فاتورة معلّقة #${heldList.length + 1}`;
+      const record = {
+        id: `held-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        note,
+        createdAt: new Date().toISOString(),
+        items: cart.map(i => ({ ...i })),
+        billDiscountPct: Number(billDiscountPct || 0),
+        customTotal: customTotal !== null ? roundTo5(customTotal) : null,
+        payMethod: document.getElementById("payMethod")?.value || "cash",
+        total: t.final
+      };
+      heldList.unshift(record);
+      saveHeldInvoices(heldList);
+      clearCart();
+      document.getElementById("zgHoldModal").style.display = "none";
+      focusBarcodeInput();
+      showToast(`تم تعليق الفاتورة: ${note}`);
+    }
+
+    function openHeldListModal() {
+      renderHeldInvoicesList();
+      document.getElementById("zgHeldListModal").style.display = "flex";
+    }
+
+    function closeHeldListModal() {
+      document.getElementById("zgHeldListModal").style.display = "none";
+      focusBarcodeInput();
+    }
+
+    function renderHeldInvoicesList() {
+      const wrap = document.getElementById("heldInvoicesList");
+      if (!wrap) return;
+      const list = getHeldInvoices();
+      updateHeldBadge();
+      if (!list.length) {
+        wrap.innerHTML = `<div style="font-size:13px; color:var(--ink-muted); padding:8px 0;">لا توجد فواتير معلّقة حالياً.</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(h => {
+        const itemsTxt = (h.items || []).map(i => `${i.name} × ${i.qty}`).join("، ");
+        return `
+          <div class="row">
+            <div style="min-width:0;">
+              <b>${h.note || "فاتورة معلّقة"}</b> • <b style="color:var(--accent);">${money(h.total)}</b>
+              <div style="font-size:11px; color:var(--ink-muted);">${formatLatinDateTime(h.createdAt)}</div>
+              <div style="font-size:11px; color:var(--ink-muted);">${itemsTxt}</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button type="button" class="ok sm" style="margin-top:0;" onclick="restoreHeldInvoice('${h.id}')">استرجاع</button>
+              <button type="button" class="bad sm" style="margin-top:0;" onclick="deleteHeldInvoice('${h.id}')">حذف</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function restoreHeldInvoice(heldId) {
+      const list = getHeldInvoices();
+      const idx = list.findIndex(x => String(x.id) === String(heldId));
+      if (idx < 0) return;
+      const target = list[idx];
+
+      if (cart.length > 0) {
+        const curT = getTotals();
+        const autoHold = {
+          id: `held-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          note: `تعليق تلقائي قبل استرجاع (${target.note})`,
+          createdAt: new Date().toISOString(),
+          items: cart.map(i => ({ ...i })),
+          billDiscountPct: Number(billDiscountPct || 0),
+          customTotal: customTotal !== null ? roundTo5(customTotal) : null,
+          payMethod: document.getElementById("payMethod")?.value || "cash",
+          total: curT.final
+        };
+        list.splice(idx, 1);
+        list.unshift(autoHold);
+      } else {
+        list.splice(idx, 1);
+      }
+
+      saveHeldInvoices(list);
+      cart = Array.isArray(target.items) ? target.items.map(i => ({ ...i })) : [];
+      lastAddedCartIndex = cart.length > 0 ? cart.length - 1 : -1;
+      billDiscountPct = Number(target.billDiscountPct || 0);
+      customTotal = target.customTotal !== null && target.customTotal !== undefined ? roundTo5(target.customTotal) : null;
+      const cTotInp = document.getElementById("customTotal");
+      if (cTotInp) cTotInp.value = customTotal !== null ? String(customTotal) : "";
+      const paySel = document.getElementById("payMethod");
+      if (paySel && target.payMethod) paySel.value = target.payMethod;
+
+      renderCart();
+      document.getElementById("zgHeldListModal").style.display = "none";
+      goTab("pos");
+      showToast(`تم استرجاع: ${target.note}`);
+    }
+
+    function deleteHeldInvoice(heldId) {
+      const next = getHeldInvoices().filter(x => String(x.id) !== String(heldId));
+      saveHeldInvoices(next);
+      renderHeldInvoicesList();
+      showToast("تم حذف الفاتورة المعلقة");
+    }
 
     function roundTo5(val) {
       const n = Number(val || 0);
@@ -672,6 +897,180 @@
         minute: "2-digit",
         hour12: true
       });
+    }
+
+    function pendingOpsKey() { return `zg_pending_ops_${STORE}`; }
+    function getPendingOps() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(pendingOpsKey()) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+    function savePendingOps(arr) {
+      localStorage.setItem(pendingOpsKey(), JSON.stringify(arr));
+      refreshCloudIndicator();
+    }
+
+    function enqueuePendingOp(op) {
+      const list = getPendingOps();
+      list.push({
+        opId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        createdAt: new Date().toISOString(),
+        ...op
+      });
+      savePendingOps(list);
+    }
+
+    function refreshCloudIndicator(overrideText = null, overrideOk = null) {
+      const pendingCount = getPendingOps().length;
+      const isOnline = navigator.onLine !== false;
+      const suffix = lastSyncTimeText ? ` • ${lastSyncTimeText}` : "";
+      let txt = overrideText;
+      let ok = overrideOk;
+
+      if (!txt) {
+        if (!isOnline && pendingCount > 0) {
+          txt = `أوفلاين • معلّق (${pendingCount})`;
+          ok = false;
+        } else if (!isOnline) {
+          txt = "أوفلاين • يعمل محلياً";
+          ok = false;
+        } else if (pendingCount > 0) {
+          txt = `بانتظار الرفع (${pendingCount})${suffix}`;
+          ok = false;
+        } else {
+          txt = `متصل • كل 30 د${suffix}`;
+          ok = true;
+        }
+      }
+
+      const colorVal = ok === true ? "#15803d" : (ok === false ? "#b45309" : "var(--ink-muted)");
+      const el = document.getElementById("cloudSyncStatus");
+      if (el) {
+        el.textContent = txt;
+        el.style.color = colorVal;
+      }
+      const hdrEl = document.getElementById("headerCloudStatus");
+      if (hdrEl) {
+        hdrEl.textContent = txt;
+        hdrEl.style.color = colorVal;
+      }
+    }
+
+    function isNetworkFailure(err) {
+      if (navigator.onLine === false) return true;
+      const msg = String(err?.message || err || "").toLowerCase();
+      return msg.includes("failed to fetch") || msg.includes("networkerror") || msg.includes("load failed") || msg.includes("fetch");
+    }
+
+    async function executeRemoteOp(op) {
+      if (op.type === "insert_sale") {
+        const rows = await postRow("sales", op.payload);
+        const created = Array.isArray(rows) ? rows[0] : rows;
+        if (op.tempId && created?.id && String(op.tempId) !== String(created.id)) {
+          const metaMap = getInvMetaMap();
+          if (metaMap[op.tempId]) {
+            metaMap[created.id] = metaMap[op.tempId];
+            delete metaMap[op.tempId];
+            saveInvMetaMap(metaMap);
+          }
+        }
+        return;
+      }
+      if (op.type === "insert_expense") {
+        await postRow("expenses", op.payload);
+        return;
+      }
+      if (op.type === "insert_product") {
+        const rows = await postRow("products", op.payload);
+        const created = Array.isArray(rows) ? rows[0] : rows;
+        if (op.tempId && created?.id && String(op.tempId) !== String(created.id)) {
+          const m = getStockMap();
+          if (m[op.tempId]) { m[created.id] = m[op.tempId]; delete m[op.tempId]; saveStockMap(m); }
+          const c = getCostMap();
+          if (c[op.tempId] !== undefined) { c[created.id] = c[op.tempId]; delete c[op.tempId]; saveCostMap(c); }
+          const b = getBarcodeMap();
+          if (b[op.tempId]) { b[created.id] = b[op.tempId]; delete b[op.tempId]; saveBarcodeMap(b); }
+        }
+        return;
+      }
+      if (op.type === "update_product") {
+        if (String(op.id).startsWith("local-prod-")) {
+          await postRow("products", { store_id: STORE, ...op.payload });
+          return;
+        }
+        const r = await fetch(`${BASE}/rest/v1/products?id=eq.${encodeURIComponent(op.id)}&store_id=eq.${encodeURIComponent(STORE)}`, {
+          method: "PATCH",
+          headers: hdr({ Prefer: "return=representation" }),
+          body: JSON.stringify(op.payload)
+        });
+        if (!r.ok) throw new Error(await r.text());
+        return;
+      }
+      if (op.type === "delete_product") {
+        if (String(op.id).startsWith("local-prod-")) return;
+        const r = await fetch(`${BASE}/rest/v1/products?id=eq.${encodeURIComponent(op.id)}&store_id=eq.${encodeURIComponent(STORE)}`, {
+          method: "DELETE",
+          headers: hdr()
+        });
+        if (!r.ok) throw new Error(await r.text());
+        return;
+      }
+      if (op.type === "update_sale") {
+        if (String(op.id).startsWith("local-")) return;
+        const r = await fetch(`${BASE}/rest/v1/sales?id=eq.${encodeURIComponent(op.id)}&store_id=eq.${encodeURIComponent(STORE)}`, {
+          method: "PATCH",
+          headers: hdr({ Prefer: "return=representation" }),
+          body: JSON.stringify(op.payload)
+        });
+        if (!r.ok) throw new Error(await r.text());
+      }
+    }
+
+    async function flushPendingOps() {
+      if (!token || flushingPendingOps || navigator.onLine === false) return;
+      const queue = getPendingOps();
+      if (!queue.length) {
+        refreshCloudIndicator();
+        return;
+      }
+      flushingPendingOps = true;
+      refreshCloudIndicator(`جارٍ رفع المعلّقات (${queue.length})...`, null);
+      const remaining = [];
+      let anySent = false;
+
+      try {
+        for (let i = 0; i < queue.length; i++) {
+          const op = queue[i];
+          try {
+            await executeRemoteOp(op);
+            anySent = true;
+          } catch (err) {
+            if (isNetworkFailure(err)) {
+              remaining.push(op, ...queue.slice(i + 1));
+              break;
+            }
+            remaining.push(op);
+          }
+        }
+        savePendingOps(remaining);
+        if (anySent) {
+          await pushCloudState(false);
+          await loadProducts();
+          if (!document.getElementById("sec-finance")?.classList.contains("hidden")) {
+            await loadFinance();
+          }
+          renderCustomers();
+          if (!remaining.length) {
+            showToast("تمت مزامنة العمليات المعلّقة مع السحابة");
+          }
+        }
+      } finally {
+        flushingPendingOps = false;
+        refreshCloudIndicator();
+      }
     }
 
     function isAnyModalOpen() {
@@ -719,20 +1118,7 @@
     function hdr(extra = {}) { return { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${token || KEY}`, ...extra }; }
 
     function setCloudStatus(txt, ok = null) {
-      const suffix = lastSyncTimeText ? ` • ${lastSyncTimeText}` : "";
-      const fullTxt = `${txt}${suffix}`;
-      const colorVal = ok === true ? "#15803d" : (ok === false ? "#b45309" : "var(--ink-muted)");
-
-      const el = document.getElementById("cloudSyncStatus");
-      if (el) {
-        el.textContent = fullTxt;
-        el.style.color = colorVal;
-      }
-      const hdrEl = document.getElementById("headerCloudStatus");
-      if (hdrEl) {
-        hdrEl.textContent = fullTxt;
-        hdrEl.style.color = colorVal;
-      }
+      refreshCloudIndicator(txt, ok);
     }
 
     function buildLocalStateSnapshot() {
@@ -834,12 +1220,16 @@
 
     async function pullCloudState() {
       if (!token) return false;
+      if (navigator.onLine === false) {
+        refreshCloudIndicator();
+        return false;
+      }
       try {
         const r = await fetch(`${BASE}/rest/v1/${CLOUD_STATE_TABLE}?store_id=eq.${encodeURIComponent(STORE)}&select=payload,updated_at&limit=1`, { headers: hdr() });
         if (!r.ok) {
           if (r.status === 404 || r.status === 400) {
             cloudTableAvailable = false;
-            setCloudStatus("سحابة محلية", false);
+            refreshCloudIndicator("سحابة محلية", false);
           }
           return false;
         }
@@ -848,21 +1238,28 @@
         if (Array.isArray(rows) && rows[0]?.payload) {
           applyRemoteStateSnapshot(rows[0].payload);
           lastSyncTimeText = formatShortClock();
-          setCloudStatus("متصل • كل 30 د", true);
+          refreshCloudIndicator();
           return true;
         }
         lastSyncTimeText = formatShortClock();
-        setCloudStatus("متصل • كل 30 د", true);
+        refreshCloudIndicator();
         return true;
       } catch (_) {
-        setCloudStatus("وضع محلي", false);
+        refreshCloudIndicator();
         return false;
       }
     }
 
     async function pushCloudState(notify = false) {
       if (!token) return false;
-      if (cloudTableAvailable === false) return false;
+      if (cloudTableAvailable === false) {
+        refreshCloudIndicator();
+        return false;
+      }
+      if (navigator.onLine === false) {
+        refreshCloudIndicator();
+        return false;
+      }
       try {
         const payload = buildLocalStateSnapshot();
         const r = await fetch(`${BASE}/rest/v1/${CLOUD_STATE_TABLE}?on_conflict=store_id`, {
@@ -877,25 +1274,32 @@
         if (!r.ok) {
           if (r.status === 404 || r.status === 400) {
             cloudTableAvailable = false;
-            setCloudStatus("سحابة محلية", false);
+            refreshCloudIndicator("سحابة محلية", false);
           }
           return false;
         }
         cloudTableAvailable = true;
         lastSyncTimeText = formatShortClock();
-        setCloudStatus("متصل • كل 30 د", true);
+        refreshCloudIndicator();
         if (notify) showToast("تمت مزامنة البيانات مع السحابة");
         return true;
       } catch (_) {
+        refreshCloudIndicator();
         return false;
       }
     }
 
     async function syncAllCloud(notify = false) {
       if (!token || syncInProgress) return;
+      if (navigator.onLine === false) {
+        refreshCloudIndicator();
+        if (notify) showToast("لا يوجد اتصال بالإنترنت؛ البيانات محفوظة محلياً");
+        return;
+      }
       syncInProgress = true;
-      setCloudStatus("جارٍ المزامنة...", null);
+      refreshCloudIndicator("جارٍ المزامنة...", null);
       try {
+        await flushPendingOps();
         await pullCloudState();
         await pushCloudState(false);
         await loadProducts();
@@ -904,10 +1308,11 @@
         }
         renderCustomers();
         lastSyncTimeText = formatShortClock();
-        setCloudStatus("متصل • كل 30 د", true);
+        refreshCloudIndicator();
         if (notify) showToast("تم تحديث البيانات من السحابة");
       } finally {
         syncInProgress = false;
+        refreshCloudIndicator();
       }
     }
 
@@ -916,16 +1321,28 @@
       autoSyncTimer = setInterval(() => {
         if (!token) return;
         if (navigator.onLine === false) {
-          setCloudStatus("بانتظار الإنترنت", false);
+          refreshCloudIndicator();
           return;
         }
         syncAllCloud(false);
       }, AUTO_SYNC_MS);
     }
 
+    window.addEventListener("online", () => {
+      refreshCloudIndicator("عاد الاتصال • جارٍ المزامنة...", null);
+      if (token) {
+        syncAllCloud(true);
+      }
+    });
+
+    window.addEventListener("offline", () => {
+      refreshCloudIndicator();
+      showToast("انقطع الإنترنت — الاستمرار بالعمل محلياً");
+    });
+
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && token && navigator.onLine !== false) {
-        pullCloudState().then(() => {
+        flushPendingOps().then(() => pullCloudState()).then(() => {
           renderCustomers();
           renderGrid();
           renderList();
@@ -981,7 +1398,7 @@
       applySettingsToUI();
       await pushCloudState(false);
       renderFinanceLists();
-      showToast("تم حفظ الإعدادات ومزامنتها");
+      showToast("تم حفظ الإعدادات");
     }
 
     function customersKey() { return `zg_customers_${STORE}`; }
@@ -1116,16 +1533,18 @@
       list[idx].lastVisit = new Date().toISOString();
       saveCustomers(list);
 
-      if (user?.id) {
-        try {
-          await postRow("expenses", {
-            store_id: STORE,
-            created_by: user.id,
-            title: `تحصيل ذمة: ${cust.name}`,
-            category: "تحصيل ذمة",
-            amount: -actualPaid
-          });
-        } catch (_) {}
+      const expRow = {
+        store_id: STORE,
+        created_by: user?.id || null,
+        title: `تحصيل ذمة: ${cust.name}`,
+        category: "تحصيل ذمة",
+        amount: -actualPaid
+      };
+      try {
+        if (navigator.onLine === false) throw new Error("offline");
+        await postRow("expenses", expRow);
+      } catch (err) {
+        if (isNetworkFailure(err)) enqueuePendingOp({ type: "insert_expense", payload: expRow });
       }
 
       await pushCloudState(false);
@@ -1439,6 +1858,8 @@
         `zg_custom_cats_${STORE}`,
         `zg_carry_${STORE}`,
         `zg_invoice_meta_${STORE}`,
+        pendingOpsKey(),
+        heldInvoicesKey(),
         customersKey(),
         settingsKey(),
         "zg_lumera_catalog_v2"
@@ -1480,6 +1901,22 @@
     function barcodeKey() { return `zg_lumera_barcodes_${STORE}`; }
     function getBarcodeMap() { try { return JSON.parse(localStorage.getItem(barcodeKey()) || "{}"); } catch (_) { return {}; } }
     function saveBarcodeMap(m) { localStorage.setItem(barcodeKey(), JSON.stringify(m)); }
+
+    function localCatalogCacheKey() { return `zg_catalog_cache_${STORE}`; }
+    function getCachedProducts() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(localCatalogCacheKey()) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+    function saveCachedProducts(list) {
+      try {
+        localStorage.setItem(localCatalogCacheKey(), JSON.stringify(list || []));
+        localStorage.setItem("zg_lumera_catalog_v2", JSON.stringify(list || []));
+      } catch (_) {}
+    }
 
     function isLowStockProduct(p) {
       return Boolean(p && p.countable && Number(p.qty ?? 0) <= 10);
@@ -1613,6 +2050,7 @@
       if (tab === "items") populateCatSelect(document.getElementById("pCat"), document.getElementById("pCat")?.value);
       if (tab === "pos") {
         renderCats();
+        updateHeldBadge();
         focusBarcodeInput();
       }
       if (tab === "settings") applySettingsToUI();
@@ -1739,6 +2177,28 @@
       const appView = document.getElementById("appView");
       if (!appView || appView.classList.contains("hidden")) return;
 
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const k = (e.key || "").toLowerCase();
+        if (k === "q") {
+          e.preventDefault();
+          if (document.getElementById("zgHoldModal")?.style.display === "flex") {
+            closeHoldModal();
+          } else {
+            openHoldModal();
+          }
+          return;
+        }
+        if (k === "w") {
+          e.preventDefault();
+          if (document.getElementById("zgHeldListModal")?.style.display === "flex") {
+            closeHeldListModal();
+          } else {
+            openHeldListModal();
+          }
+          return;
+        }
+      }
+
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
         const k = (e.key || "").toLowerCase();
         if (k === "c") {
@@ -1822,8 +2282,11 @@
           document.getElementById("appView").classList.remove("hidden");
           document.getElementById("userInfo").textContent = user?.email || email;
           applySettingsToUI();
+          updateHeldBadge();
+          await flushPendingOps();
           await pullCloudState();
           startAutoSyncLoop();
+          refreshCloudIndicator();
           setToday();
           document.getElementById("carryVal").value = roundTo5(getCarry());
           await loadProducts();
@@ -1838,6 +2301,7 @@
       const cMap = getCostMap();
       const bMap = getBarcodeMap();
       try {
+        if (navigator.onLine === false) throw new Error("offline");
         const rows = await getRows(`products?store_id=eq.${encodeURIComponent(STORE)}&order=created_at.desc`);
         products = rows.map(r => {
           const s = map[r.id];
@@ -1854,7 +2318,21 @@
           };
         });
         ensureBarcodesForProducts(products);
-      } catch (_) { products = []; }
+        saveCachedProducts(products);
+      } catch (_) {
+        const cached = getCachedProducts();
+        products = cached.map(p => {
+          const s = map[p.id];
+          return {
+            ...p,
+            price: roundTo5(p.price || 0),
+            cost: cMap[p.id] !== undefined ? Number(cMap[p.id]) : Number(p.cost || 0),
+            barcode: bMap[p.id] ? String(bMap[p.id]) : String(p.barcode || ""),
+            countable: s ? Boolean(s.countable) : Boolean(p.countable),
+            qty: s && s.countable ? Math.max(0, Number(s.qty || 0)) : (p.countable ? Math.max(0, Number(p.qty || 0)) : null)
+          };
+        });
+      }
       updateLowStockCounters();
       syncAllCategoryViews();
       renderGrid(); renderList(); renderCart();
@@ -2143,9 +2621,7 @@
       if (document.getElementById("zgItemModal")) return;
 
       function syncCatalogCache(updatedList) {
-        try {
-          localStorage.setItem("zg_lumera_catalog_v2", JSON.stringify(updatedList || products || []));
-        } catch (_) {}
+        saveCachedProducts(updatedList || products || []);
       }
 
       const modal = document.createElement("div");
@@ -2314,36 +2790,54 @@
           return showToast("أدخل كلفة صحيحة");
         }
 
+        addCategoryName(category);
+
+        const m = getStockMap();
+        m[id] = { countable, qty };
+        saveStockMap(m);
+
+        const cMap = getCostMap();
+        cMap[id] = cost;
+        saveCostMap(cMap);
+
+        const bMap = getBarcodeMap();
+        bMap[id] = barcode;
+        saveBarcodeMap(bMap);
+
+        const patchBody = { name, category, sizes: [{ label: "عادي", price }] };
+        let queuedOffline = false;
         try {
+          if (navigator.onLine === false) throw new Error("offline");
           const r = await fetch(`${BASE}/rest/v1/products?id=eq.${encodeURIComponent(id)}&store_id=eq.${encodeURIComponent(STORE)}`, {
             method: "PATCH",
             headers: hdr({ Prefer: "return=representation" }),
-            body: JSON.stringify({ name, category, sizes: [{ label: "عادي", price }] })
+            body: JSON.stringify(patchBody)
           });
           if (!r.ok) throw new Error(await r.text());
-
-          addCategoryName(category);
-
-          const m = getStockMap();
-          m[id] = { countable, qty };
-          saveStockMap(m);
-
-          const cMap = getCostMap();
-          cMap[id] = cost;
-          saveCostMap(cMap);
-
-          const bMap = getBarcodeMap();
-          bMap[id] = barcode;
-          saveBarcodeMap(bMap);
-
-          await pushCloudState(false);
-          modal.style.display = "none";
-          await loadProducts();
-          syncCatalogCache(products);
-          showToast("تم حفظ التعديل");
         } catch (err) {
-          showToast("فشل حفظ التعديل: " + err.message);
+          if (isNetworkFailure(err)) {
+            enqueuePendingOp({ type: "update_product", id, payload: patchBody });
+            queuedOffline = true;
+          } else {
+            return showToast("فشل حفظ التعديل: " + err.message);
+          }
         }
+
+        products = products.map(p => String(p.id) === String(id)
+          ? { ...p, name, category, price, cost, barcode, countable, qty }
+          : p
+        );
+        syncCatalogCache(products);
+        await pushCloudState(false);
+        modal.style.display = "none";
+        if (!queuedOffline) {
+          await loadProducts();
+        } else {
+          updateLowStockCounters();
+          renderGrid();
+          renderList();
+        }
+        showToast(queuedOffline ? "تم حفظ التعديل محلياً (سيُرفع عند عودة النت)" : "تم حفظ التعديل");
       });
 
       document.getElementById("zgDelBtn").addEventListener("click", async () => {
@@ -2351,7 +2845,9 @@
         if (!id) return;
         if (!confirm("هل أنت متأكد من حذف هذا الصنف؟")) return;
 
+        let queuedOffline = false;
         try {
+          if (navigator.onLine === false) throw new Error("offline");
           const soldRows = await getRows(`sales?store_id=eq.${encodeURIComponent(STORE)}&select=id,items`);
           const usedInSales = (soldRows || []).some(s =>
             Array.isArray(s.items) && s.items.some(it => String(it.id) === String(id))
@@ -2365,27 +2861,39 @@
             headers: hdr()
           });
           if (!r.ok) throw new Error(await r.text());
-
-          const m = getStockMap();
-          delete m[id];
-          saveStockMap(m);
-
-          const cMap = getCostMap();
-          delete cMap[id];
-          saveCostMap(cMap);
-
-          const bMap = getBarcodeMap();
-          delete bMap[id];
-          saveBarcodeMap(bMap);
-
-          await pushCloudState(false);
-          modal.style.display = "none";
-          await loadProducts();
-          syncCatalogCache(products);
-          showToast("تم حذف الصنف");
         } catch (err) {
-          showToast("فشل حذف الصنف: " + err.message);
+          if (isNetworkFailure(err)) {
+            enqueuePendingOp({ type: "delete_product", id });
+            queuedOffline = true;
+          } else {
+            return showToast("فشل حذف الصنف: " + err.message);
+          }
         }
+
+        const m = getStockMap();
+        delete m[id];
+        saveStockMap(m);
+
+        const cMap = getCostMap();
+        delete cMap[id];
+        saveCostMap(cMap);
+
+        const bMap = getBarcodeMap();
+        delete bMap[id];
+        saveBarcodeMap(bMap);
+
+        products = products.filter(p => String(p.id) !== String(id));
+        syncCatalogCache(products);
+        await pushCloudState(false);
+        modal.style.display = "none";
+        if (!queuedOffline) {
+          await loadProducts();
+        } else {
+          updateLowStockCounters();
+          renderGrid();
+          renderList();
+        }
+        showToast(queuedOffline ? "تم حذف الصنف محلياً (سيُرفع عند عودة النت)" : "تم حذف الصنف");
       });
     })();
 
@@ -2554,26 +3062,50 @@
         return;
       }
 
-      const created = await postRow("products", { store_id: STORE, name, category, sizes: [{ label: "عادي", price }] });
-      const row = Array.isArray(created) ? created[0] : created;
-      if (row?.id) {
-        const m = getStockMap();
-        m[row.id] = { countable, qty };
-        saveStockMap(m);
+      const prodPayload = { store_id: STORE, name, category, sizes: [{ label: "عادي", price }] };
+      let rowId = `local-prod-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      let queuedOffline = false;
 
-        if (!barcode) barcode = generateAutoBarcode(row.id);
-        const bMap = getBarcodeMap();
-        bMap[row.id] = barcode;
-        saveBarcodeMap(bMap);
+      try {
+        if (navigator.onLine === false) throw new Error("offline");
+        const created = await postRow("products", prodPayload);
+        const row = Array.isArray(created) ? created[0] : created;
+        if (row?.id) rowId = row.id;
+      } catch (err) {
+        if (isNetworkFailure(err)) {
+          enqueuePendingOp({ type: "insert_product", tempId: rowId, payload: prodPayload });
+          queuedOffline = true;
+        } else {
+          return showToast("فشل حفظ الصنف: " + err.message);
+        }
       }
+
+      const m = getStockMap();
+      m[rowId] = { countable, qty };
+      saveStockMap(m);
+
+      if (!barcode) barcode = generateAutoBarcode(rowId);
+      const bMap = getBarcodeMap();
+      bMap[rowId] = barcode;
+      saveBarcodeMap(bMap);
+
       addCategoryName(category);
       await pushCloudState(false);
       document.getElementById("pName").value = "";
       document.getElementById("pPrice").value = "";
       document.getElementById("pQty").value = "";
       document.getElementById("pBarcode").value = "";
-      await loadProducts();
-      showToast("تم حفظ الصنف وتوليد الباركود");
+
+      if (!queuedOffline) {
+        await loadProducts();
+      } else {
+        products.unshift({ id: rowId, name, category, price, cost: 0, barcode, countable, qty });
+        saveCachedProducts(products);
+        updateLowStockCounters();
+        renderGrid();
+        renderList();
+      }
+      showToast(queuedOffline ? "تم حفظ الصنف محلياً (سيُرفع عند عودة النت)" : "تم حفظ الصنف وتوليد الباركود");
     }
 
     async function seedItems() {
@@ -2590,16 +3122,24 @@
       const names = new Set(products.map(p => p.name));
       for (const item of preset) {
         if (names.has(item.name)) continue;
-        const created = await postRow("products", { store_id: STORE, name: item.name, category: item.category, sizes: [{ label: "عادي", price: roundTo5(item.price) }] });
-        const row = Array.isArray(created) ? created[0] : created;
-        if (row?.id) {
-          const m = getStockMap();
-          m[row.id] = { countable: item.countable, qty: item.qty };
-          saveStockMap(m);
-          const bMap = getBarcodeMap();
-          if (!bMap[row.id]) bMap[row.id] = generateAutoBarcode(row.id);
-          saveBarcodeMap(bMap);
+        const prodPayload = { store_id: STORE, name: item.name, category: item.category, sizes: [{ label: "عادي", price: roundTo5(item.price) }] };
+        let rowId = `local-prod-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+        try {
+          if (navigator.onLine === false) throw new Error("offline");
+          const created = await postRow("products", prodPayload);
+          const row = Array.isArray(created) ? created[0] : created;
+          if (row?.id) rowId = row.id;
+        } catch (err) {
+          if (isNetworkFailure(err)) {
+            enqueuePendingOp({ type: "insert_product", tempId: rowId, payload: prodPayload });
+          }
         }
+        const m = getStockMap();
+        m[rowId] = { countable: item.countable, qty: item.qty };
+        saveStockMap(m);
+        const bMap = getBarcodeMap();
+        if (!bMap[rowId]) bMap[rowId] = generateAutoBarcode(rowId);
+        saveBarcodeMap(bMap);
       }
       await pushCloudState(false);
       await loadProducts();
@@ -2758,14 +3298,33 @@
         price: getItemUnitPrice(i)
       }));
 
-      const createdRows = await postRow("sales", {
+      const salePayload = {
         store_id: STORE,
-        created_by: user.id,
+        created_by: user?.id || null,
         items: snapshotItems,
         total_amount: t.final,
         payment_method: method
-      });
-      const createdSale = Array.isArray(createdRows) ? createdRows[0] : createdRows;
+      };
+
+      const tempSaleId = `local-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      let saleId = tempSaleId;
+      let createdIso = new Date().toISOString();
+      let queuedOffline = false;
+
+      try {
+        if (navigator.onLine === false) throw new Error("offline");
+        const createdRows = await postRow("sales", salePayload);
+        const createdSale = Array.isArray(createdRows) ? createdRows[0] : createdRows;
+        if (createdSale?.id) saleId = createdSale.id;
+        if (createdSale?.created_at) createdIso = createdSale.created_at;
+      } catch (err) {
+        if (isNetworkFailure(err)) {
+          enqueuePendingOp({ type: "insert_sale", tempId: tempSaleId, payload: salePayload });
+          queuedOffline = true;
+        } else {
+          return showToast("فشل حفظ الفاتورة: " + err.message);
+        }
+      }
 
       const m = getStockMap();
       for (const i of snapshotItems) {
@@ -2776,13 +3335,13 @@
         }
       }
       saveStockMap(m);
+      saveCachedProducts(products);
 
       if (normalizePhone(customerPhone) || customerName) {
         upsertCustomer(customerName || "عميل", customerPhone, t.final, creditDebtAmt);
         renderCustomers();
       }
 
-      const saleId = createdSale?.id || `local-${Date.now()}`;
       const metaMap = getInvMetaMap();
       metaMap[saleId] = {
         seq: nextSeq,
@@ -2794,7 +3353,7 @@
         customerName,
         customerPhone,
         voided: false,
-        createdAt: createdSale?.created_at || new Date().toISOString()
+        createdAt: createdIso
       };
       saveInvMetaMap(metaMap);
       await pushCloudState(false);
@@ -2811,14 +3370,23 @@
         creditDebtAmt,
         customerName,
         customerPhone,
-        created_at: createdSale?.created_at || new Date().toISOString()
+        created_at: createdIso
       };
+
+      sales.unshift({
+        id: saleId,
+        store_id: STORE,
+        items: snapshotItems,
+        total_amount: t.final,
+        payment_method: method,
+        created_at: createdIso
+      });
 
       clearCart();
       renderGrid();
       renderList();
       closeCheckoutModal();
-      showToast(`تم حفظ الفاتورة #${invCode}`);
+      showToast(queuedOffline ? `حُفظت الفاتورة #${invCode} محلياً (ستُرفع تلقائياً)` : `تم حفظ الفاتورة #${invCode}`);
 
       if (shouldPrint) {
         printInvoiceData(lastPendingSale);
@@ -3034,14 +3602,44 @@
 
     async function loadFinance() {
       await pullCloudState();
-      const sIso = encodeURIComponent(new Date(`${document.getElementById("dFrom").value || todayStr()}T00:00:00`).toISOString());
-      const eIso = encodeURIComponent(new Date(`${document.getElementById("dTo").value || todayStr()}T23:59:59.999`).toISOString());
-      const [sRes, eRes] = await Promise.allSettled([
-        getRows(`sales?store_id=eq.${STORE}&created_at=gte.${sIso}&created_at=lte.${eIso}&order=created_at.desc`),
-        getRows(`expenses?store_id=eq.${STORE}&created_at=gte.${sIso}&created_at=lte.${eIso}&order=created_at.desc`)
-      ]);
-      sales = sRes.status === "fulfilled" ? sRes.value : [];
-      expenses = eRes.status === "fulfilled" ? eRes.value : [];
+      const dFromVal = document.getElementById("dFrom").value || todayStr();
+      const dToVal = document.getElementById("dTo").value || todayStr();
+      const sIso = encodeURIComponent(new Date(`${dFromVal}T00:00:00`).toISOString());
+      const eIso = encodeURIComponent(new Date(`${dToVal}T23:59:59.999`).toISOString());
+
+      try {
+        if (navigator.onLine === false) throw new Error("offline");
+        const [sRes, eRes] = await Promise.allSettled([
+          getRows(`sales?store_id=eq.${STORE}&created_at=gte.${sIso}&created_at=lte.${eIso}&order=created_at.desc`),
+          getRows(`expenses?store_id=eq.${STORE}&created_at=gte.${sIso}&created_at=lte.${eIso}&order=created_at.desc`)
+        ]);
+        const remoteSales = sRes.status === "fulfilled" ? sRes.value : [];
+        const remoteExpenses = eRes.status === "fulfilled" ? eRes.value : [];
+
+        const pending = getPendingOps();
+        const queuedSales = pending
+          .filter(op => op.type === "insert_sale")
+          .map(op => ({ id: op.tempId, store_id: STORE, ...op.payload, created_at: op.createdAt }));
+        const queuedExpenses = pending
+          .filter(op => op.type === "insert_expense")
+          .map(op => ({ id: op.opId, ...op.payload, created_at: op.createdAt }));
+
+        sales = [...queuedSales, ...remoteSales];
+        expenses = [...queuedExpenses, ...remoteExpenses];
+      } catch (_) {
+        const pending = getPendingOps();
+        const queuedSales = pending
+          .filter(op => op.type === "insert_sale")
+          .map(op => ({ id: op.tempId, store_id: STORE, ...op.payload, created_at: op.createdAt }));
+        const queuedExpenses = pending
+          .filter(op => op.type === "insert_expense")
+          .map(op => ({ id: op.opId, ...op.payload, created_at: op.createdAt }));
+        const existingIds = new Set(queuedSales.map(x => String(x.id)));
+        sales = [...queuedSales, ...sales.filter(x => !existingIds.has(String(x.id)))];
+        const existingExpIds = new Set(queuedExpenses.map(x => String(x.id)));
+        expenses = [...queuedExpenses, ...expenses.filter(x => !existingExpIds.has(String(x.id)))];
+      }
+
       ensureInvoiceCodesForSales(sales);
       document.getElementById("carryVal").value = String(roundTo5(getCarry()));
       renderFinanceLists();
@@ -3114,24 +3712,41 @@
         }
       });
 
+      const patchPayload = { items: newItems, total_amount: newTotal, payment_method: payMethod };
+      let queuedOffline = false;
+
       try {
+        if (navigator.onLine === false) throw new Error("offline");
         const r = await fetch(`${BASE}/rest/v1/sales?id=eq.${encodeURIComponent(saleId)}&store_id=eq.${encodeURIComponent(STORE)}`, {
           method: "PATCH",
           headers: hdr({ Prefer: "return=representation" }),
-          body: JSON.stringify({ items: newItems, total_amount: newTotal, payment_method: payMethod })
+          body: JSON.stringify(patchPayload)
         });
         if (!r.ok) throw new Error(await r.text());
-
-        saveStockMap(stockMap);
-        await pushCloudState(false);
-        renderGrid();
-        renderList();
-        closeInvoiceModal();
-        await loadFinance();
-        showToast("تم تحديث الفاتورة");
       } catch (err) {
-        showToast("فشل تعديل الفاتورة: " + err.message);
+        if (isNetworkFailure(err)) {
+          enqueuePendingOp({ type: "update_sale", id: saleId, payload: patchPayload });
+          queuedOffline = true;
+        } else {
+          return showToast("فشل تعديل الفاتورة: " + err.message);
+        }
       }
+
+      saveStockMap(stockMap);
+      saveCachedProducts(products);
+      s.items = newItems;
+      s.total_amount = newTotal;
+      s.payment_method = payMethod;
+      await pushCloudState(false);
+      renderGrid();
+      renderList();
+      closeInvoiceModal();
+      if (!queuedOffline) {
+        await loadFinance();
+      } else {
+        renderFinanceLists();
+      }
+      showToast(queuedOffline ? "تم تعديل الفاتورة محلياً (سيُرفع عند عودة النت)" : "تم تحديث الفاتورة");
     }
 
     async function voidInvoiceById(saleId) {
@@ -3154,6 +3769,7 @@
         }
       });
       saveStockMap(stockMap);
+      saveCachedProducts(products);
 
       metaMap[saleId] = { ...(metaMap[saleId] || {}), voided: true };
       saveInvMetaMap(metaMap);
@@ -3195,16 +3811,36 @@
         showToast("اكتب البيان والمبلغ");
         return;
       }
-      await postRow("expenses", { store_id: STORE, created_by: user.id, title, category: "تشغيلي", amount });
+      const expPayload = { store_id: STORE, created_by: user?.id || null, title, category: "تشغيلي", amount };
+      let queuedOffline = false;
+      try {
+        if (navigator.onLine === false) throw new Error("offline");
+        await postRow("expenses", expPayload);
+      } catch (err) {
+        if (isNetworkFailure(err)) {
+          enqueuePendingOp({ type: "insert_expense", payload: expPayload });
+          queuedOffline = true;
+        } else {
+          return showToast("فشل حفظ المصروف: " + err.message);
+        }
+      }
+
       await pushCloudState(false);
       document.getElementById("eTitle").value = "";
       document.getElementById("eAmount").value = "";
-      await loadFinance();
-      showToast("تم حفظ المصروف");
+      if (!queuedOffline) {
+        await loadFinance();
+      } else {
+        expenses.unshift({ id: `local-exp-${Date.now()}`, ...expPayload, created_at: new Date().toISOString() });
+        renderFinanceLists();
+      }
+      showToast(queuedOffline ? "تم حفظ المصروف محلياً (سيُرفع عند عودة النت)" : "تم حفظ المصروف");
     }
 
     applySettingsToUI();
+    updateHeldBadge();
     renderCustomers();
+    refreshCloudIndicator();
   </script>
 </body>
 </html>
