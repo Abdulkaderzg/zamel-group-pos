@@ -35,7 +35,7 @@
     .cats { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; margin-bottom: 10px; }
     .chip { padding: 6px 12px; border: 1px solid var(--border-soft); border-radius: 8px; background: var(--bg-subtle); color: var(--ink-main); font-size: 12px; font-weight: 700; white-space: nowrap; }
     .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .chip.warn.active { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .chip.warn.active { background: #dc2626; color: #fff; border-color: var(--dc2626); }
     .pos-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     @media (min-width: 820px) { .pos-grid { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; } }
     .items-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -188,7 +188,7 @@
     <input id="password" type="password" />
     <button type="button" class="main" onclick="doLogin()">دخول</button>
     <button type="button" class="sec" style="width:100%; margin-top:8px;" onclick="doPing()">فحص الاتصال بالسيرفر</button>
-    <div class="log" id="log">Ready v32 Unified Sync...</div>
+    <div class="log" id="log">Ready v33 Unified Cloud...</div>
   </div>
 
   <div id="appView" class="hidden">
@@ -399,10 +399,13 @@
     </section>
 
     <section id="sec-customers" class="box wide hidden">
-      <h3 style="margin:0 0 8px; font-size:15px;">سجل العملاء والذمم ورسائل واتساب</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:15px;">سجل العملاء والذمم الموحّد</h3>
+        <button type="button" class="sec sm" onclick="syncAllCloud(true)">تحديث الذمم من السحابة</button>
+      </div>
 
       <div style="background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:10px; padding:10px; margin-bottom:12px;">
-        <div style="font-weight:800; font-size:13px; margin-bottom:6px;">إضافة أو تحديث عميل</div>
+        <div style="font-weight:800; font-size:13px; margin-bottom:6px;">إضافة أو تحديث عميل (يظهر على كل الأجهزة)</div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:8px;">
           <div>
             <label for="custNewName" style="margin-top:0;">اسم العميل</label>
@@ -413,7 +416,7 @@
             <input id="custNewPhone" type="text" placeholder="مثال: 9639..." />
           </div>
         </div>
-        <button type="button" class="main" style="margin-top:8px;" onclick="addOrUpdateCustomerFromForm()">حفظ العميل</button>
+        <button type="button" class="main" style="margin-top:8px;" onclick="addOrUpdateCustomerFromForm()">حفظ العميل ومزامنته</button>
       </div>
 
       <div style="background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:10px; padding:10px; margin-bottom:12px;">
@@ -702,7 +705,6 @@
     const BASE = "https://ltdyfuudhudgrxbiujea.supabase.co";
     const KEY = "sb_publishable_l8yjN_5i7sd7od3obD2e1Q_HWV8ckl3";
     const STORE = "b03bec76-e9f4-42e1-bba8-09e2a7c8322c";
-    const CLOUD_STATE_TABLE = "store_pos_state";
     const DEFAULT_CATEGORIES = ["مشروبات", "مشروبات باردة", "ميلك شيك", "وافل وكريب", "ايس كريم"];
     const AUTO_SYNC_MS = 5 * 60 * 1000;
     const LOCAL_USER_DOMAIN = "lumera.local";
@@ -717,12 +719,25 @@
     let posLowStockOnly = false;
     let invLowStockOnly = false;
     let customerFilterMode = "all";
-    let cloudTableAvailable = null;
     let autoSyncTimer = null;
     let lastSyncTimeText = "";
     let syncInProgress = false;
     let flushingPendingOps = false;
     let activeRole = "admin";
+
+    function extractSaleMetaAndItems(saleRow) {
+      const rawItems = Array.isArray(saleRow?.items) ? saleRow.items : [];
+      let embeddedMeta = null;
+      const cleanItems = [];
+      for (const it of rawItems) {
+        if (it && it.__zg_meta) {
+          embeddedMeta = it.__zg_meta;
+        } else if (it) {
+          cleanItems.push(it);
+        }
+      }
+      return { cleanItems, embeddedMeta };
+    }
 
     function staffUsersKey() { return `zg_staff_users_${STORE}`; }
     function getStaffUsers() {
@@ -814,7 +829,6 @@
         createdAt: new Date().toISOString()
       });
       saveStaffUsers(list);
-      await pushCloudState(false);
       renderStaffUsers();
 
       document.getElementById("staffUsername").value = "";
@@ -829,10 +843,9 @@
       }
     }
 
-    async function removeStaffUser(username) {
+    function removeStaffUser(username) {
       const next = getStaffUsers().filter(x => x.username !== username);
       saveStaffUsers(next);
-      await pushCloudState(false);
       renderStaffUsers();
       showToast("تم حذف المستخدم من القائمة");
     }
@@ -1199,7 +1212,7 @@
         }
         savePendingOps(remaining);
         if (anySent) {
-          await pushCloudState(false);
+          await rebuildUnifiedCustomersFromCloud();
           await loadProducts();
           if (!document.getElementById("sec-finance")?.classList.contains("hidden")) {
             await loadFinance();
@@ -1263,199 +1276,117 @@
       refreshCloudIndicator(txt, ok);
     }
 
-    function buildLocalStateSnapshot() {
-      return {
-        settings: getSettings(),
-        carry: getCarry(),
-        customers: deduplicateCustomers(getCustomers()),
-        staffUsers: getStaffUsers(),
-        invoiceMeta: getInvMetaMap(),
-        stock: getStockMap(),
-        costs: getCostMap(),
-        barcodes: getBarcodeMap(),
-        customCats: getCustomCats(),
-        updatedAt: new Date().toISOString()
-      };
-    }
+    // مزامنة شاملة ومباشرة من جداول sales و expenses و products (بدون store_pos_state الممنوع بـ 403)
+    async function rebuildUnifiedCustomersFromCloud() {
+      if (!token || navigator.onLine === false) return false;
+      try {
+        const [allSales, allExpenses] = await Promise.all([
+          getRows(`sales?store_id=eq.${encodeURIComponent(STORE)}&order=created_at.asc`),
+          getRows(`expenses?store_id=eq.${encodeURIComponent(STORE)}&order=created_at.asc`)
+        ]);
 
-    // دمج ذكي يعتمد على أحدث تعديل (lastVisit / updatedAt) حتى يظهر التحديث من أي جهاز (لابتوب أو جوال)
-    function mergeCustomersSmart(localList, remoteList) {
-      const map = new Map();
-      const all = [...(Array.isArray(remoteList) ? remoteList : []), ...(Array.isArray(localList) ? localList : [])];
-
-      all.forEach(c => {
-        if (!c) return;
-        const norm = normalizePhone(c.phone);
-        const key = norm || `name:${String(c.name || "").trim().toLowerCase()}`;
-        if (!key || key === "name:") return;
-
-        const itemTime = new Date(c.lastVisit || c.updatedAt || 0).getTime() || 0;
-        const prev = map.get(key);
-
-        if (!prev) {
-          map.set(key, {
-            ...c,
-            phone: norm,
-            name: String(c.name || "عميل").trim() || "عميل",
-            debt: Math.max(0, roundTo5(c.debt || 0)),
-            totalSpent: Math.max(0, roundTo5(c.totalSpent || 0)),
-            visits: Math.max(0, Number(c.visits || 0)),
-            lastVisit: c.lastVisit || new Date().toISOString(),
-            _ts: itemTime
-          });
-        } else {
-          const isNewer = itemTime >= prev._ts;
-          const newer = isNewer ? c : prev;
-          const older = isNewer ? prev : c;
-
-          map.set(key, {
-            ...older,
-            ...newer,
-            phone: norm || newer.phone || older.phone,
-            name: (newer.name && newer.name !== "عميل") ? String(newer.name).trim() : (older.name || "عميل"),
-            debt: isNewer ? Math.max(0, roundTo5(newer.debt ?? older.debt ?? 0)) : Math.max(0, roundTo5(older.debt ?? newer.debt ?? 0)),
-            totalSpent: Math.max(roundTo5(prev.totalSpent || 0), roundTo5(c.totalSpent || 0)),
-            visits: Math.max(Number(prev.visits || 0), Number(c.visits || 0)),
-            lastVisit: newer.lastVisit || older.lastVisit || new Date().toISOString(),
-            _ts: Math.max(prev._ts, itemTime)
-          });
-        }
-      });
-
-      return Array.from(map.values()).map(({ _ts, ...rest }) => rest);
-    }
-
-    function applyRemoteStateSnapshot(stateObj) {
-      if (!stateObj || typeof stateObj !== "object") return false;
-      let changed = false;
-
-      if (stateObj.settings && typeof stateObj.settings === "object") {
-        const curSet = getSettings();
-        const mergedSet = {
-          shopName: stateObj.settings.shopName || curSet.shopName,
-          phone: stateObj.settings.phone !== undefined ? stateObj.settings.phone : curSet.phone,
-          themeColor: stateObj.settings.themeColor || curSet.themeColor,
-          invoicePrefix: stateObj.settings.invoicePrefix || curSet.invoicePrefix,
-          logoUrl: stateObj.settings.logoUrl !== undefined ? stateObj.settings.logoUrl : curSet.logoUrl
-        };
-        if (JSON.stringify(mergedSet) !== JSON.stringify(curSet)) {
-          localStorage.setItem(settingsKey(), JSON.stringify(mergedSet));
-          applySettingsToUI();
-          changed = true;
-        }
-      }
-
-      if (stateObj.carry !== undefined && !isNaN(Number(stateObj.carry))) {
-        const remoteCarry = roundTo5(stateObj.carry);
-        if (remoteCarry !== getCarry()) {
-          setCarry(remoteCarry);
-          const inp = document.getElementById("carryVal");
-          if (inp) inp.value = String(remoteCarry);
-          changed = true;
-        }
-      }
-
-      if (Array.isArray(stateObj.customers)) {
-        const merged = mergeCustomersSmart(getCustomers(), stateObj.customers);
-        saveCustomers(merged);
-        changed = true;
-      }
-
-      if (Array.isArray(stateObj.staffUsers)) {
+        const metaMap = getInvMetaMap();
+        const deletedSet = new Set(getDeletedCustomers());
         const map = new Map();
-        [...stateObj.staffUsers, ...getStaffUsers()].forEach(u => {
-          if (u && u.username) map.set(u.username, u);
-        });
-        saveStaffUsers(Array.from(map.values()));
-        renderStaffUsers();
-      }
 
-      if (stateObj.invoiceMeta && typeof stateObj.invoiceMeta === "object") {
-        const curMeta = getInvMetaMap();
-        saveInvMetaMap({ ...stateObj.invoiceMeta, ...curMeta });
-        changed = true;
-      }
+        function ensureCust(name, phone, tsIso) {
+          const norm = normalizePhone(phone);
+          const cleanName = String(name || "").trim();
+          const key = norm || (cleanName ? `name:${cleanName.toLowerCase()}` : "");
+          if (!key || key === "name:" || deletedSet.has(key)) return null;
 
-      if (stateObj.stock && typeof stateObj.stock === "object") {
-        saveStockMap({ ...(stateObj.stock || {}), ...getStockMap() });
-      }
-      if (stateObj.costs && typeof stateObj.costs === "object") {
-        saveCostMap({ ...(stateObj.costs || {}), ...getCostMap() });
-      }
-      if (stateObj.barcodes && typeof stateObj.barcodes === "object") {
-        saveBarcodeMap({ ...(stateObj.barcodes || {}), ...getBarcodeMap() });
-      }
-      if (Array.isArray(stateObj.customCats)) {
-        const set = new Set([...getCustomCats(), ...stateObj.customCats]);
-        saveCustomCats(Array.from(set));
-      }
-      return changed;
-    }
-
-    async function pullCloudState() {
-      if (!token) return false;
-      if (navigator.onLine === false) {
-        refreshCloudIndicator();
-        return false;
-      }
-      try {
-        const r = await fetch(`${BASE}/rest/v1/${CLOUD_STATE_TABLE}?store_id=eq.${encodeURIComponent(STORE)}&select=payload,updated_at&limit=1`, { headers: hdr() });
-        if (!r.ok) {
-          if (r.status === 404 || r.status === 400) {
-            cloudTableAvailable = false;
-            refreshCloudIndicator("سحابة محلية", false);
+          if (!map.has(key)) {
+            map.set(key, {
+              id: `cust-${key}`,
+              name: cleanName || "عميل",
+              phone: norm,
+              visits: 0,
+              totalSpent: 0,
+              debt: 0,
+              lastVisit: tsIso || new Date().toISOString()
+            });
           }
-          return false;
+          const rec = map.get(key);
+          if (cleanName && cleanName !== "عميل") rec.name = cleanName;
+          if (norm && !rec.phone) rec.phone = norm;
+          if (tsIso && new Date(tsIso) >= new Date(rec.lastVisit || 0)) {
+            rec.lastVisit = tsIso;
+          }
+          return rec;
         }
-        cloudTableAvailable = true;
-        const rows = await r.json();
-        if (Array.isArray(rows) && rows[0]?.payload) {
-          applyRemoteStateSnapshot(rows[0].payload);
-          lastSyncTimeText = formatShortClock();
-          refreshCloudIndicator();
-          return true;
+
+        // دمج العملاء المحفوظين محلياً أولاً (كأسماء وأرقام)
+        for (const localC of getCustomers()) {
+          const rec = ensureCust(localC.name, localC.phone, localC.lastVisit);
+          if (rec && Number(localC.visits || 0) === 0 && Number(localC.totalSpent || 0) === 0 && Number(localC.debt || 0) === 0) {
+            // عميل مسجل يدوياً بدون فواتير بعد
+          }
         }
+
+        // إعادة احتساب الفواتير والذمم من السحابة لكل العملاء
+        for (const s of (allSales || [])) {
+          const { embeddedMeta } = extractSaleMetaAndItems(s);
+          const localM = metaMap[s.id] || {};
+          const mergedM = { ...(embeddedMeta || {}), ...localM };
+          if (mergedM && Object.keys(mergedM).length) {
+            metaMap[s.id] = mergedM;
+          }
+          if (mergedM.voided) continue;
+
+          const cName = mergedM.customerName || "";
+          const cPhone = mergedM.customerPhone || "";
+          const rec = ensureCust(cName, cPhone, s.created_at);
+          if (!rec) continue;
+
+          const amt = roundTo5(s.total_amount || 0);
+          if (amt > 0) {
+            rec.visits += 1;
+            rec.totalSpent = roundTo5(rec.totalSpent + amt);
+          }
+          if ((s.payment_method || "cash") === "credit") {
+            const debtAdded = mergedM.creditDebtAmt !== undefined
+              ? roundTo5(mergedM.creditDebtAmt)
+              : Math.max(0, roundTo5(amt - roundTo5(mergedM.creditPaidNow || 0)));
+            rec.debt = roundTo5(rec.debt + debtAdded);
+          }
+        }
+
+        // خصم تحصيلات الذمم المسجلة في جدول expenses من السحابة
+        for (const e of (allExpenses || [])) {
+          const title = String(e.title || "");
+          const amt = Number(e.amount || 0);
+          if (amt < 0 && (e.category === "تحصيل ذمة" || title.startsWith("تحصيل ذمة:"))) {
+            const paidBack = roundTo5(Math.abs(amt));
+            const phoneMatch = title.match(/\[(\d+)\]/);
+            const phoneDigits = phoneMatch ? normalizePhone(phoneMatch[1]) : "";
+            const nameOnly = title.replace(/^تحصيل ذمة:\s*/i, "").replace(/\[\d+\]/g, "").trim();
+
+            let targetRec = null;
+            if (phoneDigits && map.has(phoneDigits)) {
+              targetRec = map.get(phoneDigits);
+            } else if (nameOnly) {
+              const nameKey = `name:${nameOnly.toLowerCase()}`;
+              if (map.has(nameKey)) {
+                targetRec = map.get(nameKey);
+              } else {
+                for (const v of map.values()) {
+                  if (String(v.name || "").trim().toLowerCase() === nameOnly.toLowerCase()) {
+                    targetRec = v;
+                    break;
+                  }
+                }
+              }
+            }
+            if (targetRec) {
+              targetRec.debt = Math.max(0, roundTo5(targetRec.debt - paidBack));
+            }
+          }
+        }
+
+        saveInvMetaMap(metaMap);
+        saveCustomers(Array.from(map.values()));
         lastSyncTimeText = formatShortClock();
         refreshCloudIndicator();
-        return true;
-      } catch (_) {
-        refreshCloudIndicator();
-        return false;
-      }
-    }
-
-    async function pushCloudState(notify = false) {
-      if (!token) return false;
-      if (cloudTableAvailable === false) {
-        refreshCloudIndicator();
-        return false;
-      }
-      if (navigator.onLine === false) {
-        refreshCloudIndicator();
-        return false;
-      }
-      try {
-        const payload = buildLocalStateSnapshot();
-        const r = await fetch(`${BASE}/rest/v1/${CLOUD_STATE_TABLE}?on_conflict=store_id`, {
-          method: "POST",
-          headers: hdr({ Prefer: "resolution=merge-duplicates,return=representation" }),
-          body: JSON.stringify({
-            store_id: STORE,
-            payload,
-            updated_at: new Date().toISOString()
-          })
-        });
-        if (!r.ok) {
-          if (r.status === 404 || r.status === 400) {
-            cloudTableAvailable = false;
-            refreshCloudIndicator("سحابة محلية", false);
-          }
-          return false;
-        }
-        cloudTableAvailable = true;
-        lastSyncTimeText = formatShortClock();
-        refreshCloudIndicator();
-        if (notify) showToast("تمت مزامنة البيانات مع السحابة");
         return true;
       } catch (_) {
         refreshCloudIndicator();
@@ -1474,8 +1405,7 @@
       refreshCloudIndicator("جارٍ المزامنة...", null);
       try {
         await flushPendingOps();
-        await pullCloudState();
-        await pushCloudState(false);
+        await rebuildUnifiedCustomersFromCloud();
         await loadProducts();
         if (!document.getElementById("sec-finance")?.classList.contains("hidden")) {
           await loadFinance();
@@ -1557,7 +1487,7 @@
       renderStaffUsers();
     }
 
-    async function saveSettings() {
+    function saveSettings() {
       const s = {
         shopName: (document.getElementById("setShopName").value || "").trim() || "Lumera Café & Waffles",
         phone: (document.getElementById("setPhone").value || "").trim(),
@@ -1567,12 +1497,21 @@
       };
       localStorage.setItem(settingsKey(), JSON.stringify(s));
       applySettingsToUI();
-      await pushCloudState(false);
       renderFinanceLists();
       showToast("تم حفظ الإعدادات");
     }
 
     function customersKey() { return `zg_customers_${STORE}`; }
+    function deletedCustomersKey() { return `zg_deleted_customers_${STORE}`; }
+    function getDeletedCustomers() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(deletedCustomersKey()) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) { return []; }
+    }
+    function saveDeletedCustomers(arr) {
+      localStorage.setItem(deletedCustomersKey(), JSON.stringify(arr));
+    }
     function getCustomers() {
       try {
         const arr = JSON.parse(localStorage.getItem(customersKey()) || "[]");
@@ -1642,6 +1581,12 @@
       const digits = normalizePhone(phone);
       const cleanName = String(name || "").trim();
       if (!digits && !cleanName) return null;
+
+      // إزالة العميل من قائمة المحذوفين إن أعيدت إضافته
+      const key = digits || `name:${cleanName.toLowerCase()}`;
+      const delNext = getDeletedCustomers().filter(k => k !== key);
+      saveDeletedCustomers(delNext);
+
       const list = deduplicateCustomers(getCustomers());
       const idx = digits
         ? list.findIndex(c => normalizePhone(c.phone) === digits)
@@ -1661,7 +1606,6 @@
           lastVisit: nowIso
         };
         saveCustomers(list);
-        pushCloudState(false);
         return list[idx];
       } else {
         const rec = {
@@ -1675,7 +1619,6 @@
         };
         list.unshift(rec);
         saveCustomers(list);
-        pushCloudState(false);
         return rec;
       }
     }
@@ -1705,10 +1648,11 @@
       list[idx].lastVisit = new Date().toISOString();
       saveCustomers(list);
 
+      const phoneTag = digits ? ` [${digits}]` : "";
       const expRow = {
         store_id: STORE,
         created_by: user?.id || null,
-        title: `تحصيل ذمة: ${cust.name}`,
+        title: `تحصيل ذمة: ${cust.name}${phoneTag}`,
         category: "تحصيل ذمة",
         amount: -actualPaid
       };
@@ -1719,10 +1663,10 @@
         if (isNetworkFailure(err)) enqueuePendingOp({ type: "insert_expense", payload: expRow });
       }
 
-      await pushCloudState(false);
+      await rebuildUnifiedCustomersFromCloud();
       renderCustomers();
       await loadFinance();
-      showToast(`تم تحصيل ${actualPaid} ل.س من ذمة ${cust.name}`);
+      showToast(`تم تحصيل ${actualPaid} ل.س من ذمة ${cust.name} ومزامنتها`);
     }
 
     function setCustomerFilter(mode) {
@@ -1868,24 +1812,57 @@
     async function addOrUpdateCustomerFromForm() {
       const name = document.getElementById("custNewName").value.trim();
       const phone = document.getElementById("custNewPhone").value.trim();
-      if (!normalizePhone(phone) && !name) {
+      const normPhone = normalizePhone(phone);
+      if (!normPhone && !name) {
         showToast("أدخل اسم العميل أو رقم واتساب صحيح");
         return;
       }
-      upsertCustomer(name || "عميل", phone, 0, 0);
-      await pushCloudState(false);
+      const cleanName = name || "عميل";
+      upsertCustomer(cleanName, normPhone, 0, 0);
+
+      // تسجيل العميل كسجل تعريفي في السحابة ليظهر تلقائياً على جميع الأجهزة
+      const regSalePayload = {
+        store_id: STORE,
+        created_by: user?.id || null,
+        items: [{
+          __zg_meta: {
+            customerName: cleanName,
+            customerPhone: normPhone,
+            isCustomerCard: true
+          }
+        }],
+        total_amount: 0,
+        payment_method: "cash"
+      };
+      try {
+        if (navigator.onLine === false) throw new Error("offline");
+        await postRow("sales", regSalePayload);
+      } catch (err) {
+        if (isNetworkFailure(err)) {
+          enqueuePendingOp({ type: "insert_sale", payload: regSalePayload });
+        }
+      }
+
       document.getElementById("custNewName").value = "";
       document.getElementById("custNewPhone").value = "";
       renderCustomers();
-      showToast("تم حفظ ومزامنة بيانات العميل");
+      showToast("تم حفظ العميل ومزامنته مع السحابة");
     }
 
-    async function deleteCustomer(phone) {
+    function deleteCustomer(phone, name = "") {
       const digits = normalizePhone(phone);
-      const list = deduplicateCustomers(getCustomers()).filter(c => normalizePhone(c.phone) !== digits);
-      selectedCustomerPhones.delete(digits);
+      const key = digits || `name:${String(name || "").trim().toLowerCase()}`;
+      if (key && key !== "name:") {
+        const del = new Set(getDeletedCustomers());
+        del.add(key);
+        saveDeletedCustomers(Array.from(del));
+      }
+      const list = deduplicateCustomers(getCustomers()).filter(c => {
+        if (digits) return normalizePhone(c.phone) !== digits;
+        return String(c.name || "").trim().toLowerCase() !== String(name || "").trim().toLowerCase();
+      });
+      if (digits) selectedCustomerPhones.delete(digits);
       saveCustomers(list);
-      await pushCloudState(false);
       renderCustomers();
       showToast("تم حذف العميل");
     }
@@ -2001,6 +1978,7 @@
 
       wrap.innerHTML = list.map(c => {
         const digits = normalizePhone(c.phone);
+        const safeName = String(c.name || "").replace(/'/g, "\\'");
         const debtVal = roundTo5(c.debt || 0);
         const checked = selectedCustomerPhones.has(digits) ? "checked" : "";
         const debtBadge = debtVal > 0 ? `<span class="badge-credit">ذمة: ${money(debtVal)}</span>` : "";
@@ -2014,9 +1992,9 @@
               </div>
             </div>
             <div style="display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap;">
-              ${debtVal > 0 ? `<button type="button" class="main sm" style="margin-top:0; width:auto;" onclick="collectCustomerDebt('${digits}', '${String(c.name || "").replace(/'/g, "\\'")}')">تحصيل ذمة</button>` : ""}
-              <button type="button" class="ok sm" style="margin-top:0;" onclick="sendSingleWhatsappToCustomer('${digits}', '${String(c.name || "").replace(/'/g, "\\'")}')">واتساب</button>
-              <button type="button" class="bad sm" style="margin-top:0;" onclick="deleteCustomer('${digits}')">حذف</button>
+              ${debtVal > 0 ? `<button type="button" class="main sm" style="margin-top:0; width:auto;" onclick="collectCustomerDebt('${digits}', '${safeName}')">تحصيل ذمة</button>` : ""}
+              <button type="button" class="ok sm" style="margin-top:0;" onclick="sendSingleWhatsappToCustomer('${digits}', '${safeName}')">واتساب</button>
+              <button type="button" class="bad sm" style="margin-top:0;" onclick="deleteCustomer('${digits}', '${safeName}')">حذف</button>
             </div>
           </div>
         `;
@@ -2206,7 +2184,6 @@
         populateCatSelect(sel, clean);
         sel.value = clean;
       }
-      pushCloudState(false);
       showToast(`تمت إضافة القسم: ${clean}`);
     }
 
@@ -2226,7 +2203,7 @@
       if (tab === "finance") loadFinance();
       if (tab === "customers") {
         if (token && navigator.onLine !== false) {
-          pullCloudState().then(() => renderCustomers());
+          rebuildUnifiedCustomersFromCloud().then(() => renderCustomers());
         } else {
           renderCustomers();
         }
@@ -2471,11 +2448,6 @@
       applySettingsToUI();
       updateHeldBadge();
       await syncAllCloud(false);
-
-      const updatedStaff = getStaffUsers().find(u => u.email.toLowerCase() === loginEmail.toLowerCase() || u.username.toLowerCase() === rawLogin.toLowerCase());
-      if (updatedStaff?.role) {
-        applyRolePermissions(updatedStaff.role);
-      }
 
       startAutoSyncLoop();
       refreshCloudIndicator();
@@ -3041,7 +3013,6 @@
           : p
         );
         syncCatalogCache(products);
-        await pushCloudState(false);
         modal.style.display = "none";
         if (!queuedOffline) {
           await loadProducts();
@@ -3062,9 +3033,10 @@
         try {
           if (navigator.onLine === false) throw new Error("offline");
           const soldRows = await getRows(`sales?store_id=eq.${encodeURIComponent(STORE)}&select=id,items`);
-          const usedInSales = (soldRows || []).some(s =>
-            Array.isArray(s.items) && s.items.some(it => String(it.id) === String(id))
-          );
+          const usedInSales = (soldRows || []).some(s => {
+            const { cleanItems } = extractSaleMetaAndItems(s);
+            return cleanItems.some(it => String(it.id) === String(id));
+          });
           if (usedInSales) {
             return alert("لا يمكن حذف الصنف لأنه مسجل في فواتير مبيعات سابقة");
           }
@@ -3097,7 +3069,6 @@
 
         products = products.filter(p => String(p.id) !== String(id));
         syncCatalogCache(products);
-        await pushCloudState(false);
         modal.style.display = "none";
         if (!queuedOffline) {
           await loadProducts();
@@ -3303,7 +3274,6 @@
       saveBarcodeMap(bMap);
 
       addCategoryName(category);
-      await pushCloudState(false);
       document.getElementById("pName").value = "";
       document.getElementById("pPrice").value = "";
       document.getElementById("pQty").value = "";
@@ -3354,7 +3324,6 @@
         if (!bMap[rowId]) bMap[rowId] = generateAutoBarcode(rowId);
         saveBarcodeMap(bMap);
       }
-      await pushCloudState(false);
       await loadProducts();
       showToast("تمت إضافة الأصناف الجاهزة");
     }
@@ -3490,9 +3459,9 @@
       const t = getTotals();
       const method = document.getElementById("chkPayMethod").value || "cash";
       const customerName = (document.getElementById("chkCustomerName").value || "").trim();
-      const customerPhone = (document.getElementById("chkCustomerPhone").value || "").trim();
+      const customerPhone = normalizePhone(document.getElementById("chkCustomerPhone").value || "");
 
-      if (method === "credit" && !customerName && !normalizePhone(customerPhone)) {
+      if (method === "credit" && !customerName && !customerPhone) {
         showToast("أدخل اسم الزبون أو رقمه لتسجيل الفاتورة بالآجل");
         document.getElementById("chkCustomerName")?.focus();
         return null;
@@ -3511,10 +3480,27 @@
         price: getItemUnitPrice(i)
       }));
 
+      // تضمين بيانات العميل والذمة مع بنود الفاتورة ليقرأها كل جهاز مباشرة من السحابة
+      const embeddedMetaObj = {
+        seq: nextSeq,
+        code: invCode,
+        paidCash,
+        changeAmt,
+        creditPaidNow,
+        creditDebtAmt,
+        customerName,
+        customerPhone,
+        voided: false
+      };
+
+      const itemsWithCloudMeta = (customerName || customerPhone || method === "credit")
+        ? [...snapshotItems, { __zg_meta: embeddedMetaObj }]
+        : snapshotItems;
+
       const salePayload = {
         store_id: STORE,
         created_by: user?.id || null,
-        items: snapshotItems,
+        items: itemsWithCloudMeta,
         total_amount: t.final,
         payment_method: method
       };
@@ -3550,26 +3536,17 @@
       saveStockMap(m);
       saveCachedProducts(products);
 
-      if (normalizePhone(customerPhone) || customerName) {
+      if (customerPhone || customerName) {
         upsertCustomer(customerName || "عميل", customerPhone, t.final, creditDebtAmt);
         renderCustomers();
       }
 
       const metaMap = getInvMetaMap();
       metaMap[saleId] = {
-        seq: nextSeq,
-        code: invCode,
-        paidCash,
-        changeAmt,
-        creditPaidNow,
-        creditDebtAmt,
-        customerName,
-        customerPhone,
-        voided: false,
+        ...embeddedMetaObj,
         createdAt: createdIso
       };
       saveInvMetaMap(metaMap);
-      await pushCloudState(false);
 
       lastPendingSale = {
         id: saleId,
@@ -3644,7 +3621,8 @@
       const meta = getInvMetaMap()[saleObj.id] || {};
       const code = saleObj.code || meta.code || saleObj.id;
       const method = saleObj.payment_method || "cash";
-      const rowsHtml = (saleObj.items || []).map(i =>
+      const { cleanItems } = extractSaleMetaAndItems(saleObj);
+      const rowsHtml = cleanItems.map(i =>
         `<tr><td style="padding:4px 0;">${i.name}</td><td style="text-align:center;">${i.qty}</td><td style="text-align:left;">${money(roundTo5(i.price * i.qty))}</td></tr>`
       ).join("");
 
@@ -3750,12 +3728,21 @@
       });
       const metaMap = getInvMetaMap();
 
-      const filteredSales = sales.filter(x => {
+      // إخفاء بطاقات تعريف العملاء الصفرية من قائمة الفواتير
+      const visibleSales = sales.filter(x => {
+        const m = metaMap[x.id] || {};
+        if (m.isCustomerCard && roundTo5(x.total_amount || 0) === 0 && (!Array.isArray(x.items) || x.items.length === 0)) {
+          return false;
+        }
+        return true;
+      });
+
+      const filteredSales = visibleSales.filter(x => {
         if (filter === "all") return true;
         return (x.payment_method || "cash") === filter;
       });
 
-      const validAllSales = sales.filter(x => !metaMap[x.id]?.voided);
+      const validAllSales = visibleSales.filter(x => !metaMap[x.id]?.voided);
       const validFilteredSales = filteredSales.filter(x => !metaMap[x.id]?.voided);
 
       const cIn = roundTo5(getCarry());
@@ -3808,13 +3795,13 @@
         ? expenses.map(x => {
             const amt = roundTo5(x.amount);
             const isIncome = Number(x.amount || 0) < 0;
-            return `<div class="row"><span>${x.title}</span><b style="color:${isIncome ? "#16a34a" : "#dc2626"};">${isIncome ? "+ " : ""}${money(Math.abs(amt))}</b></div>`;
+            const cleanTitle = String(x.title || "").replace(/\s*\[\d+\]/g, "");
+            return `<div class="row"><span>${cleanTitle}</span><b style="color:${isIncome ? "#16a34a" : "#dc2626"};">${isIncome ? "+ " : ""}${money(Math.abs(amt))}</b></div>`;
           }).join("")
         : "لا توجد مصاريف";
     }
 
     async function loadFinance() {
-      await pullCloudState();
       const dFromVal = document.getElementById("dFrom").value || todayStr();
       const dToVal = document.getElementById("dTo").value || todayStr();
       const sIso = encodeURIComponent(new Date(`${dFromVal}T00:00:00`).toISOString());
@@ -3826,13 +3813,26 @@
           getRows(`sales?store_id=eq.${STORE}&created_at=gte.${sIso}&created_at=lte.${eIso}&order=created_at.desc`),
           getRows(`expenses?store_id=eq.${STORE}&created_at=gte.${sIso}&created_at=lte.${eIso}&order=created_at.desc`)
         ]);
-        const remoteSales = sRes.status === "fulfilled" ? sRes.value : [];
+        const rawRemoteSales = sRes.status === "fulfilled" ? sRes.value : [];
         const remoteExpenses = eRes.status === "fulfilled" ? eRes.value : [];
+        const metaMap = getInvMetaMap();
+
+        const remoteSales = rawRemoteSales.map(s => {
+          const { cleanItems, embeddedMeta } = extractSaleMetaAndItems(s);
+          if (embeddedMeta) {
+            metaMap[s.id] = { ...(embeddedMeta || {}), ...(metaMap[s.id] || {}) };
+          }
+          return { ...s, items: cleanItems };
+        });
+        saveInvMetaMap(metaMap);
 
         const pending = getPendingOps();
         const queuedSales = pending
           .filter(op => op.type === "insert_sale")
-          .map(op => ({ id: op.tempId, store_id: STORE, ...op.payload, created_at: op.createdAt }));
+          .map(op => {
+            const { cleanItems } = extractSaleMetaAndItems(op.payload);
+            return { id: op.tempId, store_id: STORE, ...op.payload, items: cleanItems, created_at: op.createdAt };
+          });
         const queuedExpenses = pending
           .filter(op => op.type === "insert_expense")
           .map(op => ({ id: op.opId, ...op.payload, created_at: op.createdAt }));
@@ -3843,7 +3843,10 @@
         const pending = getPendingOps();
         const queuedSales = pending
           .filter(op => op.type === "insert_sale")
-          .map(op => ({ id: op.tempId, store_id: STORE, ...op.payload, created_at: op.createdAt }));
+          .map(op => {
+            const { cleanItems } = extractSaleMetaAndItems(op.payload);
+            return { id: op.tempId, store_id: STORE, ...op.payload, items: cleanItems, created_at: op.createdAt };
+          });
         const queuedExpenses = pending
           .filter(op => op.type === "insert_expense")
           .map(op => ({ id: op.opId, ...op.payload, created_at: op.createdAt }));
@@ -3926,7 +3929,13 @@
         }
       });
 
-      const patchPayload = { items: newItems, total_amount: newTotal, payment_method: payMethod };
+      const metaMap = getInvMetaMap();
+      const curMeta = metaMap[saleId] || {};
+      const itemsToStore = (curMeta.customerName || curMeta.customerPhone || payMethod === "credit" || curMeta.voided)
+        ? [...newItems, { __zg_meta: curMeta }]
+        : newItems;
+
+      const patchPayload = { items: itemsToStore, total_amount: newTotal, payment_method: payMethod };
       let queuedOffline = false;
 
       try {
@@ -3951,11 +3960,11 @@
       s.items = newItems;
       s.total_amount = newTotal;
       s.payment_method = payMethod;
-      await pushCloudState(false);
       renderGrid();
       renderList();
       closeInvoiceModal();
       if (!queuedOffline) {
+        await rebuildUnifiedCustomersFromCloud();
         await loadFinance();
       } else {
         renderFinanceLists();
@@ -3988,19 +3997,34 @@
 
       metaMap[saleId] = { ...(metaMap[saleId] || {}), voided: true };
       saveInvMetaMap(metaMap);
-      await pushCloudState(false);
 
+      const itemsWithVoidMeta = [...(Array.isArray(s.items) ? s.items : []), { __zg_meta: metaMap[saleId] }];
+      const patchPayload = { items: itemsWithVoidMeta };
+      try {
+        if (navigator.onLine === false) throw new Error("offline");
+        await fetch(`${BASE}/rest/v1/sales?id=eq.${encodeURIComponent(saleId)}&store_id=eq.${encodeURIComponent(STORE)}`, {
+          method: "PATCH",
+          headers: hdr({ Prefer: "return=representation" }),
+          body: JSON.stringify(patchPayload)
+        });
+      } catch (err) {
+        if (isNetworkFailure(err)) {
+          enqueuePendingOp({ type: "update_sale", id: saleId, payload: patchPayload });
+        }
+      }
+
+      await rebuildUnifiedCustomersFromCloud();
+      renderCustomers();
       renderGrid();
       renderList();
       closeInvoiceModal();
       renderFinanceLists();
-      showToast("تم إلغاء الفاتورة وإرجاع المخزون");
+      showToast("تم إلغاء الفاتورة وإرجاع المخزون وتحديث الذمم");
     }
 
     async function saveCarry() {
       if (activeRole === "cashier") return showToast("تعديل المدوّر متاح للمدير فقط");
       setCarry(Number(document.getElementById("carryVal").value || 0));
-      await pushCloudState(false);
       await loadFinance();
       showToast("تم حفظ المدوّر");
     }
@@ -4016,7 +4040,6 @@
       const cOut = roundTo5(cIn + cashSum + creditPaidSum - eSum);
       setCarry(cOut);
       document.getElementById("carryVal").value = String(cOut);
-      await pushCloudState(false);
       await loadFinance();
       showToast(`تم ترحيل المدوّر: ${money(cOut)}`);
     }
@@ -4042,7 +4065,6 @@
         }
       }
 
-      await pushCloudState(false);
       document.getElementById("eTitle").value = "";
       document.getElementById("eAmount").value = "";
       if (!queuedOffline) {
