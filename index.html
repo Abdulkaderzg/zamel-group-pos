@@ -4,6 +4,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <link rel="manifest" href="manifest.json" />
   <title>Zamel Group POS</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
   <style>
     :root {
       --accent: #ea580c;
@@ -201,6 +202,7 @@
     }
     @media print {
       body > *:not(#zgPrintArea) { display: none !important; }
+      .zg-modal-backdrop { display: none !important; }
       #zgPrintArea { display: block !important; position: static !important; padding: 0; color: #000; background: #fff; }
       .barcode-sheet-item { page-break-after: always; break-after: page; }
       .barcode-sheet-item:last-child { page-break-after: auto; break-after: auto; }
@@ -595,10 +597,10 @@
 
     <nav class="nav">
       <button type="button" id="t-pos" class="active" onclick="goTab('pos')">الكاشير (F7)</button>
-      <button type="button" id="t-items" onclick="goTab('items')">الأصناف (F6)</button>
-      <button type="button" id="t-finance" onclick="goTab('finance')">المالية (F5)</button>
-      <button type="button" id="t-customers" onclick="goTab('customers')">العملاء (F4)</button>
-      <button type="button" id="t-settings" onclick="goTab('settings')">الإعدادات (F3)</button>
+      <button type="button" id="t-items" class="active-check" onclick="goTab('items')">الأصناف (F6)</button>
+      <button type="button" id="t-finance" class="active-check" onclick="goTab('finance')">المالية (F5)</button>
+      <button type="button" id="t-customers" class="active-check" onclick="goTab('customers')">العملاء (F4)</button>
+      <button type="button" id="t-settings" class="active-check" onclick="goTab('settings')">الإعدادات (F3)</button>
     </nav>
   </div>
 
@@ -844,6 +846,12 @@
     let flushingPendingOps = false;
     let activeRole = "admin";
     let pendingBarcodePrintJob = null;
+
+    function closeAllModalsForPrint() {
+      document.querySelectorAll(".zg-modal-backdrop").forEach(m => {
+        m.style.display = "none";
+      });
+    }
 
     function extractSaleMetaAndItems(saleRow) {
       const rawItems = Array.isArray(saleRow?.items) ? saleRow.items : [];
@@ -2648,7 +2656,6 @@
       setToday(false);
       document.getElementById("carryVal").value = roundTo5(getCarry());
 
-      // تحميل الكاش المحلي فوراً لسرعة الفتح ثم مزامنة السحابة
       const cached = getCachedProducts();
       if (cached.length) {
         products = cached;
@@ -3031,31 +3038,60 @@
       if (!pendingBarcodePrintJob) return;
       const copies = Math.max(1, Math.min(500, Math.floor(Number(document.getElementById("bpQtyInput")?.value || 1))));
       const job = { ...pendingBarcodePrintJob };
-      closeBarcodePrintModal();
+      closeAllModalsForPrint();
+      pendingBarcodePrintJob = null;
       printBarcodeLabelBatch(job.name, job.price, job.barcode, copies);
     }
 
     function printBarcodeLabelBatch(name, price, barcode, copies = 1) {
+      closeAllModalsForPrint();
       const s = getSettings();
       const count = Math.max(1, Math.min(500, Math.floor(Number(copies || 1))));
-      const singleLabelHtml = `
-        <div style="width:240px; margin:0 auto 8px; border:1px dashed #000; padding:8px; text-align:center; font-family:monospace; color:#000; background:#fff;">
-          <div style="font-weight:800; font-size:11px;">${s.shopName}</div>
-          <div style="font-size:13px; font-weight:700; margin-top:2px;">${name}</div>
-          <div style="font-size:12px; font-weight:800; margin-top:2px;">${money(price)}</div>
-          <div style="font-size:16px; letter-spacing:1.5px; font-weight:800; margin-top:6px; border-top:1px solid #000; padding-top:4px;">*${barcode}*</div>
-          <div style="font-size:11px; margin-top:2px;">${barcode}</div>
+      const cleanCode = String(barcode || "").trim() || "9000000241000";
+
+      const allLabelsHtml = Array.from({ length: count }, (_, idx) => `
+        <div class="barcode-sheet-item">
+          <div style="width:240px; margin:0 auto 8px; border:1px dashed #000; padding:8px; text-align:center; font-family:system-ui,sans-serif; color:#000; background:#fff;">
+            <div style="font-weight:800; font-size:11px;">${s.shopName}</div>
+            <div style="font-size:13px; font-weight:700; margin-top:2px;">${name}</div>
+            <div style="font-size:12px; font-weight:800; margin-top:2px;">${money(price)}</div>
+            <div style="margin-top:6px; border-top:1px solid #000; padding-top:4px;">
+              <svg id="zg-bc-${idx}" style="width:100%; max-width:215px; height:46px; display:block; margin:0 auto;"></svg>
+            </div>
+          </div>
         </div>
-      `;
-      const allLabelsHtml = Array.from({ length: count }, () =>
-        `<div class="barcode-sheet-item">${singleLabelHtml}</div>`
-      ).join("");
+      `).join("");
 
       const area = document.getElementById("zgPrintArea");
       area.classList.remove("hidden");
       area.innerHTML = allLabelsHtml;
-      window.print();
-      setTimeout(() => { area.classList.add("hidden"); area.innerHTML = ""; }, 400);
+
+      for (let i = 0; i < count; i++) {
+        const svgEl = document.getElementById(`zg-bc-${i}`);
+        if (svgEl && window.JsBarcode) {
+          try {
+            window.JsBarcode(svgEl, cleanCode, {
+              format: "CODE128",
+              width: 1.8,
+              height: 36,
+              displayValue: true,
+              fontSize: 11,
+              margin: 0
+            });
+          } catch (_) {
+            svgEl.outerHTML = `<div style="font-family:monospace; font-size:13px; font-weight:800;">${cleanCode}</div>`;
+          }
+        }
+      }
+
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => {
+          area.classList.add("hidden");
+          area.innerHTML = "";
+        }, 400);
+      }, 80);
+
       showToast(`تم إرسال ${count} ملصق باركود للطباعة`);
     }
 
@@ -3173,6 +3209,7 @@
           codeVal = generateAutoBarcode();
           barcodeEl.value = codeVal;
         }
+        modal.style.display = "none";
         openBarcodePrintModal(nameVal, priceVal, codeVal);
       });
 
@@ -3838,7 +3875,9 @@
       showToast(queuedOffline ? `حُفظت الفاتورة #${invCode} محلياً (ستُرفع تلقائياً)` : `تم حفظ الفاتورة #${invCode}`);
 
       if (shouldPrint) {
-        printInvoiceData(lastPendingSale);
+        setTimeout(() => {
+          printInvoiceData(lastPendingSale);
+        }, 80);
       }
       return lastPendingSale;
     }
@@ -3876,6 +3915,7 @@
 
     function printInvoiceData(saleObj) {
       if (!saleObj) return;
+      closeAllModalsForPrint();
       const s = getSettings();
       const meta = getInvMetaMap()[saleObj.id] || {};
       const code = saleObj.code || meta.code || saleObj.id;
@@ -3920,14 +3960,17 @@
           <div style="text-align:center; font-size:11px; margin-top:10px;">شكراً لزيارتكم</div>
         </div>
       `;
-      window.print();
-      setTimeout(() => { area.classList.add("hidden"); area.innerHTML = ""; }, 400);
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => { area.classList.add("hidden"); area.innerHTML = ""; }, 400);
+      }, 60);
     }
 
     function printSaleById(saleId) {
       const s = sales.find(x => String(x.id) === String(saleId));
       if (!s) return;
       const meta = getInvMetaMap()[s.id] || {};
+      closeInvoiceModal();
       printInvoiceData({ ...s, code: meta.code || s.id });
     }
 
