@@ -3043,55 +3043,99 @@
       printBarcodeLabelBatch(job.name, job.price, job.barcode, copies);
     }
 
+   function encodeCode128BDataUrl(text) {
+      const value = String(text || "").trim();
+      if (!value) return "";
+
+      const patterns = [
+        "11011001100","11001101100","11001100110","10010011000","10010001100","10001001100",
+        "10011001000","10011000100","10001100100","11001001000","11001000100","11000100100",
+        "10110011100","10011011100","10011001110","10111001100","10011101100","10011100110",
+        "11001110010","11001011100","11001001110","11011100100","11001110100","11101101110",
+        "11101001100","11100101100","11100100110","11101100100","11100110100","11100110010",
+        "11011011000","11011000110","11000110110","10100011000","10001011000","10001000110",
+        "10110001000","10001101000","10001100010","11010001000","11000101000","11000100010",
+        "10110111000","10110001110","10001101110","10111011000","10111000110","10001110110",
+        "11101110110","11010001110","11000101110","11011101000","11011100010","11011101110",
+        "11101011000","11101000110","11100010110","11101101000","11101100010","11100011010",
+        "11101111010","11001000010","11110001010","10100110000","10100001100","10010110000",
+        "10010000110","10000101100","10000100110","10110010000","10110000100","10011010000",
+        "10011000010","10000110100","10000110010","11000010010","11001010000","11110111010",
+        "11000010100","10001111010","10100111100","10010111100","10010011110","10111100100",
+        "10011110100","10011110010","11110100100","11110010100","11110010010","11011011110",
+        "11011110110","11110110110","10101111000","10100011110","10001011110","10111101000",
+        "10111100010","11110101000","11110100010","10111011110","10111101110","11101011110",
+        "11110101110","11010000100","11010010000","11010011100","1100011101011"
+      ];
+
+      const codes = [104];
+      let checksum = 104;
+
+      for (let i = 0; i < value.length; i++) {
+        const charCode = value.charCodeAt(i);
+        const code128 = (charCode >= 32 && charCode <= 126) ? (charCode - 32) : 13;
+        codes.push(code128);
+        checksum += code128 * (i + 1);
+      }
+
+      codes.push(checksum % 103);
+      codes.push(106);
+
+      const bitString = codes.map(c => patterns[c] || patterns[13]).join("");
+
+      const canvas = document.createElement("canvas");
+      const moduleWidth = 2;
+      const quietZone = 16;
+      const barHeight = 56;
+      canvas.width = bitString.length * moduleWidth + quietZone * 2;
+      canvas.height = barHeight;
+
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#000000";
+      let x = quietZone;
+      for (let i = 0; i < bitString.length; i++) {
+        if (bitString[i] === "1") {
+          ctx.fillRect(x, 4, moduleWidth, barHeight - 8);
+        }
+        x += moduleWidth;
+      }
+
+      return canvas.toDataURL("image/png");
+    }
+
     function printBarcodeLabelBatch(name, price, barcode, copies = 1) {
       closeAllModalsForPrint();
       const s = getSettings();
       const count = Math.max(1, Math.min(500, Math.floor(Number(copies || 1))));
       const cleanCode = String(barcode || "").trim() || "9000000241000";
+      const barcodeDataUrl = encodeCode128BDataUrl(cleanCode);
 
-      const allLabelsHtml = Array.from({ length: count }, (_, idx) => `
-        <div class="barcode-sheet-item">
-          <div style="width:240px; margin:0 auto 8px; border:1px dashed #000; padding:8px; text-align:center; font-family:system-ui,sans-serif; color:#000; background:#fff;">
-            <div style="font-weight:800; font-size:11px;">${s.shopName}</div>
-            <div style="font-size:13px; font-weight:700; margin-top:2px;">${name}</div>
-            <div style="font-size:12px; font-weight:800; margin-top:2px;">${money(price)}</div>
-            <div style="margin-top:6px; border-top:1px solid #000; padding-top:4px;">
-              <svg id="zg-bc-${idx}" style="width:100%; max-width:215px; height:46px; display:block; margin:0 auto;"></svg>
-            </div>
+      const singleLabelHtml = `
+        <div style="width:240px; margin:0 auto 8px; border:1px dashed #000; padding:8px; text-align:center; font-family:system-ui,sans-serif; color:#000; background:#fff;">
+          <div style="font-weight:800; font-size:11px;">${s.shopName}</div>
+          <div style="font-size:13px; font-weight:700; margin-top:2px;">${name}</div>
+          <div style="font-size:12px; font-weight:800; margin-top:2px;">${money(price)}</div>
+          <div style="margin-top:6px; border-top:1px solid #000; padding-top:6px; background:#fff;">
+            ${barcodeDataUrl
+              ? `<img src="${barcodeDataUrl}" alt="${cleanCode}" style="display:block; width:100%; max-width:210px; height:48px; object-fit:fill; margin:0 auto; background:#fff;" />`
+              : ""
+            }
           </div>
+          <div style="font-size:11px; font-family:monospace; font-weight:700; margin-top:3px; letter-spacing:1px;">${cleanCode}</div>
         </div>
-      `).join("");
+      `;
+      const allLabelsHtml = Array.from({ length: count }, () =>
+        `<div class="barcode-sheet-item">${singleLabelHtml}</div>`
+      ).join("");
 
       const area = document.getElementById("zgPrintArea");
       area.classList.remove("hidden");
       area.innerHTML = allLabelsHtml;
-
-      for (let i = 0; i < count; i++) {
-        const svgEl = document.getElementById(`zg-bc-${i}`);
-        if (svgEl && window.JsBarcode) {
-          try {
-            window.JsBarcode(svgEl, cleanCode, {
-              format: "CODE128",
-              width: 1.8,
-              height: 36,
-              displayValue: true,
-              fontSize: 11,
-              margin: 0
-            });
-          } catch (_) {
-            svgEl.outerHTML = `<div style="font-family:monospace; font-size:13px; font-weight:800;">${cleanCode}</div>`;
-          }
-        }
-      }
-
-      setTimeout(() => {
-        window.print();
-        setTimeout(() => {
-          area.classList.add("hidden");
-          area.innerHTML = "";
-        }, 400);
-      }, 80);
-
+      window.print();
+      setTimeout(() => { area.classList.add("hidden"); area.innerHTML = ""; }, 400);
       showToast(`تم إرسال ${count} ملصق باركود للطباعة`);
     }
 
