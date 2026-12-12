@@ -21,21 +21,21 @@
     .hidden { display: none !important; }
     .box { width: calc(100% - 24px); max-width: 460px; margin: 14px auto; background: var(--bg-surface); border: 1px solid var(--border-soft); border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, .05); }
     .wide { max-width: 1120px; }
-    label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 4px; }
+    label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 4px; color: var(--ink-main); }
     input, select, textarea { width: 100%; max-width: 100%; padding: 10px; border: 1px solid var(--border-soft); border-radius: 8px; font-size: 14px; background: var(--bg-subtle); color: var(--ink-main); font-family: inherit; }
     input:focus, select:focus, textarea:focus { background: var(--bg-surface); outline: 2px solid var(--accent); border-color: var(--accent); }
     button { border: none; border-radius: 8px; padding: 10px 12px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
     .main { width: 100%; margin-top: 10px; background: var(--accent); color: #fff; }
     .ok { width: 100%; margin-top: 10px; background: #16a34a; color: #fff; }
     .bad { width: 100%; margin-top: 10px; background: #dc2626; color: #fff; }
-    .sec { background: #dce4df; color: var(--ink-main); }
+    .sec { background: var(--bg-subtle); color: var(--ink-main); border: 1px solid var(--border-soft); }
     .sm { padding: 6px 10px; font-size: 12px; }
     .log { margin-top: 12px; background: #0f172a; color: #f8fafc; padding: 10px; border-radius: 8px; font-size: 12px; direction: ltr; text-align: left; white-space: pre-wrap; min-height: 60px; }
     header { position: sticky; top: 0; z-index: 20; width: 100%; background: var(--bg-surface); border-bottom: 1px solid var(--border-soft); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; box-shadow: 0 2px 6px rgba(15, 23, 42, .05); flex-wrap: wrap; }
     .cats { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; margin-bottom: 10px; }
-    .chip { padding: 6px 12px; border: 1px solid var(--border-soft); border-radius: 8px; background: var(--bg-subtle); color: var(--ink-main); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .chip { padding: 6px 12px; border: 1px solid var(--border-soft); border-radius: 8px; background: var(--bg-surface); color: var(--ink-main); font-size: 12px; font-weight: 700; white-space: nowrap; }
     .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .chip.warn.active { background: #dc2626; color: #fff; border-color: var(--dc2626); }
+    .chip.warn.active { background: #dc2626; color: #fff; border-color: #dc2626; }
     .pos-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     @media (min-width: 820px) { .pos-grid { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; } }
     .items-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -65,8 +65,8 @@
       white-space: nowrap;
     }
     .inv-stock-low { color: #dc2626 !important; font-weight: 800 !important; }
-    .tile { border: 1px solid var(--border-soft); border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; background: var(--bg-subtle); word-break: break-word; }
-    .tile:hover { background: var(--bg-surface); border-color: var(--accent); }
+    .tile { border: 1px solid var(--border-soft); border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; background: var(--bg-surface); word-break: break-word; }
+    .tile:hover { border-color: var(--accent); background: var(--accent-soft); }
     .tile:focus, .tile:focus-visible { outline: 2px solid var(--accent); border-color: var(--accent); background: var(--accent-soft); }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--border-soft); font-size: 13px; }
     .row:last-child { border-bottom: none; }
@@ -105,6 +105,7 @@
     }
     .zg-modal-card {
       background: var(--bg-surface);
+      color: var(--ink-main);
       border: 1px solid var(--border-soft);
       border-radius: 12px;
       padding: 14px;
@@ -170,9 +171,39 @@
       font-size: 11px;
       font-weight: 800;
     }
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+    .color-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .color-item input[type="color"] {
+      width: 42px;
+      height: 32px;
+      padding: 2px;
+      border-radius: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
     @media print {
       body > *:not(#zgPrintArea) { display: none !important; }
-      #zgPrintArea { display: block !important; position: static !important; padding: 10px; color: #000; background: #fff; }
+      #zgPrintArea { display: block !important; position: static !important; padding: 0; color: #000; background: #fff; }
+      .barcode-sheet-item { page-break-after: always; break-after: page; }
+      .barcode-sheet-item:last-child { page-break-after: auto; break-after: auto; }
     }
   </style>
 </head>
@@ -188,7 +219,7 @@
     <input id="password" type="password" />
     <button type="button" class="main" onclick="doLogin()">دخول</button>
     <button type="button" class="sec" style="width:100%; margin-top:8px;" onclick="doPing()">فحص الاتصال بالسيرفر</button>
-    <div class="log" id="log">Ready v33 Unified Cloud...</div>
+    <div class="log" id="log">Ready v34 Fast + Barcode + Custom Colors...</div>
   </div>
 
   <div id="appView" class="hidden">
@@ -290,7 +321,7 @@
       <label for="pName">اسم الصنف</label>
       <input id="pName" type="text" placeholder="مثال: لاتيه أو ميلك شيك أو وافل نوتيلا" />
 
-      <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; margin-bottom:4px;">
             <label for="pCat" style="margin:0;">القسم</label>
@@ -308,6 +339,10 @@
           <label for="pPrice">السعر (ل.س)</label>
           <input id="pPrice" type="number" step="5" placeholder="0" />
         </div>
+        <div>
+          <label for="pCost">الكلفة (ل.س)</label>
+          <input id="pCost" type="number" min="0" step="5" placeholder="0" />
+        </div>
       </div>
 
       <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
@@ -324,8 +359,8 @@
         </div>
       </div>
 
-      <label for="pBarcode">الباركود (يُولد تلقائياً إذا ترك فارغاً)</label>
-      <input id="pBarcode" type="text" placeholder="اتركه فارغاً للتوليد التلقائي" />
+      <label for="pBarcode">الباركود (تلقائي تصاعدي من 9000000241000 إذا ترك فارغاً)</label>
+      <input id="pBarcode" type="text" placeholder="اتركه فارغاً للتوليد التصاعدي من 9000000241000" />
 
       <button type="button" class="main" onclick="addProduct()">حفظ الصنف</button>
 
@@ -448,7 +483,7 @@
     </section>
 
     <section id="sec-settings" class="box wide hidden">
-      <h3 style="margin:0 0 8px; font-size:15px;">إعدادات المحل والواجهة</h3>
+      <h3 style="margin:0 0 8px; font-size:15px;">إعدادات المحل والواجهة والألوان</h3>
       <label for="setShopName">اسم المحل / الكافيه</label>
       <input id="setShopName" type="text" placeholder="مثال: Lumera Café & Waffles" />
 
@@ -458,14 +493,70 @@
       <label for="setLogoUrl">رابط صورة لوغو المحل (للطباعة كملصق)</label>
       <input id="setLogoUrl" type="text" placeholder="مثال: https://.../logo.png أو data:image/..." />
 
-      <label for="setThemeColor">لون الواجهة</label>
-      <select id="setThemeColor">
+      <label for="setThemeColor">لون الأزرار والتمييز السريع</label>
+      <select id="setThemeColor" onchange="onQuickThemeSelectChange()">
         <option value="#ea580c">برتقالي لوميرا (#ea580c)</option>
         <option value="#15803d">أخضر مريمي / طبيعي (#15803d)</option>
         <option value="#1d4ed8">أزرق ملكي (#1d4ed8)</option>
         <option value="#0f172a">أسود داكن أنيق (#0f172a)</option>
         <option value="#be123c">عنابي / وردي داكن (#be123c)</option>
       </select>
+
+      <label>تخصيص الألوان المفصل (الخلفية، الأزرار، الأقسام، النصوص)</label>
+      <div class="color-grid">
+        <div class="color-item">
+          <div>
+            <div style="font-size:12px; font-weight:800;">الأزرار والتمييز</div>
+            <div style="font-size:10px; color:var(--ink-muted);">--accent</div>
+          </div>
+          <input id="clrAccent" type="color" value="#ea580c" oninput="previewColorsLive()" />
+        </div>
+        <div class="color-item">
+          <div>
+            <div style="font-size:12px; font-weight:800;">خلفية الصفحة العامة</div>
+            <div style="font-size:10px; color:var(--ink-muted);">--bg-page</div>
+          </div>
+          <input id="clrBgPage" type="color" value="#e7ece8" oninput="previewColorsLive()" />
+        </div>
+        <div class="color-item">
+          <div>
+            <div style="font-size:12px; font-weight:800;">خلفية الأقسام والبطاقات</div>
+            <div style="font-size:10px; color:var(--ink-muted);">--bg-subtle</div>
+          </div>
+          <input id="clrBgSubtle" type="color" value="#f4f7f5" oninput="previewColorsLive()" />
+        </div>
+        <div class="color-item">
+          <div>
+            <div style="font-size:12px; font-weight:800;">خلفية النوافذ والهيدر</div>
+            <div style="font-size:10px; color:var(--ink-muted);">--bg-surface</div>
+          </div>
+          <input id="clrBgSurface" type="color" value="#ffffff" oninput="previewColorsLive()" />
+        </div>
+        <div class="color-item">
+          <div>
+            <div style="font-size:12px; font-weight:800;">لون النصوص الرئيسي</div>
+            <div style="font-size:10px; color:var(--ink-muted);">--ink-main</div>
+          </div>
+          <input id="clrInkMain" type="color" value="#0f172a" oninput="previewColorsLive()" />
+        </div>
+        <div class="color-item">
+          <div>
+            <div style="font-size:12px; font-weight:800;">لون النصوص الثانوية</div>
+            <div style="font-size:10px; color:var(--ink-muted);">--ink-muted</div>
+          </div>
+          <input id="clrInkMuted" type="color" value="#526071" oninput="previewColorsLive()" />
+        </div>
+        <div class="color-item">
+          <div>
+            <div style="font-size:12px; font-weight:800;">لون الحدود الفاصلة</div>
+            <div style="font-size:10px; color:var(--ink-muted);">--border-soft</div>
+          </div>
+          <input id="clrBorderSoft" type="color" value="#cbd5e1" oninput="previewColorsLive()" />
+        </div>
+      </div>
+      <div style="margin-top:8px;">
+        <button type="button" class="sec sm" onclick="resetDefaultColors()">استعادة الألوان الافتراضية</button>
+      </div>
 
       <label for="setInvoicePrefix">بادئة ترقيم الفواتير</label>
       <input id="setInvoicePrefix" type="text" placeholder="INV" />
@@ -509,6 +600,23 @@
       <button type="button" id="t-customers" onclick="goTab('customers')">العملاء (F4)</button>
       <button type="button" id="t-settings" onclick="goTab('settings')">الإعدادات (F3)</button>
     </nav>
+  </div>
+
+  <!-- نافذة عدد طباعة ملصقات الباركود للطابعة الحرارية -->
+  <div id="zgBarcodePrintModal" class="zg-modal-backdrop">
+    <div class="zg-modal-card" style="max-width:350px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:15px;">طباعة باركود حراري</h3>
+        <button type="button" class="sec sm" onclick="closeBarcodePrintModal()">إغلاق</button>
+      </div>
+      <div id="bpItemSummary" style="font-size:12px; color:var(--ink-muted); margin-bottom:8px;"></div>
+      <label for="bpQtyInput">العدد المراد طباعته (اكتب مباشرة ثم Enter)</label>
+      <input id="bpQtyInput" type="number" min="1" max="500" step="1" value="1" onkeydown="onBarcodePrintModalKey(event)" />
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button type="button" class="ok" style="flex:1; margin-top:0;" onclick="confirmBarcodePrintModal()">طباعة (Enter)</button>
+        <button type="button" class="sec" style="flex:1;" onclick="closeBarcodePrintModal()">إلغاء</button>
+      </div>
+    </div>
   </div>
 
   <!-- نافذة تعليق الفاتورة مع ملاحظة (Ctrl + Q) -->
@@ -621,13 +729,13 @@
         <div id="chkQuickAmounts" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"></div>
 
         <div style="margin-top:10px; padding:10px; border-radius:10px; background:#ecfdf5; border:1px solid #86efac; display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-weight:700;">الباقي للزبون:</span>
+          <span style="font-weight:700; color:#0f172a;">الباقي للزبون:</span>
           <b id="chkChangeAmount" style="font-size:17px; color:#15803d;">0 ل.س</b>
         </div>
       </div>
 
-      <div id="chkCreditWrap" class="hidden" style="margin-top:8px; padding:10px; border-radius:10px; background:#fffbeb; border:1px solid #fcd34d;">
-        <label for="chkCreditPaidNow" style="margin-top:0;">دفعة نقدية أولية الآن (ل.س)</label>
+      <div id="chkCreditWrap" class="hidden" style="margin-top:8px; padding:10px; border-radius:10px; background:#fffbeb; border:1px solid #fcd34d; color:#0f172a;">
+        <label for="chkCreditPaidNow" style="margin-top:0; color:#0f172a;">دفعة نقدية أولية الآن (ل.س)</label>
         <input id="chkCreditPaidNow" type="number" step="5" min="0" value="0" oninput="calcCreditRemaining()" />
         <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:800; color:#b45309; margin-top:8px;">
           <span>المتبقي كذمة على العميل:</span>
@@ -708,6 +816,17 @@
     const DEFAULT_CATEGORIES = ["مشروبات", "مشروبات باردة", "ميلك شيك", "وافل وكريب", "ايس كريم"];
     const AUTO_SYNC_MS = 5 * 60 * 1000;
     const LOCAL_USER_DOMAIN = "lumera.local";
+    const BARCODE_START_SEQ = BigInt("9000000241000");
+
+    const DEFAULT_COLORS = {
+      themeColor: "#ea580c",
+      bgPage: "#e7ece8",
+      bgSubtle: "#f4f7f5",
+      bgSurface: "#ffffff",
+      inkMain: "#0f172a",
+      inkMuted: "#526071",
+      borderSoft: "#cbd5e1"
+    };
 
     let token = "", user = null, products = [], cart = [], sales = [], expenses = [], cat = "الكل", customTotal = null;
     let camStream = null, camTimer = null, lastPendingSale = null;
@@ -724,6 +843,7 @@
     let syncInProgress = false;
     let flushingPendingOps = false;
     let activeRole = "admin";
+    let pendingBarcodePrintJob = null;
 
     function extractSaleMetaAndItems(saleRow) {
       const rawItems = Array.isArray(saleRow?.items) ? saleRow.items : [];
@@ -1189,7 +1309,7 @@
       const queue = getPendingOps();
       if (!queue.length) {
         refreshCloudIndicator();
-        return;
+        return false;
       }
       flushingPendingOps = true;
       refreshCloudIndicator(`جارٍ رفع المعلّقات (${queue.length})...`, null);
@@ -1211,17 +1331,10 @@
           }
         }
         savePendingOps(remaining);
-        if (anySent) {
-          await rebuildUnifiedCustomersFromCloud();
-          await loadProducts();
-          if (!document.getElementById("sec-finance")?.classList.contains("hidden")) {
-            await loadFinance();
-          }
-          renderCustomers();
-          if (!remaining.length) {
-            showToast("تمت مزامنة العمليات المعلّقة مع السحابة");
-          }
+        if (anySent && !remaining.length) {
+          showToast("تمت مزامنة العمليات المعلّقة مع السحابة");
         }
+        return anySent;
       } finally {
         flushingPendingOps = false;
         refreshCloudIndicator();
@@ -1248,7 +1361,7 @@
         if (!active || active === document.body || active === inp) {
           inp.focus({ preventScroll: true });
         }
-      }, 60);
+      }, 40);
     }
 
     function clearPosSearch() {
@@ -1272,11 +1385,6 @@
     function log(m) { document.getElementById("log").textContent = m; }
     function hdr(extra = {}) { return { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${token || KEY}`, ...extra }; }
 
-    function setCloudStatus(txt, ok = null) {
-      refreshCloudIndicator(txt, ok);
-    }
-
-    // مزامنة شاملة ومباشرة من جداول sales و expenses و products (بدون store_pos_state الممنوع بـ 403)
     async function rebuildUnifiedCustomersFromCloud() {
       if (!token || navigator.onLine === false) return false;
       try {
@@ -1315,15 +1423,10 @@
           return rec;
         }
 
-        // دمج العملاء المحفوظين محلياً أولاً (كأسماء وأرقام)
         for (const localC of getCustomers()) {
-          const rec = ensureCust(localC.name, localC.phone, localC.lastVisit);
-          if (rec && Number(localC.visits || 0) === 0 && Number(localC.totalSpent || 0) === 0 && Number(localC.debt || 0) === 0) {
-            // عميل مسجل يدوياً بدون فواتير بعد
-          }
+          ensureCust(localC.name, localC.phone, localC.lastVisit);
         }
 
-        // إعادة احتساب الفواتير والذمم من السحابة لكل العملاء
         for (const s of (allSales || [])) {
           const { embeddedMeta } = extractSaleMetaAndItems(s);
           const localM = metaMap[s.id] || {};
@@ -1351,7 +1454,6 @@
           }
         }
 
-        // خصم تحصيلات الذمم المسجلة في جدول expenses من السحابة
         for (const e of (allExpenses || [])) {
           const title = String(e.title || "");
           const amt = Number(e.amount || 0);
@@ -1394,7 +1496,7 @@
       }
     }
 
-    async function syncAllCloud(notify = false) {
+    async function syncAllCloud(notify = false, refreshFinanceToo = false) {
       if (!token || syncInProgress) return;
       if (navigator.onLine === false) {
         refreshCloudIndicator();
@@ -1405,12 +1507,16 @@
       refreshCloudIndicator("جارٍ المزامنة...", null);
       try {
         await flushPendingOps();
-        await rebuildUnifiedCustomersFromCloud();
-        await loadProducts();
-        if (!document.getElementById("sec-finance")?.classList.contains("hidden")) {
+        await Promise.all([
+          loadProducts(),
+          rebuildUnifiedCustomersFromCloud()
+        ]);
+        if (refreshFinanceToo || !document.getElementById("sec-finance")?.classList.contains("hidden")) {
           await loadFinance();
         }
-        renderCustomers();
+        if (!document.getElementById("sec-customers")?.classList.contains("hidden")) {
+          renderCustomers();
+        }
         lastSyncTimeText = formatShortClock();
         refreshCloudIndicator();
         if (notify) showToast("تم توحيد ومزامنة البيانات بنجاح");
@@ -1423,19 +1529,18 @@
     function startAutoSyncLoop() {
       if (autoSyncTimer) clearInterval(autoSyncTimer);
       autoSyncTimer = setInterval(() => {
-        if (!token) return;
-        if (navigator.onLine === false) {
+        if (!token || navigator.onLine === false) {
           refreshCloudIndicator();
           return;
         }
-        syncAllCloud(false);
+        syncAllCloud(false, false);
       }, AUTO_SYNC_MS);
     }
 
     window.addEventListener("online", () => {
       refreshCloudIndicator("عاد الاتصال • جارٍ المزامنة...", null);
       if (token) {
-        syncAllCloud(true);
+        syncAllCloud(true, false);
       }
     });
 
@@ -1446,7 +1551,7 @@
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && token && navigator.onLine !== false) {
-        syncAllCloud(false);
+        syncAllCloud(false, false);
       }
     });
 
@@ -1454,22 +1559,81 @@
     function getSettings() {
       try {
         const raw = JSON.parse(localStorage.getItem(settingsKey()) || "{}");
+        const baseAccent = raw.themeColor || DEFAULT_COLORS.themeColor;
         return {
           shopName: raw.shopName || "Lumera Café & Waffles",
           phone: raw.phone || "",
-          themeColor: raw.themeColor || "#ea580c",
+          themeColor: raw.clrAccent || baseAccent,
+          bgPage: raw.bgPage || DEFAULT_COLORS.bgPage,
+          bgSubtle: raw.bgSubtle || DEFAULT_COLORS.bgSubtle,
+          bgSurface: raw.bgSurface || DEFAULT_COLORS.bgSurface,
+          inkMain: raw.inkMain || DEFAULT_COLORS.inkMain,
+          inkMuted: raw.inkMuted || DEFAULT_COLORS.inkMuted,
+          borderSoft: raw.borderSoft || DEFAULT_COLORS.borderSoft,
           invoicePrefix: raw.invoicePrefix || "INV",
           logoUrl: raw.logoUrl || ""
         };
       } catch (_) {
-        return { shopName: "Lumera Café & Waffles", phone: "", themeColor: "#ea580c", invoicePrefix: "INV", logoUrl: "" };
+        return {
+          shopName: "Lumera Café & Waffles",
+          phone: "",
+          ...DEFAULT_COLORS,
+          invoicePrefix: "INV",
+          logoUrl: ""
+        };
       }
+    }
+
+    function applyPaletteToRoot(palette) {
+      const root = document.documentElement.style;
+      const accent = palette.themeColor || DEFAULT_COLORS.themeColor;
+      root.setProperty("--accent", accent);
+      root.setProperty("--accent-soft", accent + "18");
+      root.setProperty("--bg-page", palette.bgPage || DEFAULT_COLORS.bgPage);
+      root.setProperty("--bg-subtle", palette.bgSubtle || DEFAULT_COLORS.bgSubtle);
+      root.setProperty("--bg-surface", palette.bgSurface || DEFAULT_COLORS.bgSurface);
+      root.setProperty("--ink-main", palette.inkMain || DEFAULT_COLORS.inkMain);
+      root.setProperty("--ink-muted", palette.inkMuted || DEFAULT_COLORS.inkMuted);
+      root.setProperty("--border-soft", palette.borderSoft || DEFAULT_COLORS.borderSoft);
+    }
+
+    function onQuickThemeSelectChange() {
+      const selVal = document.getElementById("setThemeColor")?.value;
+      const clrAcc = document.getElementById("clrAccent");
+      if (selVal && clrAcc) {
+        clrAcc.value = selVal;
+      }
+      previewColorsLive();
+    }
+
+    function previewColorsLive() {
+      applyPaletteToRoot({
+        themeColor: document.getElementById("clrAccent")?.value || DEFAULT_COLORS.themeColor,
+        bgPage: document.getElementById("clrBgPage")?.value || DEFAULT_COLORS.bgPage,
+        bgSubtle: document.getElementById("clrBgSubtle")?.value || DEFAULT_COLORS.bgSubtle,
+        bgSurface: document.getElementById("clrBgSurface")?.value || DEFAULT_COLORS.bgSurface,
+        inkMain: document.getElementById("clrInkMain")?.value || DEFAULT_COLORS.inkMain,
+        inkMuted: document.getElementById("clrInkMuted")?.value || DEFAULT_COLORS.inkMuted,
+        borderSoft: document.getElementById("clrBorderSoft")?.value || DEFAULT_COLORS.borderSoft
+      });
+    }
+
+    function resetDefaultColors() {
+      if (document.getElementById("setThemeColor")) document.getElementById("setThemeColor").value = DEFAULT_COLORS.themeColor;
+      if (document.getElementById("clrAccent")) document.getElementById("clrAccent").value = DEFAULT_COLORS.themeColor;
+      if (document.getElementById("clrBgPage")) document.getElementById("clrBgPage").value = DEFAULT_COLORS.bgPage;
+      if (document.getElementById("clrBgSubtle")) document.getElementById("clrBgSubtle").value = DEFAULT_COLORS.bgSubtle;
+      if (document.getElementById("clrBgSurface")) document.getElementById("clrBgSurface").value = DEFAULT_COLORS.bgSurface;
+      if (document.getElementById("clrInkMain")) document.getElementById("clrInkMain").value = DEFAULT_COLORS.inkMain;
+      if (document.getElementById("clrInkMuted")) document.getElementById("clrInkMuted").value = DEFAULT_COLORS.inkMuted;
+      if (document.getElementById("clrBorderSoft")) document.getElementById("clrBorderSoft").value = DEFAULT_COLORS.borderSoft;
+      applyPaletteToRoot(DEFAULT_COLORS);
+      showToast("تمت استعادة الألوان الافتراضية");
     }
 
     function applySettingsToUI() {
       const s = getSettings();
-      document.documentElement.style.setProperty("--accent", s.themeColor);
-      document.documentElement.style.setProperty("--accent-soft", s.themeColor + "18");
+      applyPaletteToRoot(s);
       const headerEl = document.getElementById("brandHeaderName");
       if (headerEl) headerEl.textContent = s.shopName;
       document.title = `${s.shopName} - POS`;
@@ -1481,24 +1645,43 @@
       const lEl = document.getElementById("setLogoUrl");
       if (nEl) nEl.value = s.shopName;
       if (pEl) pEl.value = s.phone;
-      if (cEl) cEl.value = s.themeColor;
+      if (cEl) {
+        const matchedOpt = Array.from(cEl.options).find(o => o.value.toLowerCase() === String(s.themeColor).toLowerCase());
+        if (matchedOpt) cEl.value = matchedOpt.value;
+      }
+      if (document.getElementById("clrAccent")) document.getElementById("clrAccent").value = s.themeColor;
+      if (document.getElementById("clrBgPage")) document.getElementById("clrBgPage").value = s.bgPage;
+      if (document.getElementById("clrBgSubtle")) document.getElementById("clrBgSubtle").value = s.bgSubtle;
+      if (document.getElementById("clrBgSurface")) document.getElementById("clrBgSurface").value = s.bgSurface;
+      if (document.getElementById("clrInkMain")) document.getElementById("clrInkMain").value = s.inkMain;
+      if (document.getElementById("clrInkMuted")) document.getElementById("clrInkMuted").value = s.inkMuted;
+      if (document.getElementById("clrBorderSoft")) document.getElementById("clrBorderSoft").value = s.borderSoft;
       if (iEl) iEl.value = s.invoicePrefix;
       if (lEl) lEl.value = s.logoUrl;
       renderStaffUsers();
     }
 
     function saveSettings() {
+      const accentVal = document.getElementById("clrAccent")?.value || document.getElementById("setThemeColor")?.value || DEFAULT_COLORS.themeColor;
       const s = {
         shopName: (document.getElementById("setShopName").value || "").trim() || "Lumera Café & Waffles",
         phone: (document.getElementById("setPhone").value || "").trim(),
-        themeColor: document.getElementById("setThemeColor").value || "#ea580c",
+        themeColor: accentVal,
+        bgPage: document.getElementById("clrBgPage")?.value || DEFAULT_COLORS.bgPage,
+        bgSubtle: document.getElementById("clrBgSubtle")?.value || DEFAULT_COLORS.bgSubtle,
+        bgSurface: document.getElementById("clrBgSurface")?.value || DEFAULT_COLORS.bgSurface,
+        inkMain: document.getElementById("clrInkMain")?.value || DEFAULT_COLORS.inkMain,
+        inkMuted: document.getElementById("clrInkMuted")?.value || DEFAULT_COLORS.inkMuted,
+        borderSoft: document.getElementById("clrBorderSoft")?.value || DEFAULT_COLORS.borderSoft,
         invoicePrefix: (document.getElementById("setInvoicePrefix").value || "INV").trim() || "INV",
         logoUrl: (document.getElementById("setLogoUrl")?.value || "").trim()
       };
       localStorage.setItem(settingsKey(), JSON.stringify(s));
       applySettingsToUI();
-      renderFinanceLists();
-      showToast("تم حفظ الإعدادات");
+      if (!document.getElementById("sec-finance")?.classList.contains("hidden")) {
+        renderFinanceLists();
+      }
+      showToast("تم حفظ الإعدادات والألوان");
     }
 
     function customersKey() { return `zg_customers_${STORE}`; }
@@ -1582,7 +1765,6 @@
       const cleanName = String(name || "").trim();
       if (!digits && !cleanName) return null;
 
-      // إزالة العميل من قائمة المحذوفين إن أعيدت إضافته
       const key = digits || `name:${cleanName.toLowerCase()}`;
       const delNext = getDeletedCustomers().filter(k => k !== key);
       saveDeletedCustomers(delNext);
@@ -1665,7 +1847,9 @@
 
       await rebuildUnifiedCustomersFromCloud();
       renderCustomers();
-      await loadFinance();
+      if (!document.getElementById("sec-finance")?.classList.contains("hidden")) {
+        await loadFinance();
+      }
       showToast(`تم تحصيل ${actualPaid} ل.س من ذمة ${cust.name} ومزامنتها`);
     }
 
@@ -1820,7 +2004,6 @@
       const cleanName = name || "عميل";
       upsertCustomer(cleanName, normPhone, 0, 0);
 
-      // تسجيل العميل كسجل تعريفي في السحابة ليظهر تلقائياً على جميع الأجهزة
       const regSalePayload = {
         store_id: STORE,
         created_by: user?.id || null,
@@ -2006,6 +2189,7 @@
         `zg_stock_${STORE}`,
         `zg_costs_${STORE}`,
         `zg_lumera_barcodes_${STORE}`,
+        `zg_barcode_seq_${STORE}`,
         `zg_custom_cats_${STORE}`,
         `zg_carry_${STORE}`,
         `zg_invoice_meta_${STORE}`,
@@ -2054,6 +2238,45 @@
     function getBarcodeMap() { try { return JSON.parse(localStorage.getItem(barcodeKey()) || "{}"); } catch (_) { return {}; } }
     function saveBarcodeMap(m) { localStorage.setItem(barcodeKey(), JSON.stringify(m)); }
 
+    function barcodeSeqKey() { return `zg_barcode_seq_${STORE}`; }
+    function getLastBarcodeSeq() {
+      try {
+        const raw = localStorage.getItem(barcodeSeqKey());
+        if (!raw) return BARCODE_START_SEQ - BigInt(1);
+        const parsed = BigInt(String(raw).replace(/\D/g, "") || "0");
+        return parsed < BARCODE_START_SEQ ? BARCODE_START_SEQ - BigInt(1) : parsed;
+      } catch (_) {
+        return BARCODE_START_SEQ - BigInt(1);
+      }
+    }
+    function saveLastBarcodeSeq(bigSeq) {
+      localStorage.setItem(barcodeSeqKey(), String(bigSeq));
+    }
+
+    function generateAutoBarcode() {
+      const bMap = getBarcodeMap();
+      const used = new Set(Object.values(bMap).map(v => String(v || "").trim()));
+      let nextSeq = getLastBarcodeSeq() + BigInt(1);
+      while (used.has(String(nextSeq))) {
+        nextSeq += BigInt(1);
+      }
+      saveLastBarcodeSeq(nextSeq);
+      return String(nextSeq);
+    }
+
+    function ensureBarcodesForProducts(list) {
+      const bMap = getBarcodeMap();
+      let changed = false;
+      (list || []).forEach(p => {
+        if (!bMap[p.id] || !String(bMap[p.id]).trim()) {
+          bMap[p.id] = generateAutoBarcode();
+          changed = true;
+        }
+        p.barcode = String(bMap[p.id]);
+      });
+      if (changed) saveBarcodeMap(bMap);
+    }
+
     function localCatalogCacheKey() { return `zg_catalog_cache_${STORE}`; }
     function getCachedProducts() {
       try {
@@ -2095,31 +2318,6 @@
       invLowStockOnly = !invLowStockOnly;
       updateLowStockCounters();
       renderList();
-    }
-
-    function generateAutoBarcode(seedText) {
-      const bMap = getBarcodeMap();
-      const used = new Set(Object.values(bMap).map(String));
-      const cleanSeed = String(seedText || "").replace(/\D/g, "").slice(-4).padStart(4, "0");
-      for (let attempt = 0; attempt < 25; attempt++) {
-        const randPart = String(Math.floor(1000 + Math.random() * 9000));
-        const code = `290${cleanSeed}${randPart}`.slice(0, 11);
-        if (!used.has(code)) return code;
-      }
-      return `290${Date.now().toString().slice(-8)}`;
-    }
-
-    function ensureBarcodesForProducts(list) {
-      const bMap = getBarcodeMap();
-      let changed = false;
-      (list || []).forEach(p => {
-        if (!bMap[p.id] || !String(bMap[p.id]).trim()) {
-          bMap[p.id] = generateAutoBarcode(p.id);
-          changed = true;
-        }
-        p.barcode = String(bMap[p.id]);
-      });
-      if (changed) saveBarcodeMap(bMap);
     }
 
     function customCatsKey() { return `zg_custom_cats_${STORE}`; }
@@ -2447,13 +2645,23 @@
 
       applySettingsToUI();
       updateHeldBadge();
-      await syncAllCloud(false);
+      setToday(false);
+      document.getElementById("carryVal").value = roundTo5(getCarry());
 
+      // تحميل الكاش المحلي فوراً لسرعة الفتح ثم مزامنة السحابة
+      const cached = getCachedProducts();
+      if (cached.length) {
+        products = cached;
+        updateLowStockCounters();
+        syncAllCategoryViews();
+        renderGrid();
+        renderList();
+        renderCart();
+      }
+
+      await syncAllCloud(false, true);
       startAutoSyncLoop();
       refreshCloudIndicator();
-      setToday();
-      document.getElementById("carryVal").value = roundTo5(getCarry());
-      await loadProducts();
       focusBarcodeInput();
     }
 
@@ -2785,21 +2993,70 @@
       }).join("") : `<div style="font-size:13px; color:var(--ink-muted);">${invLowStockOnly ? "لا توجد أصناف منخفضة المخزون حالياً" : "لا توجد أصناف"}</div>`;
     }
 
-    function printBarcodeLabel(name, price, barcode) {
+    function openBarcodePrintModal(name, price, barcode) {
+      pendingBarcodePrintJob = {
+        name: name || "صنف",
+        price: roundTo5(price || 0),
+        barcode: String(barcode || "").trim()
+      };
+      const sumEl = document.getElementById("bpItemSummary");
+      if (sumEl) {
+        sumEl.textContent = `${pendingBarcodePrintJob.name} • ${money(pendingBarcodePrintJob.price)} • #${pendingBarcodePrintJob.barcode}`;
+      }
+      const inp = document.getElementById("bpQtyInput");
+      inp.value = "1";
+      document.getElementById("zgBarcodePrintModal").style.display = "flex";
+      setTimeout(() => {
+        inp.focus();
+        inp.select();
+      }, 30);
+    }
+
+    function closeBarcodePrintModal() {
+      pendingBarcodePrintJob = null;
+      document.getElementById("zgBarcodePrintModal").style.display = "none";
+    }
+
+    function onBarcodePrintModalKey(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        confirmBarcodePrintModal();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeBarcodePrintModal();
+      }
+    }
+
+    function confirmBarcodePrintModal() {
+      if (!pendingBarcodePrintJob) return;
+      const copies = Math.max(1, Math.min(500, Math.floor(Number(document.getElementById("bpQtyInput")?.value || 1))));
+      const job = { ...pendingBarcodePrintJob };
+      closeBarcodePrintModal();
+      printBarcodeLabelBatch(job.name, job.price, job.barcode, copies);
+    }
+
+    function printBarcodeLabelBatch(name, price, barcode, copies = 1) {
       const s = getSettings();
-      const area = document.getElementById("zgPrintArea");
-      area.classList.remove("hidden");
-      area.innerHTML = `
-        <div style="max-width:260px; margin:0 auto; border:1px dashed #000; padding:12px; text-align:center; font-family:monospace;">
-          <div style="font-weight:800; font-size:13px;">${s.shopName}</div>
-          <div style="font-size:14px; font-weight:700; margin-top:4px;">${name}</div>
-          <div style="font-size:13px; margin-top:2px;">${money(price)}</div>
-          <div style="font-size:18px; letter-spacing:2px; font-weight:800; margin-top:8px; border-top:1px solid #000; padding-top:6px;">*${barcode}*</div>
-          <div style="font-size:12px; margin-top:2px;">${barcode}</div>
+      const count = Math.max(1, Math.min(500, Math.floor(Number(copies || 1))));
+      const singleLabelHtml = `
+        <div style="width:240px; margin:0 auto 8px; border:1px dashed #000; padding:8px; text-align:center; font-family:monospace; color:#000; background:#fff;">
+          <div style="font-weight:800; font-size:11px;">${s.shopName}</div>
+          <div style="font-size:13px; font-weight:700; margin-top:2px;">${name}</div>
+          <div style="font-size:12px; font-weight:800; margin-top:2px;">${money(price)}</div>
+          <div style="font-size:16px; letter-spacing:1.5px; font-weight:800; margin-top:6px; border-top:1px solid #000; padding-top:4px;">*${barcode}*</div>
+          <div style="font-size:11px; margin-top:2px;">${barcode}</div>
         </div>
       `;
+      const allLabelsHtml = Array.from({ length: count }, () =>
+        `<div class="barcode-sheet-item">${singleLabelHtml}</div>`
+      ).join("");
+
+      const area = document.getElementById("zgPrintArea");
+      area.classList.remove("hidden");
+      area.innerHTML = allLabelsHtml;
       window.print();
       setTimeout(() => { area.classList.add("hidden"); area.innerHTML = ""; }, 400);
+      showToast(`تم إرسال ${count} ملصق باركود للطباعة`);
     }
 
     (function setupDirectItemEditor() {
@@ -2861,11 +3118,11 @@
             <input id="zgEditQty" type="number" min="0" step="1" />
           </div>
 
-          <label for="zgEditBarcode">الباركود (قابل للتعديل أو التوليد التلقائي)</label>
+          <label for="zgEditBarcode">الباركود (قابل للتعديل أو التوليد التصاعدي)</label>
           <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto auto; gap:6px;">
-            <input id="zgEditBarcode" type="text" placeholder="مثال: 29034367193" />
+            <input id="zgEditBarcode" type="text" placeholder="مثال: 9000000241000" />
             <button type="button" id="zgGenBarcodeBtn" class="sec sm">توليد</button>
-            <button type="button" id="zgPrintBarcodeBtn" class="sec sm">طباعة باركود</button>
+            <button type="button" id="zgPrintBarcodeBtn" class="main sm" style="margin-top:0; width:auto;">طباعة باركود</button>
           </div>
 
           <div style="display:flex; gap:8px; margin-top:12px;">
@@ -2904,9 +3161,8 @@
       });
 
       document.getElementById("zgGenBarcodeBtn").addEventListener("click", () => {
-        const idVal = document.getElementById("zgEditId").value || document.getElementById("zgEditName").value;
-        barcodeEl.value = generateAutoBarcode(idVal);
-        showToast("تم توليد باركود جديد");
+        barcodeEl.value = generateAutoBarcode();
+        showToast(`تم توليد باركود: ${barcodeEl.value}`);
       });
 
       document.getElementById("zgPrintBarcodeBtn").addEventListener("click", () => {
@@ -2914,10 +3170,10 @@
         const priceVal = roundTo5(priceEl.value || 0);
         let codeVal = barcodeEl.value.trim();
         if (!codeVal) {
-          codeVal = generateAutoBarcode(nameVal);
+          codeVal = generateAutoBarcode();
           barcodeEl.value = codeVal;
         }
-        printBarcodeLabel(nameVal, priceVal, codeVal);
+        openBarcodePrintModal(nameVal, priceVal, codeVal);
       });
 
       document.getElementById("zgCloseModal").addEventListener("click", () => {
@@ -2931,7 +3187,7 @@
         const cMap = getCostMap();
         const bMap = getBarcodeMap();
         const curCost = cMap[p.id] !== undefined ? Number(cMap[p.id]) : "";
-        const curBarcode = bMap[p.id] ? String(bMap[p.id]) : (p.barcode || generateAutoBarcode(p.id));
+        const curBarcode = bMap[p.id] ? String(bMap[p.id]) : (p.barcode || generateAutoBarcode());
 
         document.getElementById("zgEditId").value = p.id;
         document.getElementById("zgEditName").value = p.name || "";
@@ -2966,7 +3222,7 @@
         const cost = costRaw === "" ? 0 : Math.max(0, Number(costRaw));
         const countable = modeEl.value === "qty";
         const qty = countable ? Math.max(0, Math.floor(Number(document.getElementById("zgEditQty").value || 0))) : null;
-        const barcode = barcodeEl.value.trim() || generateAutoBarcode(id);
+        const barcode = barcodeEl.value.trim() || generateAutoBarcode();
 
         if (!id || !name || isNaN(price) || price <= 0) {
           return showToast("أدخل اسماً صحيحاً وسعراً أكبر من صفر");
@@ -3014,13 +3270,9 @@
         );
         syncCatalogCache(products);
         modal.style.display = "none";
-        if (!queuedOffline) {
-          await loadProducts();
-        } else {
-          updateLowStockCounters();
-          renderGrid();
-          renderList();
-        }
+        updateLowStockCounters();
+        renderGrid();
+        renderList();
         showToast(queuedOffline ? "تم حفظ التعديل محلياً (سيُرفع عند عودة النت)" : "تم حفظ التعديل");
       });
 
@@ -3070,13 +3322,9 @@
         products = products.filter(p => String(p.id) !== String(id));
         syncCatalogCache(products);
         modal.style.display = "none";
-        if (!queuedOffline) {
-          await loadProducts();
-        } else {
-          updateLowStockCounters();
-          renderGrid();
-          renderList();
-        }
+        updateLowStockCounters();
+        renderGrid();
+        renderList();
         showToast(queuedOffline ? "تم حذف الصنف محلياً (سيُرفع عند عودة النت)" : "تم حذف الصنف");
       });
     })();
@@ -3237,12 +3485,18 @@
       const name = document.getElementById("pName").value.trim();
       const category = document.getElementById("pCat").value;
       const price = roundTo5(document.getElementById("pPrice").value);
+      const costRaw = document.getElementById("pCost")?.value ?? "";
+      const cost = costRaw === "" ? 0 : Math.max(0, Number(costRaw));
       const countable = document.getElementById("pStockMode").value === "qty";
       const qty = countable ? Math.max(0, Math.floor(Number(document.getElementById("pQty").value || 0))) : null;
       let barcode = document.getElementById("pBarcode").value.trim();
 
       if (!name || isNaN(price) || price <= 0) {
         showToast("اكتب اسم الصنف والسعر");
+        return;
+      }
+      if (isNaN(cost) || cost < 0) {
+        showToast("أدخل كلفة صحيحة");
         return;
       }
 
@@ -3268,7 +3522,11 @@
       m[rowId] = { countable, qty };
       saveStockMap(m);
 
-      if (!barcode) barcode = generateAutoBarcode(rowId);
+      const cMap = getCostMap();
+      cMap[rowId] = cost;
+      saveCostMap(cMap);
+
+      if (!barcode) barcode = generateAutoBarcode();
       const bMap = getBarcodeMap();
       bMap[rowId] = barcode;
       saveBarcodeMap(bMap);
@@ -3276,19 +3534,16 @@
       addCategoryName(category);
       document.getElementById("pName").value = "";
       document.getElementById("pPrice").value = "";
+      if (document.getElementById("pCost")) document.getElementById("pCost").value = "";
       document.getElementById("pQty").value = "";
       document.getElementById("pBarcode").value = "";
 
-      if (!queuedOffline) {
-        await loadProducts();
-      } else {
-        products.unshift({ id: rowId, name, category, price, cost: 0, barcode, countable, qty });
-        saveCachedProducts(products);
-        updateLowStockCounters();
-        renderGrid();
-        renderList();
-      }
-      showToast(queuedOffline ? "تم حفظ الصنف محلياً (سيُرفع عند عودة النت)" : "تم حفظ الصنف وتوليد الباركود");
+      products.unshift({ id: rowId, name, category, price, cost, barcode, countable, qty });
+      saveCachedProducts(products);
+      updateLowStockCounters();
+      renderGrid();
+      renderList();
+      showToast(queuedOffline ? "تم حفظ الصنف محلياً (سيُرفع عند عودة النت)" : `تم حفظ الصنف (${barcode})`);
     }
 
     async function seedItems() {
@@ -3321,7 +3576,7 @@
         m[rowId] = { countable: item.countable, qty: item.qty };
         saveStockMap(m);
         const bMap = getBarcodeMap();
-        if (!bMap[rowId]) bMap[rowId] = generateAutoBarcode(rowId);
+        if (!bMap[rowId]) bMap[rowId] = generateAutoBarcode();
         saveBarcodeMap(bMap);
       }
       await loadProducts();
@@ -3480,7 +3735,6 @@
         price: getItemUnitPrice(i)
       }));
 
-      // تضمين بيانات العميل والذمة مع بنود الفاتورة ليقرأها كل جهاز مباشرة من السحابة
       const embeddedMetaObj = {
         seq: nextSeq,
         code: invCode,
@@ -3538,7 +3792,9 @@
 
       if (customerPhone || customerName) {
         upsertCustomer(customerName || "عميل", customerPhone, t.final, creditDebtAmt);
-        renderCustomers();
+        if (!document.getElementById("sec-customers")?.classList.contains("hidden")) {
+          renderCustomers();
+        }
       }
 
       const metaMap = getInvMetaMap();
@@ -3575,6 +3831,9 @@
       clearCart();
       renderGrid();
       renderList();
+      if (!document.getElementById("sec-finance")?.classList.contains("hidden")) {
+        renderFinanceLists();
+      }
       closeCheckoutModal();
       showToast(queuedOffline ? `حُفظت الفاتورة #${invCode} محلياً (ستُرفع تلقائياً)` : `تم حفظ الفاتورة #${invCode}`);
 
@@ -3635,7 +3894,7 @@
       const area = document.getElementById("zgPrintArea");
       area.classList.remove("hidden");
       area.innerHTML = `
-        <div style="max-width:300px; margin:0 auto; font-family:system-ui,sans-serif; font-size:13px;">
+        <div style="max-width:300px; margin:0 auto; font-family:system-ui,sans-serif; font-size:13px; color:#000; background:#fff;">
           <div style="text-align:center;">
             ${stickerHtml}
             <h3 style="margin:2px 0;">${s.shopName}</h3>
@@ -3676,7 +3935,12 @@
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
-    function setToday() { const t = todayStr(); document.getElementById("dFrom").value = t; document.getElementById("dTo").value = t; loadFinance(); }
+    function setToday(shouldLoad = true) {
+      const t = todayStr();
+      document.getElementById("dFrom").value = t;
+      document.getElementById("dTo").value = t;
+      if (shouldLoad) loadFinance();
+    }
     function getCarry() { const v = Number(localStorage.getItem(`zg_carry_${STORE}`) || 0); return isNaN(v) ? 0 : roundTo5(v); }
     function setCarry(v) { localStorage.setItem(`zg_carry_${STORE}`, String(roundTo5(v || 0))); }
 
@@ -3728,7 +3992,6 @@
       });
       const metaMap = getInvMetaMap();
 
-      // إخفاء بطاقات تعريف العملاء الصفرية من قائمة الفواتير
       const visibleSales = sales.filter(x => {
         const m = metaMap[x.id] || {};
         if (m.isCustomerCard && roundTo5(x.total_amount || 0) === 0 && (!Array.isArray(x.items) || x.items.length === 0)) {
@@ -3964,8 +4227,7 @@
       renderList();
       closeInvoiceModal();
       if (!queuedOffline) {
-        await rebuildUnifiedCustomersFromCloud();
-        await loadFinance();
+        await Promise.all([rebuildUnifiedCustomersFromCloud(), loadFinance()]);
       } else {
         renderFinanceLists();
       }
