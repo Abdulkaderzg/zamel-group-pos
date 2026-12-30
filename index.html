@@ -172,6 +172,13 @@
       font-size: 11px;
       font-weight: 800;
     }
+    .exp-filter-bar {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
     .color-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -275,7 +282,7 @@
 
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
           <button type="button" class="sec sm" onclick="openItemDiscModal()">خصم صنف (Alt+C)</button>
-          <button type="button" class="sec sm" onclick="openBillDiscModal()">خصم الفاتورة (Alt+A)</button>
+          <button type="button" class="sec sm" onclick="openBillDiscModal()">خصم الفاتورة (F4 / Alt+A)</button>
         </div>
 
         <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:8px;">
@@ -400,8 +407,9 @@
         <button type="button" id="qf-credit" class="chip" onclick="setFinanceQuickFilter('credit')">آجل / ذمة</button>
       </div>
 
-      <div style="display:flex; gap:8px; margin-top:10px;">
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
         <button type="button" class="main" style="flex:2; margin-top:0;" onclick="loadFinance()">بحث الفترة</button>
+        <button type="button" class="sec" style="flex:1;" onclick="searchExpensesPeriod()">بحث مصاريف الفترة</button>
         <button type="button" class="sec" style="flex:1;" onclick="setToday()">اليوم</button>
       </div>
 
@@ -431,7 +439,17 @@
 
       <h3 style="margin:14px 0 6px; font-size:15px;">الفواتير والمبيعات</h3>
       <div id="salesList"></div>
+
       <h3 style="margin:14px 0 6px; font-size:15px;">المصاريف</h3>
+      <div class="exp-filter-bar">
+        <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:8px; align-items:center;">
+          <input id="expSearchInput" type="text" placeholder="بحث ضمني فوري في مصاريف الفترة (مثلاً: عبد)..." oninput="renderExpensesFiltered()" />
+          <button type="button" class="sec sm" onclick="clearExpenseSearch()">مسح البحث</button>
+        </div>
+        <div id="expFilterSummary" style="font-size:12px; font-weight:700; color:var(--ink-muted); margin-top:6px;">
+          المطابقة: 0 بند • المجموع: 0 ل.س
+        </div>
+      </div>
       <div id="expList"></div>
     </section>
 
@@ -599,7 +617,7 @@
       <button type="button" id="t-pos" class="active" onclick="goTab('pos')">الكاشير (F7)</button>
       <button type="button" id="t-items" class="active-check" onclick="goTab('items')">الأصناف (F6)</button>
       <button type="button" id="t-finance" class="active-check" onclick="goTab('finance')">المالية (F5)</button>
-      <button type="button" id="t-customers" class="active-check" onclick="goTab('customers')">العملاء (F4)</button>
+      <button type="button" id="t-customers" class="active-check" onclick="goTab('customers')">العملاء</button>
       <button type="button" id="t-settings" class="active-check" onclick="goTab('settings')">الإعدادات (F3)</button>
     </nav>
   </div>
@@ -665,7 +683,7 @@
     </div>
   </div>
 
-  <!-- نافذة خصم نسبة على كامل الفاتورة (Alt + A) -->
+  <!-- نافذة خصم نسبة على كامل الفاتورة (F4 / Alt + A) -->
   <div id="zgBillDiscModal" class="zg-modal-backdrop">
     <div class="zg-modal-card" style="max-width:340px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -1012,7 +1030,7 @@
       const inp = document.getElementById("holdNoteInput");
       inp.value = "";
       document.getElementById("zgHoldModal").style.display = "flex";
-      setTimeout(() => { inp.focus(); }, 30);
+      setTimeout(() => { inp.focus(); inp.select(); }, 25);
     }
 
     function closeHoldModal() {
@@ -1023,9 +1041,11 @@
     function onHoldNoteKey(e) {
       if (e.key === "Enter") {
         e.preventDefault();
+        e.stopPropagation();
         confirmHoldInvoice();
       } else if (e.key === "Escape") {
         e.preventDefault();
+        e.stopPropagation();
         closeHoldModal();
       }
     }
@@ -2487,7 +2507,7 @@
       const inp = document.getElementById("billDiscPctInput");
       inp.value = String(billDiscountPct || 0);
       document.getElementById("zgBillDiscModal").style.display = "flex";
-      setTimeout(() => { inp.focus(); inp.select(); }, 30);
+      setTimeout(() => { inp.focus(); inp.select(); }, 25);
     }
 
     function closeBillDiscModal() {
@@ -2521,8 +2541,8 @@
     }
 
     function onBillDiscKey(e) {
-      if (e.key === "Enter") { e.preventDefault(); applyBillDiscModal(); }
-      else if (e.key === "Escape") { e.preventDefault(); closeBillDiscModal(); }
+      if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); applyBillDiscModal(); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeBillDiscModal(); }
     }
 
     function handleDiscountCommandFromSearch(rawText) {
@@ -2548,6 +2568,7 @@
         const k = (e.key || "").toLowerCase();
         if (k === "q") {
           e.preventDefault();
+          e.stopPropagation();
           if (document.getElementById("zgHoldModal")?.style.display === "flex") {
             closeHoldModal();
           } else {
@@ -2557,6 +2578,7 @@
         }
         if (k === "w") {
           e.preventDefault();
+          e.stopPropagation();
           if (document.getElementById("zgHeldListModal")?.style.display === "flex") {
             closeHeldListModal();
           } else {
@@ -2564,6 +2586,20 @@
           }
           return;
         }
+      }
+
+      if (e.key === "F4") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (document.getElementById("zgBillDiscModal")?.style.display === "flex") {
+          closeBillDiscModal();
+          return;
+        }
+        if (isAnyModalOpen()) {
+          document.querySelectorAll(".zg-modal-backdrop").forEach(m => { m.style.display = "none"; });
+        }
+        openBillDiscModal();
+        return;
       }
 
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
@@ -2597,7 +2633,6 @@
         F7: "pos",
         F6: "items",
         F5: "finance",
-        F4: "customers",
         F3: "settings"
       };
 
@@ -3043,7 +3078,7 @@
       printBarcodeLabelBatch(job.name, job.price, job.barcode, copies);
     }
 
-   function encodeCode128BDataUrl(text) {
+    function encodeCode128BDataUrl(text) {
       const value = String(text || "").trim();
       if (!value) return "";
 
@@ -4072,6 +4107,51 @@
       }, 0);
     }
 
+    function clearExpenseSearch() {
+      const inp = document.getElementById("expSearchInput");
+      if (inp) inp.value = "";
+      renderExpensesFiltered();
+    }
+
+    async function searchExpensesPeriod() {
+      await loadFinance();
+      const inp = document.getElementById("expSearchInput");
+      if (inp) {
+        inp.focus();
+        inp.select();
+      }
+      showToast("تم تحديث مصاريف الفترة المحددة");
+    }
+
+    function renderExpensesFiltered() {
+      const wrap = document.getElementById("expList");
+      const sumEl = document.getElementById("expFilterSummary");
+      if (!wrap) return;
+
+      const q = (document.getElementById("expSearchInput")?.value || "").trim().toLowerCase();
+      const matched = (expenses || []).filter(x => {
+        if (!q) return true;
+        const title = String(x.title || "").toLowerCase();
+        const cat = String(x.category || "").toLowerCase();
+        return title.includes(q) || cat.includes(q);
+      });
+
+      const netSum = roundTo5(matched.reduce((a, b) => a + Number(b.amount || 0), 0));
+      if (sumEl) {
+        const prefixLabel = q ? `المطابقة لـ «${document.getElementById("expSearchInput").value.trim()}»` : "إجمالي الفترة";
+        sumEl.textContent = `${prefixLabel}: ${matched.length} بند • المجموع: ${money(netSum)}`;
+      }
+
+      wrap.innerHTML = matched.length
+        ? matched.map(x => {
+            const amt = roundTo5(x.amount);
+            const isIncome = Number(x.amount || 0) < 0;
+            const cleanTitle = String(x.title || "").replace(/\s*\[\d+\]/g, "");
+            return `<div class="row"><span>${cleanTitle}</span><b style="color:${isIncome ? "#16a34a" : "#dc2626"};">${isIncome ? "+ " : ""}${money(Math.abs(amt))}</b></div>`;
+          }).join("")
+        : (q ? "لا توجد مصاريف مطابقة للبحث في هذه الفترة." : "لا توجد مصاريف");
+    }
+
     function renderFinanceLists() {
       const filter = document.getElementById("fPayFilter")?.value || "all";
       ["all", "cash", "card", "credit"].forEach(k => {
@@ -4141,14 +4221,7 @@
         `;
       }).join("") : "لا توجد مبيعات";
 
-      document.getElementById("expList").innerHTML = expenses.length
-        ? expenses.map(x => {
-            const amt = roundTo5(x.amount);
-            const isIncome = Number(x.amount || 0) < 0;
-            const cleanTitle = String(x.title || "").replace(/\s*\[\d+\]/g, "");
-            return `<div class="row"><span>${cleanTitle}</span><b style="color:${isIncome ? "#16a34a" : "#dc2626"};">${isIncome ? "+ " : ""}${money(Math.abs(amt))}</b></div>`;
-          }).join("")
-        : "لا توجد مصاريف";
+      renderExpensesFiltered();
     }
 
     async function loadFinance() {
