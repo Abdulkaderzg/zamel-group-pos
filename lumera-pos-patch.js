@@ -1,232 +1,149 @@
-(function () {
-  "use strict";
+(() => {
+  const PATCH_VERSION = "v35";
 
-  const onReady = (fn) => {
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", fn, { once: true });
-    } else {
-      fn();
+  function toast(msg) {
+    if (typeof window.showToast === "function") {
+      window.showToast(msg);
     }
-  };
-
-  function safeRound5(n) {
-    if (typeof window.roundTo5 === "function") return window.roundTo5(n);
-    return Math.round(Number(n || 0) / 5) * 5;
   }
 
-  function safeMoney(n) {
-    if (typeof window.money === "function") return window.money(n);
-    return Number(n || 0).toLocaleString("en-US");
-  }
+  // 1) اختصارات الكيبورد: Ctrl+Q لتعليق الفاتورة و F4 لخصم كامل الفاتورة
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      const appView = document.getElementById("appView");
+      if (!appView || appView.classList.contains("hidden")) return;
 
-  function safeToast(msg) {
-    if (typeof window.showToast === "function") window.showToast(msg);
-  }
+      const key = (e.key || "").toLowerCase();
 
-  function installExpensePeriodSearch() {
-    const expList = document.getElementById("expList");
-    if (!expList || document.getElementById("zgExpenseSearchBox")) return;
-
-    const box = document.createElement("div");
-    box.id = "zgExpenseSearchBox";
-    box.style.cssText =
-      "background:var(--bg-subtle,#f4f7f5);border:1px solid var(--border-soft,#cbd5e1);border-radius:10px;padding:10px;margin:8px 0;";
-    box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-        <b style="font-size:13px;">بحث ضمني في مصاريف الفترة المحددة</b>
-        <span id="zgExpSearchSummary" style="font-size:12px;font-weight:700;color:var(--accent,#ea580c);"></span>
-      </div>
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;">
-        <input id="zgExpSearchInput" type="text" placeholder="اكتب جزءاً من البند أو الاسم (مثال: عبد)..." />
-        <button type="button" id="zgExpClearBtn" class="sec sm">مسح</button>
-      </div>
-    `;
-    expList.parentElement.insertBefore(box, expList);
-
-    const input = document.getElementById("zgExpSearchInput");
-    const clearBtn = document.getElementById("zgExpClearBtn");
-    const summaryEl = document.getElementById("zgExpSearchSummary");
-
-    const applyFilter = () => {
-      const q = String(input.value || "").trim().toLowerCase();
-      const rows = Array.from(expList.children);
-      if (!rows.length) {
-        summaryEl.textContent = "";
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && key === "q") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const holdModal = document.getElementById("zgHoldModal");
+        if (holdModal && holdModal.style.display === "flex") {
+          if (typeof window.closeHoldModal === "function") window.closeHoldModal();
+        } else if (typeof window.openHoldModal === "function") {
+          window.openHoldModal();
+        } else {
+          document.querySelector('[onclick*="openHoldModal"]')?.click();
+        }
         return;
       }
 
-      let matched = 0;
-      let total = 0;
+      if (e.key === "F4") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const billModal = document.getElementById("zgBillDiscModal");
+        if (billModal && billModal.style.display === "flex") {
+          if (typeof window.closeBillDiscModal === "function") window.closeBillDiscModal();
+        } else if (typeof window.openBillDiscModal === "function") {
+          window.openBillDiscModal();
+        } else {
+          document.querySelector('[onclick*="openBillDiscModal"]')?.click();
+        }
+      }
+    },
+    { capture: true }
+  );
 
-      rows.forEach((row) => {
-        const text = (row.textContent || "").toLowerCase();
-        const isMatch = !q || text.includes(q);
-        row.style.display = isMatch ? "" : "none";
-        if (isMatch) {
-          matched += 1;
-          const nums = text.match(/[\d,]+(?:\.\d+)?/g);
-          if (nums && nums.length) {
-            const val = Number(nums[nums.length - 1].replace(/,/g, ""));
-            if (!Number.isNaN(val)) total += safeRound5(val);
+  // 2) بحث ضمني فوري للمصاريف + ملخص العدد والمجموع
+  function applyExpenseFilter() {
+    const input =
+      document.getElementById("expSearchInput") ||
+      document.querySelector("[data-expense-search]");
+    const listEl = document.getElementById("expList");
+    if (!input || !listEl) return;
+
+    const q = input.value.trim().toLowerCase();
+    const rows = Array.from(listEl.querySelectorAll(".row"));
+    let matchedCount = 0;
+    let matchedSum = 0;
+
+    rows.forEach((row) => {
+      const text = (row.textContent || "").toLowerCase();
+      const show = !q || text.includes(q);
+      row.style.display = show ? "" : "none";
+      if (show) {
+        matchedCount += 1;
+        const numMatch = (row.textContent || "").match(/([\d.,]+)\s*ل\.س/);
+        if (numMatch) {
+          const val = Number(numMatch[1].replace(/,/g, ""));
+          if (!Number.isNaN(val)) {
+            matchedSum += text.includes("+") ? -val : val;
           }
         }
-      });
-
-      summaryEl.textContent = q
-        ? `المطابق: ${matched} بند • المجموع: ${safeMoney(total)}`
-        : `الإجمالي: ${matched} بند`;
-    };
-
-    input.addEventListener("input", applyFilter);
-    clearBtn.addEventListener("click", () => {
-      input.value = "";
-      applyFilter();
-      input.focus();
+      }
     });
 
-    if (typeof window.renderFinanceLists === "function") {
-      const origRender = window.renderFinanceLists;
-      window.renderFinanceLists = function (...args) {
-        const res = origRender.apply(this, args);
-        setTimeout(applyFilter, 0);
+    const summaryEl = document.getElementById("expFilterSummary");
+    if (summaryEl) {
+      const label = q ? `المطابقة لـ «${input.value.trim()}»` : "إجمالي الفترة";
+      summaryEl.textContent = `${label}: ${matchedCount} بند • المجموع: ${Math.round(matchedSum)} ل.س`;
+    }
+  }
+
+  function ensureExpenseSearchUI() {
+    const expList = document.getElementById("expList");
+    if (!expList || document.getElementById("expSearchInput")) return;
+
+    const bar = document.createElement("div");
+    bar.className = "exp-filter-bar";
+    bar.innerHTML = `
+      <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:8px; align-items:center;">
+        <input id="expSearchInput" type="text" placeholder="بحث ضمني فوري في مصاريف الفترة..." />
+        <button type="button" id="expSearchClearBtn" class="sec sm">مسح</button>
+      </div>
+      <div id="expFilterSummary" style="font-size:12px; font-weight:700; color:var(--ink-muted); margin-top:6px;">
+        المطابقة: 0 بند • المجموع: 0 ل.س
+      </div>
+    `;
+    expList.parentNode.insertBefore(bar, expList);
+
+    const input = document.getElementById("expSearchInput");
+    input.addEventListener("input", applyExpenseFilter);
+    document.getElementById("expSearchClearBtn").addEventListener("click", () => {
+      input.value = "";
+      applyExpenseFilter();
+      toast("تم مسح بحث المصاريف");
+    });
+  }
+
+  function wrapFinanceRenderer() {
+    if (typeof window.renderExpensesFiltered === "function" && !window.renderExpensesFiltered._patched) {
+      const orig = window.renderExpensesFiltered;
+      const wrapped = function (...args) {
+        ensureExpenseSearchUI();
+        const res = orig.apply(this, args);
+        applyExpenseFilter();
         return res;
       };
+      wrapped._patched = true;
+      window.renderExpensesFiltered = wrapped;
     }
-
-    applyFilter();
   }
 
-  function installBillDiscountAndHoldFixes() {
-    const billModal = document.getElementById("zgBillDiscModal");
-    const billCard = billModal ? billModal.querySelector(".zg-modal-card") : null;
-
-    if (billCard && !document.getElementById("zgBillDirectTotalInput")) {
-      const pctInp = document.getElementById("billDiscPctInput");
-      const wrap = document.createElement("div");
-      wrap.style.marginTop = "10px";
-      wrap.innerHTML = `
-        <label for="zgBillDirectTotalInput">أو اكتب التوتال الجديد مباشرة ثم Enter</label>
-        <input id="zgBillDirectTotalInput" type="number" min="0" step="5" placeholder="مثال: 15000" />
-      `;
-      if (pctInp && pctInp.parentElement) {
-        pctInp.parentElement.insertAdjacentElement("afterend", wrap);
-      } else {
-        billCard.appendChild(wrap);
-      }
-
-      const directInp = document.getElementById("zgBillDirectTotalInput");
-      const origApply = window.applyBillDiscModal;
-
-      window.applyBillDiscModal = function () {
-        const raw = directInp ? directInp.value.trim() : "";
-        if (raw !== "") {
-          const val = Number(raw);
-          if (!Number.isNaN(val) && val >= 0) {
-            const rounded = safeRound5(val);
-            if (typeof window.customTotal !== "undefined") window.customTotal = rounded;
-            const cTot = document.getElementById("customTotal");
-            if (cTot) cTot.value = String(rounded);
-            if (typeof window.renderCart === "function") window.renderCart();
-            if (typeof window.closeBillDiscModal === "function") window.closeBillDiscModal();
-            safeToast(`تم تعديل التوتال إلى ${safeMoney(rounded)}`);
-            return;
-          }
-        }
-        if (typeof origApply === "function") origApply();
-      };
-
-      directInp.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          e.stopPropagation();
-          window.applyBillDiscModal();
-        } else if (e.key === "Escape") {
-          e.preventDefault();
-          e.stopPropagation();
-          if (typeof window.closeBillDiscModal === "function") window.closeBillDiscModal();
-        }
-      });
-    }
-
-    const openBillFixed = () => {
-      if (!Array.isArray(window.cart) || !window.cart.length) {
-        safeToast("الفاتورة فارغة");
-        return;
-      }
-      const totals = typeof window.getTotals === "function" ? window.getTotals() : { final: 0 };
-      const pctInp = document.getElementById("billDiscPctInput");
-      const directInp = document.getElementById("zgBillDirectTotalInput");
-      if (pctInp && typeof window.billDiscountPct !== "undefined") {
-        pctInp.value = String(window.billDiscountPct || 0);
-      }
-      if (directInp) {
-        directInp.value = String(safeRound5(totals.final || 0));
-      }
-      if (billModal) billModal.style.display = "flex";
-      setTimeout(() => {
-        const target = directInp || pctInp;
-        if (target) {
-          target.focus();
-          target.select();
-        }
-      }, 30);
-    };
-
-    const openHoldFixed = () => {
-      if (!Array.isArray(window.cart) || !window.cart.length) {
-        safeToast("الفاتورة فارغة ولا يوجد ما يُعلّق");
-        return;
-      }
-      if (typeof window.openHoldModal === "function") window.openHoldModal();
-      const inp = document.getElementById("holdNoteInput");
-      if (inp) {
-        setTimeout(() => {
-          inp.focus();
-          inp.select();
-        }, 30);
-      }
-    };
-
-    window.addEventListener(
-      "keydown",
-      (e) => {
-        const appView = document.getElementById("appView");
-        if (!appView || appView.classList.contains("hidden")) return;
-
-        if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key || "").toLowerCase() === "q") {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          const holdModal = document.getElementById("zgHoldModal");
-          if (holdModal && holdModal.style.display === "flex") {
-            if (typeof window.confirmHoldInvoice === "function") window.confirmHoldInvoice();
-          } else {
-            openHoldFixed();
-          }
-          return;
-        }
-
-        if (e.key === "F4" && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          openBillFixed();
-          return;
-        }
-
-        if (e.key === "F2" && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          if (typeof window.goTab === "function") window.goTab("customers");
-        }
-      },
-      true
-    );
-  }
-
-  onReady(() => {
-    installExpensePeriodSearch();
-    installBillDiscountAndHoldFixes();
+  // مراقبة أي إعادة رسم لمحتوى المالية على الديسكتوب والموبايل
+  const observer = new MutationObserver(() => {
+    ensureExpenseSearchUI();
+    applyExpenseFilter();
   });
+
+  function init() {
+    ensureExpenseSearchUI();
+    wrapFinanceRenderer();
+    applyExpenseFilter();
+
+    const financeSec = document.getElementById("sec-finance");
+    if (financeSec) {
+      observer.observe(financeSec, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+  window.__lumeraPosPatch = PATCH_VERSION;
 })();
