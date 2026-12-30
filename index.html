@@ -26,6 +26,7 @@
     input, select, textarea { width: 100%; max-width: 100%; padding: 10px; border: 1px solid var(--border-soft); border-radius: 8px; font-size: 14px; background: var(--bg-subtle); color: var(--ink-main); font-family: inherit; }
     input:focus, select:focus, textarea:focus { background: var(--bg-surface); outline: 2px solid var(--accent); border-color: var(--accent); }
     button { border: none; border-radius: 8px; padding: 10px 12px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    button:disabled { opacity: .6; cursor: not-allowed; }
     .main { width: 100%; margin-top: 10px; background: var(--accent); color: #fff; }
     .ok { width: 100%; margin-top: 10px; background: #16a34a; color: #fff; }
     .bad { width: 100%; margin-top: 10px; background: #dc2626; color: #fff; }
@@ -172,13 +173,6 @@
       font-size: 11px;
       font-weight: 800;
     }
-    .exp-filter-bar {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-soft);
-      border-radius: 10px;
-      padding: 10px;
-      margin-bottom: 8px;
-    }
     .color-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -225,10 +219,10 @@
     <label for="email">اسم المستخدم أو البريد الإلكتروني</label>
     <input id="email" type="text" placeholder="مثال: ahmad أو البريد الإلكتروني" />
     <label for="password">كلمة المرور</label>
-    <input id="password" type="password" />
+    <input id="password" type="password" onkeydown="if(event.key==='Enter'){ event.preventDefault(); doLogin(); }" />
     <button type="button" class="main" onclick="doLogin()">دخول</button>
     <button type="button" class="sec" style="width:100%; margin-top:8px;" onclick="doPing()">فحص الاتصال بالسيرفر</button>
-    <div class="log" id="log">Ready v34 Fast + Barcode + Custom Colors...</div>
+    <div class="log" id="log">Ready v35 Fast + Barcode + Custom Colors...</div>
   </div>
 
   <div id="appView" class="hidden">
@@ -239,7 +233,7 @@
       </div>
       <div style="display:flex; gap:6px; align-items:center; flex-shrink:0; flex-wrap:wrap;">
         <span id="headerCloudStatus" class="cloud-pill">مزامنة موحدة: جاهز</span>
-        <button type="button" class="sec sm" onclick="syncAllCloud(true)">مزامنة</button>
+        <button type="button" class="sec sm" onclick="syncAllCloud(true, true)">مزامنة</button>
         <button type="button" class="sec sm" onclick="openCameraScanner()">كاميرا باركود</button>
         <button type="button" class="sec sm" onclick="doLogout()">خروج</button>
       </div>
@@ -282,7 +276,7 @@
 
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
           <button type="button" class="sec sm" onclick="openItemDiscModal()">خصم صنف (Alt+C)</button>
-          <button type="button" class="sec sm" onclick="openBillDiscModal()">خصم الفاتورة (F4 / Alt+A)</button>
+          <button type="button" class="sec sm" onclick="openBillDiscModal()">خصم الفاتورة (Alt+A)</button>
         </div>
 
         <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:8px;">
@@ -371,7 +365,7 @@
       <label for="pBarcode">الباركود (تلقائي تصاعدي من 9000000241000 إذا ترك فارغاً)</label>
       <input id="pBarcode" type="text" placeholder="اتركه فارغاً للتوليد التصاعدي من 9000000241000" />
 
-      <button type="button" class="main" onclick="addProduct()">حفظ الصنف</button>
+      <button type="button" id="addProdBtn" class="main" onclick="addProduct()">حفظ الصنف</button>
 
       <h3 style="margin:16px 0 8px; font-size:15px;">قائمة الجرد (اضغط على أي صنف للتعديل والباركود والطباعة)</h3>
       <div id="itemsList" class="inv-grid"></div>
@@ -382,7 +376,7 @@
         <h3 style="margin:0; font-size:15px;">المالية والمدوّر والذمم</h3>
         <div style="display:flex; gap:6px; align-items:center;">
           <span id="cloudSyncStatus" class="cloud-pill">مزامنة موحدة: جاهز</span>
-          <button type="button" class="sec sm" onclick="syncAllCloud(true)">مزامنة السحابة</button>
+          <button type="button" class="sec sm" onclick="syncAllCloud(true, true)">مزامنة السحابة</button>
         </div>
       </div>
 
@@ -407,9 +401,8 @@
         <button type="button" id="qf-credit" class="chip" onclick="setFinanceQuickFilter('credit')">آجل / ذمة</button>
       </div>
 
-      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+      <div style="display:flex; gap:8px; margin-top:10px;">
         <button type="button" class="main" style="flex:2; margin-top:0;" onclick="loadFinance()">بحث الفترة</button>
-        <button type="button" class="sec" style="flex:1;" onclick="searchExpensesPeriod()">بحث مصاريف الفترة</button>
         <button type="button" class="sec" style="flex:1;" onclick="setToday()">اليوم</button>
       </div>
 
@@ -435,28 +428,18 @@
       <input id="eTitle" type="text" placeholder="مثال: حليب" />
       <label for="eAmount">المبلغ (ل.س)</label>
       <input id="eAmount" type="number" step="5" placeholder="0" />
-      <button type="button" class="bad" onclick="addExpense()">حفظ المصروف</button>
+      <button type="button" id="addExpBtn" class="bad" onclick="addExpense()">حفظ المصروف</button>
 
       <h3 style="margin:14px 0 6px; font-size:15px;">الفواتير والمبيعات</h3>
       <div id="salesList"></div>
-
       <h3 style="margin:14px 0 6px; font-size:15px;">المصاريف</h3>
-      <div class="exp-filter-bar">
-        <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:8px; align-items:center;">
-          <input id="expSearchInput" type="text" placeholder="بحث ضمني فوري في مصاريف الفترة (مثلاً: عبد)..." oninput="renderExpensesFiltered()" />
-          <button type="button" class="sec sm" onclick="clearExpenseSearch()">مسح البحث</button>
-        </div>
-        <div id="expFilterSummary" style="font-size:12px; font-weight:700; color:var(--ink-muted); margin-top:6px;">
-          المطابقة: 0 بند • المجموع: 0 ل.س
-        </div>
-      </div>
       <div id="expList"></div>
     </section>
 
     <section id="sec-customers" class="box wide hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
         <h3 style="margin:0; font-size:15px;">سجل العملاء والذمم الموحّد</h3>
-        <button type="button" class="sec sm" onclick="syncAllCloud(true)">تحديث الذمم من السحابة</button>
+        <button type="button" class="sec sm" onclick="syncAllCloud(true, false)">تحديث الذمم من السحابة</button>
       </div>
 
       <div style="background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:10px; padding:10px; margin-bottom:12px;">
@@ -525,52 +508,31 @@
       <label>تخصيص الألوان المفصل (الخلفية، الأزرار، الأقسام، النصوص)</label>
       <div class="color-grid">
         <div class="color-item">
-          <div>
-            <div style="font-size:12px; font-weight:800;">الأزرار والتمييز</div>
-            <div style="font-size:10px; color:var(--ink-muted);">--accent</div>
-          </div>
+          <div><div style="font-size:12px; font-weight:800;">الأزرار والتمييز</div><div style="font-size:10px; color:var(--ink-muted);">--accent</div></div>
           <input id="clrAccent" type="color" value="#ea580c" oninput="previewColorsLive()" />
         </div>
         <div class="color-item">
-          <div>
-            <div style="font-size:12px; font-weight:800;">خلفية الصفحة العامة</div>
-            <div style="font-size:10px; color:var(--ink-muted);">--bg-page</div>
-          </div>
+          <div><div style="font-size:12px; font-weight:800;">خلفية الصفحة العامة</div><div style="font-size:10px; color:var(--ink-muted);">--bg-page</div></div>
           <input id="clrBgPage" type="color" value="#e7ece8" oninput="previewColorsLive()" />
         </div>
         <div class="color-item">
-          <div>
-            <div style="font-size:12px; font-weight:800;">خلفية الأقسام والبطاقات</div>
-            <div style="font-size:10px; color:var(--ink-muted);">--bg-subtle</div>
-          </div>
+          <div><div style="font-size:12px; font-weight:800;">خلفية الأقسام والبطاقات</div><div style="font-size:10px; color:var(--ink-muted);">--bg-subtle</div></div>
           <input id="clrBgSubtle" type="color" value="#f4f7f5" oninput="previewColorsLive()" />
         </div>
         <div class="color-item">
-          <div>
-            <div style="font-size:12px; font-weight:800;">خلفية النوافذ والهيدر</div>
-            <div style="font-size:10px; color:var(--ink-muted);">--bg-surface</div>
-          </div>
+          <div><div style="font-size:12px; font-weight:800;">خلفية النوافذ والهيدر</div><div style="font-size:10px; color:var(--ink-muted);">--bg-surface</div></div>
           <input id="clrBgSurface" type="color" value="#ffffff" oninput="previewColorsLive()" />
         </div>
         <div class="color-item">
-          <div>
-            <div style="font-size:12px; font-weight:800;">لون النصوص الرئيسي</div>
-            <div style="font-size:10px; color:var(--ink-muted);">--ink-main</div>
-          </div>
+          <div><div style="font-size:12px; font-weight:800;">لون النصوص الرئيسي</div><div style="font-size:10px; color:var(--ink-muted);">--ink-main</div></div>
           <input id="clrInkMain" type="color" value="#0f172a" oninput="previewColorsLive()" />
         </div>
         <div class="color-item">
-          <div>
-            <div style="font-size:12px; font-weight:800;">لون النصوص الثانوية</div>
-            <div style="font-size:10px; color:var(--ink-muted);">--ink-muted</div>
-          </div>
+          <div><div style="font-size:12px; font-weight:800;">لون النصوص الثانوية</div><div style="font-size:10px; color:var(--ink-muted);">--ink-muted</div></div>
           <input id="clrInkMuted" type="color" value="#526071" oninput="previewColorsLive()" />
         </div>
         <div class="color-item">
-          <div>
-            <div style="font-size:12px; font-weight:800;">لون الحدود الفاصلة</div>
-            <div style="font-size:10px; color:var(--ink-muted);">--border-soft</div>
-          </div>
+          <div><div style="font-size:12px; font-weight:800;">لون الحدود الفاصلة</div><div style="font-size:10px; color:var(--ink-muted);">--border-soft</div></div>
           <input id="clrBorderSoft" type="color" value="#cbd5e1" oninput="previewColorsLive()" />
         </div>
       </div>
@@ -615,10 +577,10 @@
 
     <nav class="nav">
       <button type="button" id="t-pos" class="active" onclick="goTab('pos')">الكاشير (F7)</button>
-      <button type="button" id="t-items" class="active-check" onclick="goTab('items')">الأصناف (F6)</button>
-      <button type="button" id="t-finance" class="active-check" onclick="goTab('finance')">المالية (F5)</button>
-      <button type="button" id="t-customers" class="active-check" onclick="goTab('customers')">العملاء</button>
-      <button type="button" id="t-settings" class="active-check" onclick="goTab('settings')">الإعدادات (F3)</button>
+      <button type="button" id="t-items" onclick="goTab('items')">الأصناف (F6)</button>
+      <button type="button" id="t-finance" onclick="goTab('finance')">المالية (F5)</button>
+      <button type="button" id="t-customers" onclick="goTab('customers')">العملاء (F4)</button>
+      <button type="button" id="t-settings" onclick="goTab('settings')">الإعدادات (F3)</button>
     </nav>
   </div>
 
@@ -683,7 +645,7 @@
     </div>
   </div>
 
-  <!-- نافذة خصم نسبة على كامل الفاتورة (F4 / Alt + A) -->
+  <!-- نافذة خصم نسبة على كامل الفاتورة (Alt + A) -->
   <div id="zgBillDiscModal" class="zg-modal-backdrop">
     <div class="zg-modal-card" style="max-width:340px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -864,6 +826,24 @@
     let flushingPendingOps = false;
     let activeRole = "admin";
     let pendingBarcodePrintJob = null;
+    let savingSale = false, savingProduct = false, savingExpense = false;
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeJsAttr(val) {
+      return String(val ?? "")
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'")
+        .replace(/"/g, "&quot;")
+        .replace(/\n/g, " ");
+    }
 
     function closeAllModalsForPrint() {
       document.querySelectorAll(".zg-modal-backdrop").forEach(m => {
@@ -890,13 +870,9 @@
       try {
         const arr = JSON.parse(localStorage.getItem(staffUsersKey()) || "[]");
         return Array.isArray(arr) ? arr : [];
-      } catch (_) {
-        return [];
-      }
+      } catch (_) { return []; }
     }
-    function saveStaffUsers(arr) {
-      localStorage.setItem(staffUsersKey(), JSON.stringify(arr));
-    }
+    function saveStaffUsers(arr) { localStorage.setItem(staffUsersKey(), JSON.stringify(arr)); }
 
     function normalizeLoginIdentifier(raw) {
       const clean = String(raw || "").trim().toLowerCase();
@@ -926,10 +902,10 @@
       wrap.innerHTML = list.map(u => `
         <div class="row">
           <div>
-            <b>${u.username}</b> • <span style="font-size:11px; color:var(--ink-muted); direction:ltr; display:inline-block;">${u.email}</span>
+            <b>${escapeHtml(u.username)}</b> • <span style="font-size:11px; color:var(--ink-muted); direction:ltr; display:inline-block;">${escapeHtml(u.email)}</span>
             <span class="badge-ok">${u.role === "cashier" ? "كاشير" : "مدير"}</span>
           </div>
-          <button type="button" class="bad sm" style="margin-top:0;" onclick="removeStaffUser('${u.username}')">حذف</button>
+          <button type="button" class="bad sm" style="margin-top:0;" onclick="removeStaffUser('${escapeJsAttr(u.username)}')">حذف</button>
         </div>
       `).join("");
     }
@@ -960,38 +936,25 @@
           })
         });
         const t = await r.text();
-        if (r.ok) {
-          authCreated = true;
-        } else if (t.toLowerCase().includes("already") || t.toLowerCase().includes("registered")) {
-          authAlreadyExists = true;
-        }
+        if (r.ok) authCreated = true;
+        else if (t.toLowerCase().includes("already") || t.toLowerCase().includes("registered")) authAlreadyExists = true;
       } catch (_) {}
 
       const list = getStaffUsers().filter(x => x.username !== cleanUsername);
-      list.unshift({
-        username: cleanUsername,
-        email: generatedEmail,
-        role,
-        createdAt: new Date().toISOString()
-      });
+      list.unshift({ username: cleanUsername, email: generatedEmail, role, createdAt: new Date().toISOString() });
       saveStaffUsers(list);
       renderStaffUsers();
 
       document.getElementById("staffUsername").value = "";
       document.getElementById("staffPassword").value = "";
 
-      if (authCreated) {
-        showToast(`تم إنشاء حساب ${cleanUsername} (${generatedEmail})`);
-      } else if (authAlreadyExists) {
-        showToast(`تم تحديث بيانات ${cleanUsername} في القائمة`);
-      } else {
-        alert(`تم حفظ المستخدم (${cleanUsername}) في القائمة.\nإذا لم يقبل التسجيل التلقائي من المتصفح، أضفه في Supabase Authentication بنفس الاسم: ${generatedEmail}`);
-      }
+      if (authCreated) showToast(`تم إنشاء حساب ${cleanUsername} (${generatedEmail})`);
+      else if (authAlreadyExists) showToast(`تم تحديث بيانات ${cleanUsername} في القائمة`);
+      else alert(`تم حفظ المستخدم (${cleanUsername}) في القائمة.\nإذا لم يقبل التسجيل التلقائي من المتصفح، أضفه في Supabase Authentication بنفس الاسم: ${generatedEmail}`);
     }
 
     function removeStaffUser(username) {
-      const next = getStaffUsers().filter(x => x.username !== username);
-      saveStaffUsers(next);
+      saveStaffUsers(getStaffUsers().filter(x => x.username !== username));
       renderStaffUsers();
       showToast("تم حذف المستخدم من القائمة");
     }
@@ -1001,9 +964,7 @@
       try {
         const arr = JSON.parse(localStorage.getItem(heldInvoicesKey()) || "[]");
         return Array.isArray(arr) ? arr : [];
-      } catch (_) {
-        return [];
-      }
+      } catch (_) { return []; }
     }
     function saveHeldInvoices(arr) {
       localStorage.setItem(heldInvoicesKey(), JSON.stringify(arr));
@@ -1013,16 +974,11 @@
     function updateHeldBadge() {
       const count = getHeldInvoices().length;
       const badge = document.getElementById("heldCountBadge");
-      if (badge) {
-        badge.textContent = `${count} معلّقة`;
-      }
+      if (badge) badge.textContent = `${count} معلّقة`;
     }
 
     function openHoldModal() {
-      if (!cart.length) {
-        showToast("الفاتورة فارغة ولا يوجد ما يُعلّق");
-        return;
-      }
+      if (!cart.length) return showToast("الفاتورة فارغة ولا يوجد ما يُعلّق");
       const t = getTotals();
       const totalQty = cart.reduce((s, i) => s + Number(i.qty || 0), 0);
       const sumEl = document.getElementById("holdSummaryText");
@@ -1030,7 +986,7 @@
       const inp = document.getElementById("holdNoteInput");
       inp.value = "";
       document.getElementById("zgHoldModal").style.display = "flex";
-      setTimeout(() => { inp.focus(); inp.select(); }, 25);
+      setTimeout(() => { inp.focus(); }, 30);
     }
 
     function closeHoldModal() {
@@ -1039,27 +995,17 @@
     }
 
     function onHoldNoteKey(e) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        e.stopPropagation();
-        confirmHoldInvoice();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        closeHoldModal();
-      }
+      if (e.key === "Enter") { e.preventDefault(); confirmHoldInvoice(); }
+      else if (e.key === "Escape") { e.preventDefault(); closeHoldModal(); }
     }
 
     function confirmHoldInvoice() {
-      if (!cart.length) {
-        closeHoldModal();
-        return;
-      }
+      if (!cart.length) return closeHoldModal();
       const noteRaw = (document.getElementById("holdNoteInput")?.value || "").trim();
       const t = getTotals();
       const heldList = getHeldInvoices();
       const note = noteRaw || `فاتورة معلّقة #${heldList.length + 1}`;
-      const record = {
+      heldList.unshift({
         id: `held-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         note,
         createdAt: new Date().toISOString(),
@@ -1068,8 +1014,7 @@
         customTotal: customTotal !== null ? roundTo5(customTotal) : null,
         payMethod: document.getElementById("payMethod")?.value || "cash",
         total: t.final
-      };
-      heldList.unshift(record);
+      });
       saveHeldInvoices(heldList);
       clearCart();
       document.getElementById("zgHoldModal").style.display = "none";
@@ -1097,17 +1042,17 @@
         return;
       }
       wrap.innerHTML = list.map(h => {
-        const itemsTxt = (h.items || []).map(i => `${i.name} × ${i.qty}`).join("، ");
+        const itemsTxt = (h.items || []).map(i => `${escapeHtml(i.name)} × ${Number(i.qty || 0)}`).join("، ");
         return `
           <div class="row">
             <div style="min-width:0;">
-              <b>${h.note || "فاتورة معلّقة"}</b> • <b style="color:var(--accent);">${money(h.total)}</b>
+              <b>${escapeHtml(h.note || "فاتورة معلّقة")}</b> • <b style="color:var(--accent);">${money(h.total)}</b>
               <div style="font-size:11px; color:var(--ink-muted);">${formatLatinDateTime(h.createdAt)}</div>
               <div style="font-size:11px; color:var(--ink-muted);">${itemsTxt}</div>
             </div>
             <div style="display:flex; gap:6px; flex-shrink:0;">
-              <button type="button" class="ok sm" style="margin-top:0;" onclick="restoreHeldInvoice('${h.id}')">استرجاع</button>
-              <button type="button" class="bad sm" style="margin-top:0;" onclick="deleteHeldInvoice('${h.id}')">حذف</button>
+              <button type="button" class="ok sm" style="margin-top:0;" onclick="restoreHeldInvoice('${escapeJsAttr(h.id)}')">استرجاع</button>
+              <button type="button" class="bad sm" style="margin-top:0;" onclick="deleteHeldInvoice('${escapeJsAttr(h.id)}')">حذف</button>
             </div>
           </div>
         `;
@@ -1155,8 +1100,7 @@
     }
 
     function deleteHeldInvoice(heldId) {
-      const next = getHeldInvoices().filter(x => String(x.id) !== String(heldId));
-      saveHeldInvoices(next);
+      saveHeldInvoices(getHeldInvoices().filter(x => String(x.id) !== String(heldId)));
       renderHeldInvoicesList();
       showToast("تم حذف الفاتورة المعلقة");
     }
@@ -1167,9 +1111,7 @@
       return Math.round(n / 5) * 5;
     }
 
-    function money(n) {
-      return `${roundTo5(n)} ل.س`;
-    }
+    function money(n) { return `${roundTo5(n)} ل.س`; }
 
     function paymentLabel(method) {
       if (method === "card") return "فيزا / بطاقة";
@@ -1180,26 +1122,13 @@
     function formatLatinDateTime(isoInput) {
       const d = isoInput ? new Date(isoInput) : new Date();
       if (isNaN(d.getTime())) return "";
-      const dateStr = d.toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      });
-      const timeStr = d.toLocaleTimeString("en-US", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: true
-      });
+      const dateStr = d.toLocaleDateString("en-US", { year: "numeric", month: "2-digit", day: "2-digit" });
+      const timeStr = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
       return `${dateStr} • ${timeStr}`;
     }
 
     function formatShortClock(dateObj = new Date()) {
-      return dateObj.toLocaleTimeString("en-US", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true
-      });
+      return dateObj.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
     }
 
     function pendingOpsKey() { return `zg_pending_ops_${STORE}`; }
@@ -1207,9 +1136,7 @@
       try {
         const arr = JSON.parse(localStorage.getItem(pendingOpsKey()) || "[]");
         return Array.isArray(arr) ? arr : [];
-      } catch (_) {
-        return [];
-      }
+      } catch (_) { return []; }
     }
     function savePendingOps(arr) {
       localStorage.setItem(pendingOpsKey(), JSON.stringify(arr));
@@ -1218,11 +1145,7 @@
 
     function enqueuePendingOp(op) {
       const list = getPendingOps();
-      list.push({
-        opId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        createdAt: new Date().toISOString(),
-        ...op
-      });
+      list.push({ opId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, createdAt: new Date().toISOString(), ...op });
       savePendingOps(list);
     }
 
@@ -1234,32 +1157,17 @@
       let ok = overrideOk;
 
       if (!txt) {
-        if (!isOnline && pendingCount > 0) {
-          txt = `أوفلاين • معلّق (${pendingCount})`;
-          ok = false;
-        } else if (!isOnline) {
-          txt = "أوفلاين • يعمل محلياً";
-          ok = false;
-        } else if (pendingCount > 0) {
-          txt = `بانتظار الرفع (${pendingCount})${suffix}`;
-          ok = false;
-        } else {
-          txt = `مزامنة موحدة • كل 5 د${suffix}`;
-          ok = true;
-        }
+        if (!isOnline && pendingCount > 0) { txt = `أوفلاين • معلّق (${pendingCount})`; ok = false; }
+        else if (!isOnline) { txt = "أوفلاين • يعمل محلياً"; ok = false; }
+        else if (pendingCount > 0) { txt = `بانتظار الرفع (${pendingCount})${suffix}`; ok = false; }
+        else { txt = `مزامنة موحدة • كل 5 د${suffix}`; ok = true; }
       }
 
       const colorVal = ok === true ? "#15803d" : (ok === false ? "#b45309" : "var(--ink-muted)");
       const el = document.getElementById("cloudSyncStatus");
-      if (el) {
-        el.textContent = txt;
-        el.style.color = colorVal;
-      }
+      if (el) { el.textContent = txt; el.style.color = colorVal; }
       const hdrEl = document.getElementById("headerCloudStatus");
-      if (hdrEl) {
-        hdrEl.textContent = txt;
-        hdrEl.style.color = colorVal;
-      }
+      if (hdrEl) { hdrEl.textContent = txt; hdrEl.style.color = colorVal; }
     }
 
     function isNetworkFailure(err) {
@@ -1274,40 +1182,25 @@
         const created = Array.isArray(rows) ? rows[0] : rows;
         if (op.tempId && created?.id && String(op.tempId) !== String(created.id)) {
           const metaMap = getInvMetaMap();
-          if (metaMap[op.tempId]) {
-            metaMap[created.id] = metaMap[op.tempId];
-            delete metaMap[op.tempId];
-            saveInvMetaMap(metaMap);
-          }
+          if (metaMap[op.tempId]) { metaMap[created.id] = metaMap[op.tempId]; delete metaMap[op.tempId]; saveInvMetaMap(metaMap); }
         }
         return;
       }
-      if (op.type === "insert_expense") {
-        await postRow("expenses", op.payload);
-        return;
-      }
+      if (op.type === "insert_expense") { await postRow("expenses", op.payload); return; }
       if (op.type === "insert_product") {
         const rows = await postRow("products", op.payload);
         const created = Array.isArray(rows) ? rows[0] : rows;
         if (op.tempId && created?.id && String(op.tempId) !== String(created.id)) {
-          const m = getStockMap();
-          if (m[op.tempId]) { m[created.id] = m[op.tempId]; delete m[op.tempId]; saveStockMap(m); }
-          const c = getCostMap();
-          if (c[op.tempId] !== undefined) { c[created.id] = c[op.tempId]; delete c[op.tempId]; saveCostMap(c); }
-          const b = getBarcodeMap();
-          if (b[op.tempId]) { b[created.id] = b[op.tempId]; delete b[op.tempId]; saveBarcodeMap(b); }
+          const m = getStockMap(); if (m[op.tempId]) { m[created.id] = m[op.tempId]; delete m[op.tempId]; saveStockMap(m); }
+          const c = getCostMap(); if (c[op.tempId] !== undefined) { c[created.id] = c[op.tempId]; delete c[op.tempId]; saveCostMap(c); }
+          const b = getBarcodeMap(); if (b[op.tempId]) { b[created.id] = b[op.tempId]; delete b[op.tempId]; saveBarcodeMap(b); }
         }
         return;
       }
       if (op.type === "update_product") {
-        if (String(op.id).startsWith("local-prod-")) {
-          await postRow("products", { store_id: STORE, ...op.payload });
-          return;
-        }
+        if (String(op.id).startsWith("local-prod-")) { await postRow("products", { store_id: STORE, ...op.payload }); return; }
         const r = await fetch(`${BASE}/rest/v1/products?id=eq.${encodeURIComponent(op.id)}&store_id=eq.${encodeURIComponent(STORE)}`, {
-          method: "PATCH",
-          headers: hdr({ Prefer: "return=representation" }),
-          body: JSON.stringify(op.payload)
+          method: "PATCH", headers: hdr({ Prefer: "return=representation" }), body: JSON.stringify(op.payload)
         });
         if (!r.ok) throw new Error(await r.text());
         return;
@@ -1315,8 +1208,7 @@
       if (op.type === "delete_product") {
         if (String(op.id).startsWith("local-prod-")) return;
         const r = await fetch(`${BASE}/rest/v1/products?id=eq.${encodeURIComponent(op.id)}&store_id=eq.${encodeURIComponent(STORE)}`, {
-          method: "DELETE",
-          headers: hdr()
+          method: "DELETE", headers: hdr()
         });
         if (!r.ok) throw new Error(await r.text());
         return;
@@ -1324,44 +1216,31 @@
       if (op.type === "update_sale") {
         if (String(op.id).startsWith("local-")) return;
         const r = await fetch(`${BASE}/rest/v1/sales?id=eq.${encodeURIComponent(op.id)}&store_id=eq.${encodeURIComponent(STORE)}`, {
-          method: "PATCH",
-          headers: hdr({ Prefer: "return=representation" }),
-          body: JSON.stringify(op.payload)
+          method: "PATCH", headers: hdr({ Prefer: "return=representation" }), body: JSON.stringify(op.payload)
         });
         if (!r.ok) throw new Error(await r.text());
       }
     }
 
     async function flushPendingOps() {
-      if (!token || flushingPendingOps || navigator.onLine === false) return;
+      if (!token || flushingPendingOps || navigator.onLine === false) return false;
       const queue = getPendingOps();
-      if (!queue.length) {
-        refreshCloudIndicator();
-        return false;
-      }
+      if (!queue.length) { refreshCloudIndicator(); return false; }
       flushingPendingOps = true;
       refreshCloudIndicator(`جارٍ رفع المعلّقات (${queue.length})...`, null);
       const remaining = [];
       let anySent = false;
-
       try {
         for (let i = 0; i < queue.length; i++) {
           const op = queue[i];
-          try {
-            await executeRemoteOp(op);
-            anySent = true;
-          } catch (err) {
-            if (isNetworkFailure(err)) {
-              remaining.push(op, ...queue.slice(i + 1));
-              break;
-            }
+          try { await executeRemoteOp(op); anySent = true; }
+          catch (err) {
+            if (isNetworkFailure(err)) { remaining.push(op, ...queue.slice(i + 1)); break; }
             remaining.push(op);
           }
         }
         savePendingOps(remaining);
-        if (anySent && !remaining.length) {
-          showToast("تمت مزامنة العمليات المعلّقة مع السحابة");
-        }
+        if (anySent && !remaining.length) showToast("تمت مزامنة العمليات المعلّقة مع السحابة");
         return anySent;
       } finally {
         flushingPendingOps = false;
@@ -1386,9 +1265,7 @@
       setTimeout(() => {
         if (!isPosActive()) return;
         const active = document.activeElement;
-        if (!active || active === document.body || active === inp) {
-          inp.focus({ preventScroll: true });
-        }
+        if (!active || active === document.body || active === inp) inp.focus({ preventScroll: true });
       }, 40);
     }
 
@@ -1405,9 +1282,7 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => {
-        el.classList.add("hidden");
-      }, 1500);
+      showToast._t = setTimeout(() => { el.classList.add("hidden"); }, 1500);
     }
 
     function log(m) { document.getElementById("log").textContent = m; }
@@ -1430,50 +1305,30 @@
           const cleanName = String(name || "").trim();
           const key = norm || (cleanName ? `name:${cleanName.toLowerCase()}` : "");
           if (!key || key === "name:" || deletedSet.has(key)) return null;
-
           if (!map.has(key)) {
-            map.set(key, {
-              id: `cust-${key}`,
-              name: cleanName || "عميل",
-              phone: norm,
-              visits: 0,
-              totalSpent: 0,
-              debt: 0,
-              lastVisit: tsIso || new Date().toISOString()
-            });
+            map.set(key, { id: `cust-${key}`, name: cleanName || "عميل", phone: norm, visits: 0, totalSpent: 0, debt: 0, lastVisit: tsIso || new Date().toISOString() });
           }
           const rec = map.get(key);
           if (cleanName && cleanName !== "عميل") rec.name = cleanName;
           if (norm && !rec.phone) rec.phone = norm;
-          if (tsIso && new Date(tsIso) >= new Date(rec.lastVisit || 0)) {
-            rec.lastVisit = tsIso;
-          }
+          if (tsIso && new Date(tsIso) >= new Date(rec.lastVisit || 0)) rec.lastVisit = tsIso;
           return rec;
         }
 
-        for (const localC of getCustomers()) {
-          ensureCust(localC.name, localC.phone, localC.lastVisit);
-        }
+        for (const localC of getCustomers()) ensureCust(localC.name, localC.phone, localC.lastVisit);
 
         for (const s of (allSales || [])) {
           const { embeddedMeta } = extractSaleMetaAndItems(s);
           const localM = metaMap[s.id] || {};
           const mergedM = { ...(embeddedMeta || {}), ...localM };
-          if (mergedM && Object.keys(mergedM).length) {
-            metaMap[s.id] = mergedM;
-          }
+          if (mergedM && Object.keys(mergedM).length) metaMap[s.id] = mergedM;
           if (mergedM.voided) continue;
 
-          const cName = mergedM.customerName || "";
-          const cPhone = mergedM.customerPhone || "";
-          const rec = ensureCust(cName, cPhone, s.created_at);
+          const rec = ensureCust(mergedM.customerName || "", mergedM.customerPhone || "", s.created_at);
           if (!rec) continue;
 
           const amt = roundTo5(s.total_amount || 0);
-          if (amt > 0) {
-            rec.visits += 1;
-            rec.totalSpent = roundTo5(rec.totalSpent + amt);
-          }
+          if (amt > 0) { rec.visits += 1; rec.totalSpent = roundTo5(rec.totalSpent + amt); }
           if ((s.payment_method || "cash") === "credit") {
             const debtAdded = mergedM.creditDebtAmt !== undefined
               ? roundTo5(mergedM.creditDebtAmt)
@@ -1492,24 +1347,17 @@
             const nameOnly = title.replace(/^تحصيل ذمة:\s*/i, "").replace(/\[\d+\]/g, "").trim();
 
             let targetRec = null;
-            if (phoneDigits && map.has(phoneDigits)) {
-              targetRec = map.get(phoneDigits);
-            } else if (nameOnly) {
+            if (phoneDigits && map.has(phoneDigits)) targetRec = map.get(phoneDigits);
+            else if (nameOnly) {
               const nameKey = `name:${nameOnly.toLowerCase()}`;
-              if (map.has(nameKey)) {
-                targetRec = map.get(nameKey);
-              } else {
+              if (map.has(nameKey)) targetRec = map.get(nameKey);
+              else {
                 for (const v of map.values()) {
-                  if (String(v.name || "").trim().toLowerCase() === nameOnly.toLowerCase()) {
-                    targetRec = v;
-                    break;
-                  }
+                  if (String(v.name || "").trim().toLowerCase() === nameOnly.toLowerCase()) { targetRec = v; break; }
                 }
               }
             }
-            if (targetRec) {
-              targetRec.debt = Math.max(0, roundTo5(targetRec.debt - paidBack));
-            }
+            if (targetRec) targetRec.debt = Math.max(0, roundTo5(targetRec.debt - paidBack));
           }
         }
 
@@ -1535,16 +1383,9 @@
       refreshCloudIndicator("جارٍ المزامنة...", null);
       try {
         await flushPendingOps();
-        await Promise.all([
-          loadProducts(),
-          rebuildUnifiedCustomersFromCloud()
-        ]);
-        if (refreshFinanceToo || !document.getElementById("sec-finance")?.classList.contains("hidden")) {
-          await loadFinance();
-        }
-        if (!document.getElementById("sec-customers")?.classList.contains("hidden")) {
-          renderCustomers();
-        }
+        await Promise.all([loadProducts(), rebuildUnifiedCustomersFromCloud()]);
+        if (refreshFinanceToo || !document.getElementById("sec-finance")?.classList.contains("hidden")) await loadFinance();
+        if (!document.getElementById("sec-customers")?.classList.contains("hidden")) renderCustomers();
         lastSyncTimeText = formatShortClock();
         refreshCloudIndicator();
         if (notify) showToast("تم توحيد ومزامنة البيانات بنجاح");
@@ -1557,30 +1398,18 @@
     function startAutoSyncLoop() {
       if (autoSyncTimer) clearInterval(autoSyncTimer);
       autoSyncTimer = setInterval(() => {
-        if (!token || navigator.onLine === false) {
-          refreshCloudIndicator();
-          return;
-        }
+        if (!token || navigator.onLine === false) { refreshCloudIndicator(); return; }
         syncAllCloud(false, false);
       }, AUTO_SYNC_MS);
     }
 
     window.addEventListener("online", () => {
       refreshCloudIndicator("عاد الاتصال • جارٍ المزامنة...", null);
-      if (token) {
-        syncAllCloud(true, false);
-      }
+      if (token) syncAllCloud(true, false);
     });
-
-    window.addEventListener("offline", () => {
-      refreshCloudIndicator();
-      showToast("انقطع الإنترنت — الاستمرار بالعمل محلياً");
-    });
-
+    window.addEventListener("offline", () => { refreshCloudIndicator(); showToast("انقطع الإنترنت — الاستمرار بالعمل محلياً"); });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && token && navigator.onLine !== false) {
-        syncAllCloud(false, false);
-      }
+      if (document.visibilityState === "visible" && token && navigator.onLine !== false) syncAllCloud(false, false);
     });
 
     function settingsKey() { return `zg_settings_${STORE}`; }
@@ -1602,13 +1431,7 @@
           logoUrl: raw.logoUrl || ""
         };
       } catch (_) {
-        return {
-          shopName: "Lumera Café & Waffles",
-          phone: "",
-          ...DEFAULT_COLORS,
-          invoicePrefix: "INV",
-          logoUrl: ""
-        };
+        return { shopName: "Lumera Café & Waffles", phone: "", ...DEFAULT_COLORS, invoicePrefix: "INV", logoUrl: "" };
       }
     }
 
@@ -1628,9 +1451,7 @@
     function onQuickThemeSelectChange() {
       const selVal = document.getElementById("setThemeColor")?.value;
       const clrAcc = document.getElementById("clrAccent");
-      if (selVal && clrAcc) {
-        clrAcc.value = selVal;
-      }
+      if (selVal && clrAcc) clrAcc.value = selVal;
       previewColorsLive();
     }
 
@@ -1706,44 +1527,25 @@
       };
       localStorage.setItem(settingsKey(), JSON.stringify(s));
       applySettingsToUI();
-      if (!document.getElementById("sec-finance")?.classList.contains("hidden")) {
-        renderFinanceLists();
-      }
+      if (!document.getElementById("sec-finance")?.classList.contains("hidden")) renderFinanceLists();
       showToast("تم حفظ الإعدادات والألوان");
     }
 
     function customersKey() { return `zg_customers_${STORE}`; }
     function deletedCustomersKey() { return `zg_deleted_customers_${STORE}`; }
     function getDeletedCustomers() {
-      try {
-        const arr = JSON.parse(localStorage.getItem(deletedCustomersKey()) || "[]");
-        return Array.isArray(arr) ? arr : [];
-      } catch (_) { return []; }
+      try { const arr = JSON.parse(localStorage.getItem(deletedCustomersKey()) || "[]"); return Array.isArray(arr) ? arr : []; }
+      catch (_) { return []; }
     }
-    function saveDeletedCustomers(arr) {
-      localStorage.setItem(deletedCustomersKey(), JSON.stringify(arr));
-    }
+    function saveDeletedCustomers(arr) { localStorage.setItem(deletedCustomersKey(), JSON.stringify(arr)); }
     function getCustomers() {
-      try {
-        const arr = JSON.parse(localStorage.getItem(customersKey()) || "[]");
-        return Array.isArray(arr) ? arr : [];
-      } catch (_) {
-        return [];
-      }
+      try { const arr = JSON.parse(localStorage.getItem(customersKey()) || "[]"); return Array.isArray(arr) ? arr : []; }
+      catch (_) { return []; }
     }
-    function saveCustomers(arr) {
-      localStorage.setItem(customersKey(), JSON.stringify(arr));
-    }
+    function saveCustomers(arr) { localStorage.setItem(customersKey(), JSON.stringify(arr)); }
 
-    function cleanPhone(raw) {
-      return String(raw || "").replace(/\D/g, "");
-    }
-
-    function normalizePhone(raw) {
-      let d = cleanPhone(raw);
-      if (d.startsWith("00")) d = d.slice(2);
-      return d;
-    }
+    function cleanPhone(raw) { return String(raw || "").replace(/\D/g, ""); }
+    function normalizePhone(raw) { let d = cleanPhone(raw); if (d.startsWith("00")) d = d.slice(2); return d; }
 
     function deduplicateCustomers(list) {
       const source = Array.isArray(list) ? list : getCustomers();
@@ -1772,19 +1574,12 @@
           existing.visits = Math.max(Number(existing.visits || 0), Number(item.visits || 0));
           existing.totalSpent = Math.max(roundTo5(existing.totalSpent || 0), roundTo5(item.totalSpent || 0));
           existing.debt = itemNewer ? roundTo5(item.debt || 0) : roundTo5(existing.debt || 0);
-          if (item.name && String(item.name).trim() && (itemNewer || existing.name === "عميل")) {
-            existing.name = String(item.name).trim();
-          }
-          if (itemNewer && item.lastVisit) {
-            existing.lastVisit = item.lastVisit;
-          }
+          if (item.name && String(item.name).trim() && (itemNewer || existing.name === "عميل")) existing.name = String(item.name).trim();
+          if (itemNewer && item.lastVisit) existing.lastVisit = item.lastVisit;
         }
       }
-
       const cleaned = Array.from(map.values());
-      if (removedCount > 0) {
-        saveCustomers(cleaned);
-      }
+      if (removedCount > 0) saveCustomers(cleaned);
       return cleaned;
     }
 
@@ -1794,8 +1589,7 @@
       if (!digits && !cleanName) return null;
 
       const key = digits || `name:${cleanName.toLowerCase()}`;
-      const delNext = getDeletedCustomers().filter(k => k !== key);
-      saveDeletedCustomers(delNext);
+      saveDeletedCustomers(getDeletedCustomers().filter(k => k !== key));
 
       const list = deduplicateCustomers(getCustomers());
       const idx = digits
@@ -1805,32 +1599,30 @@
 
       if (idx >= 0) {
         const cur = list[idx];
-        const nextDebt = Math.max(0, roundTo5(Number(cur.debt || 0) + Number(debtDelta || 0)));
         list[idx] = {
           ...cur,
           name: cleanName || cur.name || "عميل",
           phone: digits || cur.phone,
           visits: Number(cur.visits || 0) + (amountSpent > 0 ? 1 : 0),
           totalSpent: roundTo5(Number(cur.totalSpent || 0) + Number(amountSpent || 0)),
-          debt: nextDebt,
+          debt: Math.max(0, roundTo5(Number(cur.debt || 0) + Number(debtDelta || 0))),
           lastVisit: nowIso
         };
         saveCustomers(list);
         return list[idx];
-      } else {
-        const rec = {
-          id: `cust-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-          name: cleanName || "عميل",
-          phone: digits,
-          visits: amountSpent > 0 ? 1 : 0,
-          totalSpent: roundTo5(amountSpent || 0),
-          debt: Math.max(0, roundTo5(debtDelta || 0)),
-          lastVisit: nowIso
-        };
-        list.unshift(rec);
-        saveCustomers(list);
-        return rec;
       }
+      const rec = {
+        id: `cust-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        name: cleanName || "عميل",
+        phone: digits,
+        visits: amountSpent > 0 ? 1 : 0,
+        totalSpent: roundTo5(amountSpent || 0),
+        debt: Math.max(0, roundTo5(debtDelta || 0)),
+        lastVisit: nowIso
+      };
+      list.unshift(rec);
+      saveCustomers(list);
+      return rec;
     }
 
     async function collectCustomerDebt(phone, name) {
@@ -1842,27 +1634,20 @@
       if (idx < 0) return;
       const cust = list[idx];
       const curDebt = roundTo5(cust.debt || 0);
-      if (curDebt <= 0) {
-        showToast("لا توجد ذمة مستحقة على هذا العميل");
-        return;
-      }
+      if (curDebt <= 0) return showToast("لا توجد ذمة مستحقة على هذا العميل");
       const rawPay = prompt(`الذمة الحالية على ${cust.name}: ${curDebt} ل.س\nأدخل المبلغ المحصّل نقداً الآن:`, String(curDebt));
       if (rawPay === null) return;
       const payAmt = roundTo5(rawPay);
-      if (isNaN(payAmt) || payAmt <= 0) {
-        showToast("أدخل مبلغاً صحيحاً");
-        return;
-      }
+      if (isNaN(payAmt) || payAmt <= 0) return showToast("أدخل مبلغاً صحيحاً");
       const actualPaid = Math.min(curDebt, payAmt);
       list[idx].debt = Math.max(0, roundTo5(curDebt - actualPaid));
       list[idx].lastVisit = new Date().toISOString();
       saveCustomers(list);
 
-      const phoneTag = digits ? ` [${digits}]` : "";
       const expRow = {
         store_id: STORE,
         created_by: user?.id || null,
-        title: `تحصيل ذمة: ${cust.name}${phoneTag}`,
+        title: `تحصيل ذمة: ${cust.name}${digits ? ` [${digits}]` : ""}`,
         category: "تحصيل ذمة",
         amount: -actualPaid
       };
@@ -1875,9 +1660,7 @@
 
       await rebuildUnifiedCustomersFromCloud();
       renderCustomers();
-      if (!document.getElementById("sec-finance")?.classList.contains("hidden")) {
-        await loadFinance();
-      }
+      if (!document.getElementById("sec-finance")?.classList.contains("hidden")) await loadFinance();
       showToast(`تم تحصيل ${actualPaid} ل.س من ذمة ${cust.name} ومزامنتها`);
     }
 
@@ -1894,19 +1677,13 @@
       if (nameEl) nameEl.value = name || "";
       if (phoneEl) phoneEl.value = normalizePhone(phone || "");
       hideCustomerSuggestions();
-      if (phoneEl) {
-        phoneEl.focus();
-        phoneEl.select();
-      }
+      if (phoneEl) { phoneEl.focus(); phoneEl.select(); }
       showToast(`تم تعبئة بيانات ${name || "العميل"}`);
     }
 
     function hideCustomerSuggestions() {
       const box = document.getElementById("chkCustomerSuggest");
-      if (box) {
-        box.classList.add("hidden");
-        box.innerHTML = "";
-      }
+      if (box) { box.classList.add("hidden"); box.innerHTML = ""; }
       currentCustomerMatches = [];
       activeSuggestIndex = -1;
     }
@@ -1914,33 +1691,25 @@
     function renderCustomerSuggestionsList() {
       const box = document.getElementById("chkCustomerSuggest");
       if (!box) return;
-      if (!currentCustomerMatches.length) {
-        box.classList.add("hidden");
-        box.innerHTML = "";
-        return;
-      }
+      if (!currentCustomerMatches.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
 
       box.innerHTML = currentCustomerMatches.map((c, i) => {
-        const safeName = String(c.name || "عميل").replace(/'/g, "\\'");
+        const safeName = escapeJsAttr(c.name || "عميل");
         const safePhone = normalizePhone(c.phone || "");
         const activeCls = i === activeSuggestIndex ? " active" : "";
         const debtTxt = roundTo5(c.debt || 0) > 0 ? ` • ذمة: ${money(c.debt)}` : "";
         return `
           <div class="cust-suggest-item${activeCls}" data-idx="${i}" onmouseenter="setActiveSuggest(${i})" onclick="selectCustomerSuggestion('${safeName}', '${safePhone}')">
             <div>
-              <b>${c.name || "عميل"}</b>
+              <b>${escapeHtml(c.name || "عميل")}</b>
               <div style="font-size:11px; color:var(--ink-muted);">الزيارات: ${Number(c.visits || 0)}${debtTxt}</div>
             </div>
-            <span style="direction:ltr; font-weight:700; color:var(--accent);">${safePhone || "-"}</span>
+            <span style="direction:ltr; font-weight:700; color:var(--accent);">${escapeHtml(safePhone || "-")}</span>
           </div>
         `;
       }).join("");
       box.classList.remove("hidden");
-
-      const activeEl = box.querySelector(".cust-suggest-item.active");
-      if (activeEl) {
-        activeEl.scrollIntoView({ block: "nearest" });
-      }
+      box.querySelector(".cust-suggest-item.active")?.scrollIntoView({ block: "nearest" });
     }
 
     function setActiveSuggest(idx) {
@@ -1952,24 +1721,12 @@
 
     function onCheckoutCustomerNameInput() {
       const nameEl = document.getElementById("chkCustomerName");
-      const box = document.getElementById("chkCustomerSuggest");
-      if (!nameEl || !box) return;
-
+      if (!nameEl) return;
       const q = nameEl.value.trim().toLowerCase();
-      if (q.length < 2) {
-        hideCustomerSuggestions();
-        return;
-      }
-
-      const list = deduplicateCustomers(getCustomers());
-      const matches = list.filter(c => String(c.name || "").toLowerCase().includes(q)).slice(0, 8);
+      if (q.length < 2) return hideCustomerSuggestions();
+      const matches = deduplicateCustomers(getCustomers()).filter(c => String(c.name || "").toLowerCase().includes(q)).slice(0, 8);
       currentCustomerMatches = matches;
-
-      if (!matches.length) {
-        hideCustomerSuggestions();
-        return;
-      }
-
+      if (!matches.length) return hideCustomerSuggestions();
       activeSuggestIndex = 0;
       renderCustomerSuggestionsList();
     }
@@ -1977,71 +1734,45 @@
     function onCheckoutCustomerNameKey(e) {
       const box = document.getElementById("chkCustomerSuggest");
       if (!box || box.classList.contains("hidden") || !currentCustomerMatches.length) return;
-
       if (e.key === "Tab") {
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.shiftKey) {
-          setActiveSuggest(activeSuggestIndex <= 0 ? currentCustomerMatches.length - 1 : activeSuggestIndex - 1);
-        } else {
-          setActiveSuggest(activeSuggestIndex < 0 ? 0 : activeSuggestIndex + 1);
-        }
+        e.preventDefault(); e.stopPropagation();
+        setActiveSuggest(e.shiftKey ? (activeSuggestIndex <= 0 ? currentCustomerMatches.length - 1 : activeSuggestIndex - 1) : (activeSuggestIndex < 0 ? 0 : activeSuggestIndex + 1));
       } else if (e.key === "ArrowDown") {
-        e.preventDefault();
-        e.stopPropagation();
+        e.preventDefault(); e.stopPropagation();
         setActiveSuggest(activeSuggestIndex < 0 ? 0 : activeSuggestIndex + 1);
       } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        e.stopPropagation();
+        e.preventDefault(); e.stopPropagation();
         setActiveSuggest(activeSuggestIndex <= 0 ? currentCustomerMatches.length - 1 : activeSuggestIndex - 1);
       } else if (e.key === "Enter") {
-        e.preventDefault();
-        e.stopPropagation();
+        e.preventDefault(); e.stopPropagation();
         const chosen = currentCustomerMatches[activeSuggestIndex >= 0 ? activeSuggestIndex : 0];
-        if (chosen) {
-          selectCustomerSuggestion(chosen.name, chosen.phone);
-        }
+        if (chosen) selectCustomerSuggestion(chosen.name, chosen.phone);
       } else if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
+        e.preventDefault(); e.stopPropagation();
         hideCustomerSuggestions();
       }
     }
 
     function onCheckoutCustomerPhoneKey(e) {
       if (e.key === "Enter") {
-        e.preventDefault();
-        e.stopPropagation();
+        e.preventDefault(); e.stopPropagation();
         const phoneVal = normalizePhone(document.getElementById("chkCustomerPhone")?.value || "");
-        if (phoneVal.length >= 6) {
-          saveAndSendWhatsapp();
-        } else {
-          confirmAndSaveSale(false);
-        }
+        if (phoneVal.length >= 6) saveAndSendWhatsapp();
+        else confirmAndSaveSale(false);
       }
     }
 
     async function addOrUpdateCustomerFromForm() {
       const name = document.getElementById("custNewName").value.trim();
-      const phone = document.getElementById("custNewPhone").value.trim();
-      const normPhone = normalizePhone(phone);
-      if (!normPhone && !name) {
-        showToast("أدخل اسم العميل أو رقم واتساب صحيح");
-        return;
-      }
+      const normPhone = normalizePhone(document.getElementById("custNewPhone").value.trim());
+      if (!normPhone && !name) return showToast("أدخل اسم العميل أو رقم واتساب صحيح");
       const cleanName = name || "عميل";
       upsertCustomer(cleanName, normPhone, 0, 0);
 
       const regSalePayload = {
         store_id: STORE,
         created_by: user?.id || null,
-        items: [{
-          __zg_meta: {
-            customerName: cleanName,
-            customerPhone: normPhone,
-            isCustomerCard: true
-          }
-        }],
+        items: [{ __zg_meta: { customerName: cleanName, customerPhone: normPhone, isCustomerCard: true } }],
         total_amount: 0,
         payment_method: "cash"
       };
@@ -2049,9 +1780,7 @@
         if (navigator.onLine === false) throw new Error("offline");
         await postRow("sales", regSalePayload);
       } catch (err) {
-        if (isNetworkFailure(err)) {
-          enqueuePendingOp({ type: "insert_sale", payload: regSalePayload });
-        }
+        if (isNetworkFailure(err)) enqueuePendingOp({ type: "insert_sale", payload: regSalePayload });
       }
 
       document.getElementById("custNewName").value = "";
@@ -2097,19 +1826,14 @@
     }
 
     function copyToClipboardSafe(text) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        return navigator.clipboard.writeText(text).catch(() => false);
-      }
+      if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(() => false);
       return Promise.resolve(false);
     }
 
     function triggerWhatsappDesktop(phoneDigits, text) {
       const clean = normalizePhone(phoneDigits);
       const encodedText = encodeURIComponent(text || "");
-      const url = clean
-        ? `whatsapp://send?phone=${clean}&text=${encodedText}`
-        : `whatsapp://send?text=${encodedText}`;
-
+      const url = clean ? `whatsapp://send?phone=${clean}&text=${encodedText}` : `whatsapp://send?text=${encodedText}`;
       const a = document.createElement("a");
       a.href = url;
       a.style.display = "none";
@@ -2122,25 +1846,16 @@
       const digits = normalizePhone(phone);
       const customText = (document.getElementById("bulkWaMsg")?.value || "").trim();
       const s = getSettings();
-      const text = customText
-        ? customText.replace(/\{name\}/g, name || "عميلنا العزيز")
-        : `مرحباً ${name || ""} من ${s.shopName}! نتشرف بخدمتكم دائماً.`;
-
+      const text = customText ? customText.replace(/\{name\}/g, name || "عميلنا العزيز") : `مرحباً ${name || ""} من ${s.shopName}! نتشرف بخدمتكم دائماً.`;
       await copyToClipboardSafe(text);
-      if (!digits || digits.length < 10) {
-        showToast("تم نسخ الرسالة؛ الرقم ناقص أو غير صالح");
-        return;
-      }
+      if (!digits || digits.length < 10) return showToast("تم نسخ الرسالة؛ الرقم ناقص أو غير صالح");
       triggerWhatsappDesktop(digits, text);
       showToast("تم نسخ الرسالة وتوجيه الإرسال للتطبيق");
     }
 
     function copyBulkPhones() {
       const phones = Array.from(selectedCustomerPhones);
-      if (!phones.length) {
-        showToast("اختر عميلاً واحداً على الأقل");
-        return;
-      }
+      if (!phones.length) return showToast("اختر عميلاً واحداً على الأقل");
       copyToClipboardSafe(phones.join(", "));
       showToast(`تم نسخ ${phones.length} أرقام`);
     }
@@ -2149,14 +1864,8 @@
       const phones = Array.from(selectedCustomerPhones);
       const msg = (document.getElementById("bulkWaMsg")?.value || "").trim();
       const statusEl = document.getElementById("bulkWaStatus");
-      if (!phones.length) {
-        showToast("اختر عميلاً واحداً على الأقل");
-        return;
-      }
-      if (!msg) {
-        showToast("اكتب نص الرسالة الجماعية أولاً");
-        return;
-      }
+      if (!phones.length) return showToast("اختر عميلاً واحداً على الأقل");
+      if (!msg) return showToast("اكتب نص الرسالة الجماعية أولاً");
 
       const customers = deduplicateCustomers(getCustomers());
       const formattedList = phones.map((ph, i) => {
@@ -2166,9 +1875,7 @@
       }).join("\n\n");
 
       await copyToClipboardSafe(formattedList);
-      if (statusEl) {
-        statusEl.textContent = `تم نسخ ${phones.length} رسالة مخصصة للحافظة بدون فتح نوافذ متكررة.`;
-      }
+      if (statusEl) statusEl.textContent = `تم نسخ ${phones.length} رسالة مخصصة للحافظة بدون فتح نوافذ متكررة.`;
       showToast(`تم نسخ رسائل ${phones.length} عميل للحافظة`);
     }
 
@@ -2189,23 +1896,23 @@
 
       wrap.innerHTML = list.map(c => {
         const digits = normalizePhone(c.phone);
-        const safeName = String(c.name || "").replace(/'/g, "\\'");
+        const safeName = escapeJsAttr(c.name || "عميل");
         const debtVal = roundTo5(c.debt || 0);
         const checked = selectedCustomerPhones.has(digits) ? "checked" : "";
         const debtBadge = debtVal > 0 ? `<span class="badge-credit">ذمة: ${money(debtVal)}</span>` : "";
         return `
           <div class="row">
             <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-              <input type="checkbox" ${checked} onchange="toggleCustomerSelection('${digits}', this.checked)" style="width:auto;" />
+              <input type="checkbox" ${checked} onchange="toggleCustomerSelection('${escapeJsAttr(digits)}', this.checked)" style="width:auto;" />
               <div style="min-width:0;">
-                <b>${c.name || "عميل"}</b> • <span style="direction:ltr; display:inline-block;">${digits || "-"}</span> ${debtBadge}
+                <b>${escapeHtml(c.name || "عميل")}</b> • <span style="direction:ltr; display:inline-block;">${escapeHtml(digits || "-")}</span> ${debtBadge}
                 <div style="font-size:11px; color:var(--ink-muted);">الفواتير: ${Number(c.visits || 0)} • الإجمالي: ${money(c.totalSpent || 0)}</div>
               </div>
             </div>
             <div style="display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap;">
-              ${debtVal > 0 ? `<button type="button" class="main sm" style="margin-top:0; width:auto;" onclick="collectCustomerDebt('${digits}', '${safeName}')">تحصيل ذمة</button>` : ""}
-              <button type="button" class="ok sm" style="margin-top:0;" onclick="sendSingleWhatsappToCustomer('${digits}', '${safeName}')">واتساب</button>
-              <button type="button" class="bad sm" style="margin-top:0;" onclick="deleteCustomer('${digits}', '${safeName}')">حذف</button>
+              ${debtVal > 0 ? `<button type="button" class="main sm" style="margin-top:0; width:auto;" onclick="collectCustomerDebt('${escapeJsAttr(digits)}', '${safeName}')">تحصيل ذمة</button>` : ""}
+              <button type="button" class="ok sm" style="margin-top:0;" onclick="sendSingleWhatsappToCustomer('${escapeJsAttr(digits)}', '${safeName}')">واتساب</button>
+              <button type="button" class="bad sm" style="margin-top:0;" onclick="deleteCustomer('${escapeJsAttr(digits)}', '${safeName}')">حذف</button>
             </div>
           </div>
         `;
@@ -2214,19 +1921,9 @@
 
     function exportBackup() {
       const keys = [
-        `zg_stock_${STORE}`,
-        `zg_costs_${STORE}`,
-        `zg_lumera_barcodes_${STORE}`,
-        `zg_barcode_seq_${STORE}`,
-        `zg_custom_cats_${STORE}`,
-        `zg_carry_${STORE}`,
-        `zg_invoice_meta_${STORE}`,
-        pendingOpsKey(),
-        heldInvoicesKey(),
-        customersKey(),
-        staffUsersKey(),
-        settingsKey(),
-        "zg_lumera_catalog_v2"
+        `zg_stock_${STORE}`, `zg_costs_${STORE}`, `zg_lumera_barcodes_${STORE}`, `zg_barcode_seq_${STORE}`,
+        `zg_custom_cats_${STORE}`, `zg_carry_${STORE}`, `zg_invoice_meta_${STORE}`, pendingOpsKey(),
+        heldInvoicesKey(), customersKey(), staffUsersKey(), settingsKey(), "zg_lumera_catalog_v2"
       ];
       const payload = { exportedAt: new Date().toISOString(), store: STORE, data: {} };
       keys.forEach(k => { payload.data[k] = localStorage.getItem(k); });
@@ -2273,21 +1970,14 @@
         if (!raw) return BARCODE_START_SEQ - BigInt(1);
         const parsed = BigInt(String(raw).replace(/\D/g, "") || "0");
         return parsed < BARCODE_START_SEQ ? BARCODE_START_SEQ - BigInt(1) : parsed;
-      } catch (_) {
-        return BARCODE_START_SEQ - BigInt(1);
-      }
+      } catch (_) { return BARCODE_START_SEQ - BigInt(1); }
     }
-    function saveLastBarcodeSeq(bigSeq) {
-      localStorage.setItem(barcodeSeqKey(), String(bigSeq));
-    }
+    function saveLastBarcodeSeq(bigSeq) { localStorage.setItem(barcodeSeqKey(), String(bigSeq)); }
 
     function generateAutoBarcode() {
-      const bMap = getBarcodeMap();
-      const used = new Set(Object.values(bMap).map(v => String(v || "").trim()));
+      const used = new Set(Object.values(getBarcodeMap()).map(v => String(v || "").trim()));
       let nextSeq = getLastBarcodeSeq() + BigInt(1);
-      while (used.has(String(nextSeq))) {
-        nextSeq += BigInt(1);
-      }
+      while (used.has(String(nextSeq))) nextSeq += BigInt(1);
       saveLastBarcodeSeq(nextSeq);
       return String(nextSeq);
     }
@@ -2296,10 +1986,7 @@
       const bMap = getBarcodeMap();
       let changed = false;
       (list || []).forEach(p => {
-        if (!bMap[p.id] || !String(bMap[p.id]).trim()) {
-          bMap[p.id] = generateAutoBarcode();
-          changed = true;
-        }
+        if (!bMap[p.id] || !String(bMap[p.id]).trim()) { bMap[p.id] = generateAutoBarcode(); changed = true; }
         p.barcode = String(bMap[p.id]);
       });
       if (changed) saveBarcodeMap(bMap);
@@ -2307,12 +1994,8 @@
 
     function localCatalogCacheKey() { return `zg_catalog_cache_${STORE}`; }
     function getCachedProducts() {
-      try {
-        const arr = JSON.parse(localStorage.getItem(localCatalogCacheKey()) || "[]");
-        return Array.isArray(arr) ? arr : [];
-      } catch (_) {
-        return [];
-      }
+      try { const arr = JSON.parse(localStorage.getItem(localCatalogCacheKey()) || "[]"); return Array.isArray(arr) ? arr : []; }
+      catch (_) { return []; }
     }
     function saveCachedProducts(list) {
       try {
@@ -2321,9 +2004,7 @@
       } catch (_) {}
     }
 
-    function isLowStockProduct(p) {
-      return Boolean(p && p.countable && Number(p.qty ?? 0) <= 10);
-    }
+    function isLowStockProduct(p) { return Boolean(p && p.countable && Number(p.qty ?? 0) <= 10); }
 
     function updateLowStockCounters() {
       const count = products.filter(isLowStockProduct).length;
@@ -2335,18 +2016,8 @@
       document.getElementById("invLowStockBtn")?.classList.toggle("active", invLowStockOnly);
     }
 
-    function togglePosLowStockFilter() {
-      posLowStockOnly = !posLowStockOnly;
-      updateLowStockCounters();
-      renderGrid();
-      focusBarcodeInput();
-    }
-
-    function toggleInvLowStockFilter() {
-      invLowStockOnly = !invLowStockOnly;
-      updateLowStockCounters();
-      renderList();
-    }
+    function togglePosLowStockFilter() { posLowStockOnly = !posLowStockOnly; updateLowStockCounters(); renderGrid(); focusBarcodeInput(); }
+    function toggleInvLowStockFilter() { invLowStockOnly = !invLowStockOnly; updateLowStockCounters(); renderList(); }
 
     function customCatsKey() { return `zg_custom_cats_${STORE}`; }
     function getCustomCats() { try { return JSON.parse(localStorage.getItem(customCatsKey()) || "[]"); } catch (_) { return []; } }
@@ -2354,9 +2025,7 @@
 
     function getAllCategories(extraCat) {
       const set = new Set(DEFAULT_CATEGORIES);
-      getCustomCats().forEach(c => {
-        if (c && String(c).trim()) set.add(String(c).trim());
-      });
+      getCustomCats().forEach(c => { if (c && String(c).trim()) set.add(String(c).trim()); });
       if (extraCat && String(extraCat).trim()) set.add(String(extraCat).trim());
       return Array.from(set);
     }
@@ -2364,26 +2033,17 @@
     function populateCatSelect(selectEl, currentCat) {
       if (!selectEl) return;
       const cats = getAllCategories(currentCat);
-      selectEl.innerHTML = cats.map(c => `<option value="${String(c).replace(/"/g, "&quot;")}">${c}</option>`).join("");
-      if (currentCat && cats.includes(currentCat)) {
-        selectEl.value = currentCat;
-      }
+      selectEl.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      if (currentCat && cats.includes(currentCat)) selectEl.value = currentCat;
     }
 
     function syncAllCategoryViews(selectedCat) {
       const pCat = document.getElementById("pCat");
-      const prevPCat = selectedCat || (pCat ? pCat.value : DEFAULT_CATEGORIES[0]);
-      populateCatSelect(pCat, prevPCat);
-
+      populateCatSelect(pCat, selectedCat || (pCat ? pCat.value : DEFAULT_CATEGORIES[0]));
       const editCat = document.getElementById("zgEditCat");
-      if (editCat && editCat.value) {
-        populateCatSelect(editCat, editCat.value);
-      }
-
+      if (editCat && editCat.value) populateCatSelect(editCat, editCat.value);
       const posCats = ["الكل", ...getAllCategories(selectedCat)];
-      if (cat !== "الكل" && !posCats.includes(cat)) {
-        cat = "الكل";
-      }
+      if (cat !== "الكل" && !posCats.includes(cat)) cat = "الكل";
       renderCats();
     }
 
@@ -2392,24 +2052,17 @@
       const clean = String(rawName).trim();
       if (!DEFAULT_CATEGORIES.includes(clean)) {
         const custom = getCustomCats();
-        if (!custom.includes(clean)) {
-          custom.push(clean);
-          saveCustomCats(custom);
-        }
+        if (!custom.includes(clean)) { custom.push(clean); saveCustomCats(custom); }
       }
       syncAllCategoryViews(clean);
       return clean;
     }
 
     function promptAddCategory(targetSelectId) {
-      const newCat = prompt("أدخل اسم القسم الجديد:");
-      const clean = addCategoryName(newCat);
+      const clean = addCategoryName(prompt("أدخل اسم القسم الجديد:"));
       if (!clean) return;
       const sel = document.getElementById(targetSelectId);
-      if (sel) {
-        populateCatSelect(sel, clean);
-        sel.value = clean;
-      }
+      if (sel) { populateCatSelect(sel, clean); sel.value = clean; }
       showToast(`تمت إضافة القسم: ${clean}`);
     }
 
@@ -2418,67 +2071,39 @@
     }
 
     function goTab(tab) {
-      if (tab === "settings" && activeRole === "cashier") {
-        showToast("الإعدادات متاحة للمدير فقط");
-        return;
-      }
+      if (tab === "settings" && activeRole === "cashier") return showToast("الإعدادات متاحة للمدير فقط");
       ["pos", "items", "finance", "customers", "settings"].forEach(id => {
         document.getElementById("sec-" + id).classList.toggle("hidden", id !== tab);
         document.getElementById("t-" + id).classList.toggle("active", id === tab);
       });
       if (tab === "finance") loadFinance();
       if (tab === "customers") {
-        if (token && navigator.onLine !== false) {
-          rebuildUnifiedCustomersFromCloud().then(() => renderCustomers());
-        } else {
-          renderCustomers();
-        }
+        if (token && navigator.onLine !== false) rebuildUnifiedCustomersFromCloud().then(() => renderCustomers());
+        else renderCustomers();
       }
       if (tab === "items") populateCatSelect(document.getElementById("pCat"), document.getElementById("pCat")?.value);
-      if (tab === "pos") {
-        renderCats();
-        updateHeldBadge();
-        focusBarcodeInput();
-      }
+      if (tab === "pos") { renderCats(); updateHeldBadge(); focusBarcodeInput(); }
       if (tab === "settings") applySettingsToUI();
     }
 
     function openItemDiscModal() {
-      if (!cart.length) {
-        showToast("أضف صنفاً على الفاتورة أولاً");
-        return;
-      }
-      const idx = (lastAddedCartIndex >= 0 && lastAddedCartIndex < cart.length)
-        ? lastAddedCartIndex
-        : cart.length - 1;
+      if (!cart.length) return showToast("أضف صنفاً على الفاتورة أولاً");
+      const idx = (lastAddedCartIndex >= 0 && lastAddedCartIndex < cart.length) ? lastAddedCartIndex : cart.length - 1;
       lastAddedCartIndex = idx;
-      const item = cart[idx];
-      document.getElementById("itemDiscTitle").textContent = `خصم صنف: ${item.name}`;
+      document.getElementById("itemDiscTitle").textContent = `خصم صنف: ${cart[idx].name}`;
       const inp = document.getElementById("itemDiscPctInput");
-      inp.value = String(item.itemDiscPct || 0);
+      inp.value = String(cart[idx].itemDiscPct || 0);
       document.getElementById("zgItemDiscModal").style.display = "flex";
       setTimeout(() => { inp.focus(); inp.select(); }, 30);
     }
 
-    function closeItemDiscModal() {
-      document.getElementById("zgItemDiscModal").style.display = "none";
-      focusBarcodeInput();
-    }
+    function closeItemDiscModal() { document.getElementById("zgItemDiscModal").style.display = "none"; focusBarcodeInput(); }
 
     function quickApplyItemDiscount(pct) {
-      if (!cart.length) {
-        showToast("أضف صنفاً على الفاتورة أولاً");
-        return;
-      }
-      const idx = (lastAddedCartIndex >= 0 && lastAddedCartIndex < cart.length)
-        ? lastAddedCartIndex
-        : cart.length - 1;
+      if (!cart.length) return showToast("أضف صنفاً على الفاتورة أولاً");
+      const idx = (lastAddedCartIndex >= 0 && lastAddedCartIndex < cart.length) ? lastAddedCartIndex : cart.length - 1;
       lastAddedCartIndex = idx;
-
-      let cleanPct = Number(pct);
-      if (isNaN(cleanPct) || cleanPct < 0) cleanPct = 0;
-      if (cleanPct > 100) cleanPct = 100;
-
+      const cleanPct = Math.min(100, Math.max(0, Number(pct) || 0));
       cart[idx].itemDiscPct = cleanPct;
       const newUnit = getItemUnitPrice(cart[idx]);
       cart[idx].price = newUnit;
@@ -2488,75 +2113,38 @@
       focusBarcodeInput();
     }
 
-    function applyItemDiscModal() {
-      const pct = Number(document.getElementById("itemDiscPctInput").value || 0);
-      closeItemDiscModal();
-      quickApplyItemDiscount(pct);
-    }
-
-    function onItemDiscKey(e) {
-      if (e.key === "Enter") { e.preventDefault(); applyItemDiscModal(); }
-      else if (e.key === "Escape") { e.preventDefault(); closeItemDiscModal(); }
-    }
+    function applyItemDiscModal() { const pct = Number(document.getElementById("itemDiscPctInput").value || 0); closeItemDiscModal(); quickApplyItemDiscount(pct); }
+    function onItemDiscKey(e) { if (e.key === "Enter") { e.preventDefault(); applyItemDiscModal(); } else if (e.key === "Escape") { e.preventDefault(); closeItemDiscModal(); } }
 
     function openBillDiscModal() {
-      if (!cart.length) {
-        showToast("الفاتورة فارغة");
-        return;
-      }
+      if (!cart.length) return showToast("الفاتورة فارغة");
       const inp = document.getElementById("billDiscPctInput");
       inp.value = String(billDiscountPct || 0);
       document.getElementById("zgBillDiscModal").style.display = "flex";
-      setTimeout(() => { inp.focus(); inp.select(); }, 25);
+      setTimeout(() => { inp.focus(); inp.select(); }, 30);
     }
 
-    function closeBillDiscModal() {
-      document.getElementById("zgBillDiscModal").style.display = "none";
-      focusBarcodeInput();
-    }
+    function closeBillDiscModal() { document.getElementById("zgBillDiscModal").style.display = "none"; focusBarcodeInput(); }
 
     function quickApplyBillDiscount(pct) {
-      if (!cart.length) {
-        showToast("الفاتورة فارغة");
-        return;
-      }
-      let cleanPct = Number(pct);
-      if (isNaN(cleanPct) || cleanPct < 0) cleanPct = 0;
-      if (cleanPct > 100) cleanPct = 100;
-
-      cart.forEach(it => {
-        it.itemDiscPct = 0;
-        it.price = roundTo5(it.basePrice !== undefined ? it.basePrice : it.price);
-      });
+      if (!cart.length) return showToast("الفاتورة فارغة");
+      const cleanPct = Math.min(100, Math.max(0, Number(pct) || 0));
+      cart.forEach(it => { it.itemDiscPct = 0; it.price = roundTo5(it.basePrice !== undefined ? it.basePrice : it.price); });
       billDiscountPct = cleanPct;
       resetTotal();
       showToast(cleanPct > 0 ? `خصم الفاتورة ${cleanPct}%` : "تم إلغاء خصم الفاتورة");
       focusBarcodeInput();
     }
 
-    function applyBillDiscModal() {
-      const pct = Number(document.getElementById("billDiscPctInput").value || 0);
-      closeBillDiscModal();
-      quickApplyBillDiscount(pct);
-    }
-
-    function onBillDiscKey(e) {
-      if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); applyBillDiscModal(); }
-      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeBillDiscModal(); }
-    }
+    function applyBillDiscModal() { const pct = Number(document.getElementById("billDiscPctInput").value || 0); closeBillDiscModal(); quickApplyBillDiscount(pct); }
+    function onBillDiscKey(e) { if (e.key === "Enter") { e.preventDefault(); applyBillDiscModal(); } else if (e.key === "Escape") { e.preventDefault(); closeBillDiscModal(); } }
 
     function handleDiscountCommandFromSearch(rawText) {
       const t = String(rawText || "").trim().toLowerCase();
       const itemMatch = t.match(/^c\s*(\d+(?:\.\d+)?)$/);
-      if (itemMatch) {
-        quickApplyItemDiscount(Number(itemMatch[1]));
-        return true;
-      }
+      if (itemMatch) { quickApplyItemDiscount(Number(itemMatch[1])); return true; }
       const billMatch = t.match(/^a\s*(\d+(?:\.\d+)?)$/);
-      if (billMatch) {
-        quickApplyBillDiscount(Number(billMatch[1]));
-        return true;
-      }
+      if (billMatch) { quickApplyBillDiscount(Number(billMatch[1])); return true; }
       return false;
     }
 
@@ -2566,101 +2154,34 @@
 
       if ((e.ctrlKey || e.metaKey) && !e.altKey) {
         const k = (e.key || "").toLowerCase();
-        if (k === "q") {
-          e.preventDefault();
-          e.stopPropagation();
-          if (document.getElementById("zgHoldModal")?.style.display === "flex") {
-            closeHoldModal();
-          } else {
-            openHoldModal();
-          }
-          return;
-        }
-        if (k === "w") {
-          e.preventDefault();
-          e.stopPropagation();
-          if (document.getElementById("zgHeldListModal")?.style.display === "flex") {
-            closeHeldListModal();
-          } else {
-            openHeldListModal();
-          }
-          return;
-        }
-      }
-
-      if (e.key === "F4") {
-        e.preventDefault();
-        e.stopPropagation();
-        if (document.getElementById("zgBillDiscModal")?.style.display === "flex") {
-          closeBillDiscModal();
-          return;
-        }
-        if (isAnyModalOpen()) {
-          document.querySelectorAll(".zg-modal-backdrop").forEach(m => { m.style.display = "none"; });
-        }
-        openBillDiscModal();
-        return;
+        if (k === "q") { e.preventDefault(); document.getElementById("zgHoldModal")?.style.display === "flex" ? closeHoldModal() : openHoldModal(); return; }
+        if (k === "w") { e.preventDefault(); document.getElementById("zgHeldListModal")?.style.display === "flex" ? closeHeldListModal() : openHeldListModal(); return; }
       }
 
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
         const k = (e.key || "").toLowerCase();
-        if (k === "c") {
-          e.preventDefault();
-          openItemDiscModal();
-          return;
-        }
-        if (k === "a") {
-          e.preventDefault();
-          openBillDiscModal();
-          return;
-        }
+        if (k === "c") { e.preventDefault(); openItemDiscModal(); return; }
+        if (k === "a") { e.preventDefault(); openBillDiscModal(); return; }
         const presetItemDisc = { "1": 10, "2": 15, "3": 20 };
-        if (presetItemDisc[e.key]) {
-          e.preventDefault();
-          quickApplyItemDiscount(presetItemDisc[e.key]);
-          return;
-        }
+        if (presetItemDisc[e.key]) { e.preventDefault(); quickApplyItemDiscount(presetItemDisc[e.key]); return; }
       }
 
-      if (e.key === "F9") {
-        e.preventDefault();
-        clearCart();
-        showToast("تم تفريغ الفاتورة");
-        return;
-      }
-
-      const tabShortcuts = {
-        F7: "pos",
-        F6: "items",
-        F5: "finance",
-        F3: "settings"
-      };
-
+      if (e.key === "F9") { e.preventDefault(); clearCart(); showToast("تم تفريغ الفاتورة"); return; }
+      const tabShortcuts = { F7: "pos", F6: "items", F5: "finance", F4: "customers", F3: "settings" };
       if (tabShortcuts[e.key]) {
         e.preventDefault();
-        if (isAnyModalOpen()) {
-          document.querySelectorAll(".zg-modal-backdrop").forEach(m => { m.style.display = "none"; });
-        }
+        if (isAnyModalOpen()) document.querySelectorAll(".zg-modal-backdrop").forEach(m => { m.style.display = "none"; });
         goTab(tabShortcuts[e.key]);
         return;
       }
-
       if (e.key === "F8") {
         e.preventDefault();
-        const checkoutOpen = document.getElementById("zgCheckoutModal")?.style.display === "flex";
-        if (checkoutOpen) {
-          confirmAndSaveSale(false);
-          return;
-        }
-        if (isAnyModalOpen()) return;
-        openCheckoutModal();
+        if (document.getElementById("zgCheckoutModal")?.style.display === "flex") { confirmAndSaveSale(false); return; }
+        if (!isAnyModalOpen()) openCheckoutModal();
       }
     });
 
-    function doLogout() {
-      try { sessionStorage.removeItem(`zg_session_${STORE}`); } catch (_) {}
-      location.reload();
-    }
+    function doLogout() { try { sessionStorage.removeItem(`zg_session_${STORE}`); } catch (_) {} location.reload(); }
 
     async function doPing() {
       log("Pinging...");
@@ -2681,10 +2202,9 @@
       const resolvedRole = user?.user_metadata?.role || localStaff?.role || "admin";
       applyRolePermissions(resolvedRole);
 
-      const displayLabel = localStaff?.username
+      document.getElementById("userInfo").textContent = localStaff?.username
         ? `${localStaff.username} (${resolvedRole === "cashier" ? "كاشير" : "مدير"})`
         : (user?.email || loginEmail);
-      document.getElementById("userInfo").textContent = displayLabel;
 
       applySettingsToUI();
       updateHeldBadge();
@@ -2696,9 +2216,7 @@
         products = cached;
         updateLowStockCounters();
         syncAllCategoryViews();
-        renderGrid();
-        renderList();
-        renderCart();
+        renderGrid(); renderList(); renderCart();
       }
 
       await syncAllCloud(false, true);
@@ -2732,9 +2250,7 @@
     }
 
     async function loadProducts() {
-      const map = getStockMap();
-      const cMap = getCostMap();
-      const bMap = getBarcodeMap();
+      const map = getStockMap(), cMap = getCostMap(), bMap = getBarcodeMap();
       try {
         if (navigator.onLine === false) throw new Error("offline");
         const rows = await getRows(`products?store_id=eq.${encodeURIComponent(STORE)}&order=created_at.desc`);
@@ -2742,10 +2258,7 @@
           const s = map[r.id];
           const price = roundTo5(Array.isArray(r.sizes) && r.sizes[0] ? Number(r.sizes[0].price || 0) : Number(r.price || 0));
           return {
-            id: r.id,
-            name: r.name,
-            category: r.category || "مشروبات",
-            price,
+            id: r.id, name: r.name, category: r.category || "مشروبات", price,
             cost: cMap[r.id] !== undefined ? Number(cMap[r.id]) : 0,
             barcode: bMap[r.id] ? String(bMap[r.id]) : "",
             countable: s ? Boolean(s.countable) : false,
@@ -2755,12 +2268,10 @@
         ensureBarcodesForProducts(products);
         saveCachedProducts(products);
       } catch (_) {
-        const cached = getCachedProducts();
-        products = cached.map(p => {
+        products = getCachedProducts().map(p => {
           const s = map[p.id];
           return {
-            ...p,
-            price: roundTo5(p.price || 0),
+            ...p, price: roundTo5(p.price || 0),
             cost: cMap[p.id] !== undefined ? Number(cMap[p.id]) : Number(p.cost || 0),
             barcode: bMap[p.id] ? String(bMap[p.id]) : String(p.barcode || ""),
             countable: s ? Boolean(s.countable) : Boolean(p.countable),
@@ -2777,25 +2288,18 @@
       const cats = ["الكل", ...getAllCategories()];
       if (cat !== "الكل" && !cats.includes(cat)) cat = "الكل";
       document.getElementById("catsBar").innerHTML = cats.map(c =>
-        `<button type="button" class="chip ${cat === c ? "active" : ""}" onclick="setCat('${String(c).replace(/'/g, "\\'")}')">${c}</button>`
+        `<button type="button" class="chip ${cat === c ? "active" : ""}" onclick="setCat('${escapeJsAttr(c)}')">${escapeHtml(c)}</button>`
       ).join("");
     }
     function setCat(c) { cat = c; renderCats(); renderGrid(); focusBarcodeInput(); }
 
     function getFilteredProducts() {
       const q = (document.getElementById("posSearch")?.value || "").trim().toLowerCase();
-      return products.filter(p => {
-        const matchCat = cat === "الكل" || p.category === cat;
-        const matchLow = !posLowStockOnly || isLowStockProduct(p);
-        const matchQ = !q || String(p.name || "").toLowerCase().includes(q) || String(p.barcode || "").toLowerCase().includes(q);
-        return matchCat && matchLow && matchQ;
-      });
+      return products.filter(p => (cat === "الكل" || p.category === cat) && (!posLowStockOnly || isLowStockProduct(p)) && (!q || String(p.name || "").toLowerCase().includes(q) || String(p.barcode || "").toLowerCase().includes(q)));
     }
 
     function renderStockLabel(p) {
-      if (!p.countable) {
-        return `<span style="font-size:14px; font-weight:800; color:var(--ink-muted);" title="عدد لا نهائي">∞</span>`;
-      }
+      if (!p.countable) return `<span style="font-size:14px; font-weight:800; color:var(--ink-muted);" title="عدد لا نهائي">∞</span>`;
       const q = Number(p.qty ?? 0);
       const isLow = q <= 10;
       return `<span class="${isLow ? "inv-stock-low" : ""}" style="font-size:12px; font-weight:700; color:${isLow ? "#dc2626" : "var(--ink-muted)"};">${isLow ? `⚠ العدد: ${q}` : `العدد: ${q}`}</span>`;
@@ -2805,70 +2309,38 @@
       updateLowStockCounters();
       const list = getFilteredProducts();
       document.getElementById("itemsGrid").innerHTML = list.length ? list.map(p =>
-        `<div class="tile" tabindex="0" data-pid="${p.id}" onclick="addCart('${p.id}')" onkeydown="onTileKey(event, '${p.id}')">
-          <div style="font-weight:800; font-size:13px;">${p.name}</div>
+        `<div class="tile" tabindex="0" data-pid="${escapeHtml(p.id)}" onclick="addCart('${escapeJsAttr(p.id)}')" onkeydown="onTileKey(event, '${escapeJsAttr(p.id)}')">
+          <div style="font-weight:800; font-size:13px;">${escapeHtml(p.name)}</div>
           <div style="color:var(--accent); font-weight:800; font-size:12px; margin-top:4px;">${money(p.price)}</div>
-          <div style="font-size:10px; color:var(--ink-muted); margin-top:3px;">#${p.barcode || "-"}</div>
+          <div style="font-size:10px; color:var(--ink-muted); margin-top:3px;">#${escapeHtml(p.barcode || "-")}</div>
           <div style="margin-top:2px;">${renderStockLabel(p)}</div>
         </div>`
       ).join("") : `<div style="font-size:13px; color:var(--ink-muted);">لا توجد أصناف مطابقة.</div>`;
     }
 
-    function focusFirstTile() {
-      const first = document.querySelector("#itemsGrid .tile");
-      if (first) {
-        first.focus({ preventScroll: false });
-        return true;
-      }
-      return false;
-    }
+    function focusFirstTile() { const first = document.querySelector("#itemsGrid .tile"); if (first) { first.focus({ preventScroll: false }); return true; } return false; }
 
     function onPosSearchKey(e) {
       if (e.key === "Enter") {
         const val = e.target.value.trim();
         if (!val) return;
-        if (handleDiscountCommandFromSearch(val)) {
-          e.preventDefault();
-          e.target.value = "";
-          renderGrid();
-          return;
-        }
+        if (handleDiscountCommandFromSearch(val)) { e.preventDefault(); e.target.value = ""; renderGrid(); return; }
         const exactMatch = products.find(p => String(p.barcode || "").trim() === val);
-        if (exactMatch) {
-          e.preventDefault();
-          handleBarcodeScanned(val);
-          return;
-        }
+        if (exactMatch) { e.preventDefault(); handleBarcodeScanned(val); return; }
         const filtered = getFilteredProducts();
-        if (filtered.length > 0) {
-          e.preventDefault();
-          openQtyModal(filtered[0].id, 1, true);
-        }
+        if (filtered.length > 0) { e.preventDefault(); openQtyModal(filtered[0].id, 1, true); }
         return;
       }
-      if (e.key === "Tab" && !e.shiftKey) {
-        if (focusFirstTile()) {
-          e.preventDefault();
-        }
-      } else if (e.key === "ArrowDown") {
-        if (focusFirstTile()) {
-          e.preventDefault();
-        }
-      }
+      if ((e.key === "Tab" && !e.shiftKey) || e.key === "ArrowDown") { if (focusFirstTile()) e.preventDefault(); }
     }
 
     function onTileKey(e, pid) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        openQtyModal(pid, 1, true);
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        focusBarcodeInput();
-      }
+      if (e.key === "Enter") { e.preventDefault(); openQtyModal(pid, 1, true); }
+      else if (e.key === "Escape") { e.preventDefault(); focusBarcodeInput(); }
     }
 
     function openQtyModal(pid, defaultQty = 1, clearSearchAfter = false) {
-      const p = products.find(x => x.id === pid);
+      const p = products.find(x => String(x.id) === String(pid));
       if (!p) return;
       openQtyModal._clearSearch = clearSearchAfter;
       document.getElementById("qtyModalProductId").value = p.id;
@@ -2876,65 +2348,29 @@
       const inp = document.getElementById("qtyModalInput");
       inp.value = String(defaultQty || 1);
       document.getElementById("zgQtyModal").style.display = "flex";
-      setTimeout(() => {
-        inp.focus();
-        inp.select();
-      }, 30);
+      setTimeout(() => { inp.focus(); inp.select(); }, 30);
     }
 
     function closeQtyModal(returnToSearch = false) {
       document.getElementById("zgQtyModal").style.display = "none";
-      if (openQtyModal._clearSearch) {
-        const searchEl = document.getElementById("posSearch");
-        if (searchEl) searchEl.value = "";
-        renderGrid();
-      }
+      if (openQtyModal._clearSearch) { const searchEl = document.getElementById("posSearch"); if (searchEl) searchEl.value = ""; renderGrid(); }
       openQtyModal._clearSearch = false;
       if (returnToSearch) focusBarcodeInput();
     }
 
-    function onQtyModalKey(e) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        confirmQtyModal();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        closeQtyModal(true);
-      }
-    }
+    function onQtyModalKey(e) { if (e.key === "Enter") { e.preventDefault(); confirmQtyModal(); } else if (e.key === "Escape") { e.preventDefault(); closeQtyModal(true); } }
 
     function confirmQtyModal() {
       const pid = document.getElementById("qtyModalProductId").value;
       const qtyVal = Math.max(1, Math.floor(Number(document.getElementById("qtyModalInput").value || 1)));
-      const p = products.find(x => x.id === pid);
+      const p = products.find(x => String(x.id) === String(pid));
       if (!p) return;
-      if (p.countable && qtyVal > Number(p.qty || 0)) {
-        showToast(`المتوفر من ${p.name}: ${Number(p.qty || 0)}`);
-        return;
-      }
-      const exIdx = cart.findIndex(x => x.id === p.id);
+      const exIdx = cart.findIndex(x => String(x.id) === String(p.id));
       const nextTotal = (exIdx >= 0 ? cart[exIdx].qty : 0) + qtyVal;
-      if (p.countable && nextTotal > Number(p.qty || 0)) {
-        showToast(`المتوفر من ${p.name}: ${Number(p.qty || 0)}`);
-        return;
-      }
+      if (p.countable && nextTotal > Number(p.qty || 0)) return showToast(`المتوفر من ${p.name}: ${Number(p.qty || 0)}`);
       const baseP = roundTo5(p.price);
-      if (exIdx >= 0) {
-        cart[exIdx].qty = nextTotal;
-        lastAddedCartIndex = exIdx;
-      } else {
-        cart.push({
-          id: p.id,
-          name: p.name,
-          basePrice: baseP,
-          price: baseP,
-          cost: Number(p.cost || 0),
-          qty: qtyVal,
-          itemDiscPct: 0,
-          countable: p.countable
-        });
-        lastAddedCartIndex = cart.length - 1;
-      }
+      if (exIdx >= 0) { cart[exIdx].qty = nextTotal; lastAddedCartIndex = exIdx; }
+      else { cart.push({ id: p.id, name: p.name, basePrice: baseP, price: baseP, cost: Number(p.cost || 0), qty: qtyVal, itemDiscPct: 0, countable: p.countable }); lastAddedCartIndex = cart.length - 1; }
       resetTotal();
       closeQtyModal(true);
       showToast(`تمت إضافة ${p.name} × ${qtyVal}`);
@@ -2944,10 +2380,7 @@
       const clean = String(code || "").trim();
       if (!clean) return;
       const found = products.find(p => String(p.barcode || "").trim() === clean);
-      if (!found) {
-        showToast(`لم يتم العثور على باركود: ${clean}`);
-        return;
-      }
+      if (!found) return showToast(`لم يتم العثور على باركود: ${clean}`);
       addCart(found.id);
       const searchEl = document.getElementById("posSearch");
       if (searchEl && searchEl.value.trim() === clean) searchEl.value = "";
@@ -2957,20 +2390,13 @@
     }
 
     async function openCameraScanner() {
-      const modal = document.getElementById("zgCameraModal");
-      const statusEl = document.getElementById("zgCamStatus");
-      const videoEl = document.getElementById("zgCamVideo");
+      const modal = document.getElementById("zgCameraModal"), statusEl = document.getElementById("zgCamStatus"), videoEl = document.getElementById("zgCamVideo");
       modal.style.display = "flex";
       statusEl.textContent = "جاري تشغيل الكاميرا...";
-
       try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          statusEl.textContent = "الكاميرا غير مدعومة على هذا المتصفح، يمكنك استخدام الإدخال اليدوي أو مسدس الباركود.";
-          return;
-        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { statusEl.textContent = "الكاميرا غير مدعومة على هذا المتصفح، يمكنك استخدام الإدخال اليدوي أو مسدس الباركود."; return; }
         camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
         videoEl.srcObject = camStream;
-
         if ("BarcodeDetector" in window) {
           const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e", "qr_code"] });
           statusEl.textContent = "وجّه الكاميرا نحو الباركود...";
@@ -2978,28 +2404,16 @@
             if (!videoEl.readyState || videoEl.readyState < 2) return;
             try {
               const codes = await detector.detect(videoEl);
-              if (codes && codes.length && codes[0].rawValue) {
-                const raw = String(codes[0].rawValue).trim();
-                closeCameraScanner();
-                handleBarcodeScanned(raw);
-              }
+              if (codes && codes.length && codes[0].rawValue) { const raw = String(codes[0].rawValue).trim(); closeCameraScanner(); handleBarcodeScanned(raw); }
             } catch (_) {}
           }, 450);
-        } else {
-          statusEl.textContent = "الكاميرا تعمل. امسح أو اكتب الباركود في الخانة واضغط Enter.";
-        }
-      } catch (_) {
-        statusEl.textContent = "تعذر فتح الكاميرا (تحقق من الصلاحيات)، يمكنك استخدام مسدس الباركود أو الإدخال المباشر.";
-      }
+        } else statusEl.textContent = "الكاميرا تعمل. امسح أو اكتب الباركود في الخانة واضغط Enter.";
+      } catch (_) { statusEl.textContent = "تعذر فتح الكاميرا (تحقق من الصلاحيات)، يمكنك استخدام مسدس الباركود أو الإدخال المباشر."; }
     }
 
     function closeCameraScanner() {
-      clearInterval(camTimer);
-      camTimer = null;
-      if (camStream) {
-        camStream.getTracks().forEach(t => t.stop());
-        camStream = null;
-      }
+      clearInterval(camTimer); camTimer = null;
+      if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
       const videoEl = document.getElementById("zgCamVideo");
       if (videoEl) videoEl.srcObject = null;
       document.getElementById("zgCameraModal").style.display = "none";
@@ -3017,57 +2431,29 @@
         const stockHtml = !p.countable
           ? `<span style="font-size:15px; font-weight:800; color:var(--ink-muted);" title="عدد لا نهائي">∞</span>`
           : `<span class="${isLow ? "inv-stock-low" : ""}" style="font-size:12px;">${isLow ? `⚠ متبقي: ${q}` : `متبقي: ${q}`}</span>`;
-
         return `
-          <div class="inv-card" data-lumera-pid="${p.id}">
-            <div class="inv-card-top">
-              <b style="font-size:13px;">${p.name}</b>
-              <span class="inv-cat-badge">${p.category}</span>
-            </div>
+          <div class="inv-card" data-lumera-pid="${escapeHtml(p.id)}">
+            <div class="inv-card-top"><b style="font-size:13px;">${escapeHtml(p.name)}</b><span class="inv-cat-badge">${escapeHtml(p.category)}</span></div>
             <div style="font-size:13px; font-weight:800; color:var(--accent);">${money(p.price)}</div>
-            <div style="font-size:11px; color:var(--ink-muted); direction:ltr; text-align:right;">#${p.barcode || "-"}</div>
-            <div style="margin-top:auto; padding-top:4px; border-top:1px dashed var(--border-soft); display:flex; justify-content:space-between; align-items:center;">
-              ${stockHtml}
-              <span style="font-size:10px; color:var(--ink-muted);">تعديل</span>
-            </div>
+            <div style="font-size:11px; color:var(--ink-muted); direction:ltr; text-align:right;">#${escapeHtml(p.barcode || "-")}</div>
+            <div style="margin-top:auto; padding-top:4px; border-top:1px dashed var(--border-soft); display:flex; justify-content:space-between; align-items:center;">${stockHtml}<span style="font-size:10px; color:var(--ink-muted);">تعديل</span></div>
           </div>
         `;
       }).join("") : `<div style="font-size:13px; color:var(--ink-muted);">${invLowStockOnly ? "لا توجد أصناف منخفضة المخزون حالياً" : "لا توجد أصناف"}</div>`;
     }
 
     function openBarcodePrintModal(name, price, barcode) {
-      pendingBarcodePrintJob = {
-        name: name || "صنف",
-        price: roundTo5(price || 0),
-        barcode: String(barcode || "").trim()
-      };
+      pendingBarcodePrintJob = { name: name || "صنف", price: roundTo5(price || 0), barcode: String(barcode || "").trim() };
       const sumEl = document.getElementById("bpItemSummary");
-      if (sumEl) {
-        sumEl.textContent = `${pendingBarcodePrintJob.name} • ${money(pendingBarcodePrintJob.price)} • #${pendingBarcodePrintJob.barcode}`;
-      }
+      if (sumEl) sumEl.textContent = `${pendingBarcodePrintJob.name} • ${money(pendingBarcodePrintJob.price)} • #${pendingBarcodePrintJob.barcode}`;
       const inp = document.getElementById("bpQtyInput");
       inp.value = "1";
       document.getElementById("zgBarcodePrintModal").style.display = "flex";
-      setTimeout(() => {
-        inp.focus();
-        inp.select();
-      }, 30);
+      setTimeout(() => { inp.focus(); inp.select(); }, 30);
     }
 
-    function closeBarcodePrintModal() {
-      pendingBarcodePrintJob = null;
-      document.getElementById("zgBarcodePrintModal").style.display = "none";
-    }
-
-    function onBarcodePrintModalKey(e) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        confirmBarcodePrintModal();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        closeBarcodePrintModal();
-      }
-    }
+    function closeBarcodePrintModal() { pendingBarcodePrintJob = null; document.getElementById("zgBarcodePrintModal").style.display = "none"; }
+    function onBarcodePrintModalKey(e) { if (e.key === "Enter") { e.preventDefault(); confirmBarcodePrintModal(); } else if (e.key === "Escape") { e.preventDefault(); closeBarcodePrintModal(); } }
 
     function confirmBarcodePrintModal() {
       if (!pendingBarcodePrintJob) return;
@@ -3081,7 +2467,6 @@
     function encodeCode128BDataUrl(text) {
       const value = String(text || "").trim();
       if (!value) return "";
-
       const patterns = [
         "11011001100","11001101100","11001100110","10010011000","10010001100","10001001100",
         "10011001000","10011000100","10001100100","11001001000","11001000100","11000100100",
@@ -3102,42 +2487,25 @@
         "10111100010","11110101000","11110100010","10111011110","10111101110","11101011110",
         "11110101110","11010000100","11010010000","11010011100","1100011101011"
       ];
-
       const codes = [104];
       let checksum = 104;
-
       for (let i = 0; i < value.length; i++) {
         const charCode = value.charCodeAt(i);
         const code128 = (charCode >= 32 && charCode <= 126) ? (charCode - 32) : 13;
         codes.push(code128);
         checksum += code128 * (i + 1);
       }
-
-      codes.push(checksum % 103);
-      codes.push(106);
-
+      codes.push(checksum % 103, 106);
       const bitString = codes.map(c => patterns[c] || patterns[13]).join("");
-
       const canvas = document.createElement("canvas");
-      const moduleWidth = 2;
-      const quietZone = 16;
-      const barHeight = 56;
+      const moduleWidth = 2, quietZone = 16, barHeight = 56;
       canvas.width = bitString.length * moduleWidth + quietZone * 2;
       canvas.height = barHeight;
-
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "#000000";
       let x = quietZone;
-      for (let i = 0; i < bitString.length; i++) {
-        if (bitString[i] === "1") {
-          ctx.fillRect(x, 4, moduleWidth, barHeight - 8);
-        }
-        x += moduleWidth;
-      }
-
+      for (let i = 0; i < bitString.length; i++) { if (bitString[i] === "1") ctx.fillRect(x, 4, moduleWidth, barHeight - 8); x += moduleWidth; }
       return canvas.toDataURL("image/png");
     }
 
@@ -3147,28 +2515,20 @@
       const count = Math.max(1, Math.min(500, Math.floor(Number(copies || 1))));
       const cleanCode = String(barcode || "").trim() || "9000000241000";
       const barcodeDataUrl = encodeCode128BDataUrl(cleanCode);
-
       const singleLabelHtml = `
         <div style="width:240px; margin:0 auto 8px; border:1px dashed #000; padding:8px; text-align:center; font-family:system-ui,sans-serif; color:#000; background:#fff;">
-          <div style="font-weight:800; font-size:11px;">${s.shopName}</div>
-          <div style="font-size:13px; font-weight:700; margin-top:2px;">${name}</div>
+          <div style="font-weight:800; font-size:11px;">${escapeHtml(s.shopName)}</div>
+          <div style="font-size:13px; font-weight:700; margin-top:2px;">${escapeHtml(name)}</div>
           <div style="font-size:12px; font-weight:800; margin-top:2px;">${money(price)}</div>
           <div style="margin-top:6px; border-top:1px solid #000; padding-top:6px; background:#fff;">
-            ${barcodeDataUrl
-              ? `<img src="${barcodeDataUrl}" alt="${cleanCode}" style="display:block; width:100%; max-width:210px; height:48px; object-fit:fill; margin:0 auto; background:#fff;" />`
-              : ""
-            }
+            ${barcodeDataUrl ? `<img src="${barcodeDataUrl}" alt="${escapeHtml(cleanCode)}" style="display:block; width:100%; max-width:210px; height:48px; object-fit:fill; margin:0 auto; background:#fff;" />` : ""}
           </div>
-          <div style="font-size:11px; font-family:monospace; font-weight:700; margin-top:3px; letter-spacing:1px;">${cleanCode}</div>
+          <div style="font-size:11px; font-family:monospace; font-weight:700; margin-top:3px; letter-spacing:1px;">${escapeHtml(cleanCode)}</div>
         </div>
       `;
-      const allLabelsHtml = Array.from({ length: count }, () =>
-        `<div class="barcode-sheet-item">${singleLabelHtml}</div>`
-      ).join("");
-
       const area = document.getElementById("zgPrintArea");
       area.classList.remove("hidden");
-      area.innerHTML = allLabelsHtml;
+      area.innerHTML = Array.from({ length: count }, () => `<div class="barcode-sheet-item">${singleLabelHtml}</div>`).join("");
       window.print();
       setTimeout(() => { area.classList.add("hidden"); area.innerHTML = ""; }, 400);
       showToast(`تم إرسال ${count} ملصق باركود للطباعة`);
@@ -3176,11 +2536,6 @@
 
     (function setupDirectItemEditor() {
       if (document.getElementById("zgItemModal")) return;
-
-      function syncCatalogCache(updatedList) {
-        saveCachedProducts(updatedList || products || []);
-      }
-
       const modal = document.createElement("div");
       modal.id = "zgItemModal";
       modal.className = "zg-modal-backdrop";
@@ -3191,10 +2546,8 @@
             <button type="button" id="zgCloseModal" class="sec sm">إغلاق</button>
           </div>
           <input type="hidden" id="zgEditId" />
-
           <label for="zgEditName">اسم الصنف</label>
           <input id="zgEditName" type="text" />
-
           <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; margin-bottom:4px;">
@@ -3203,43 +2556,25 @@
               </div>
               <select id="zgEditCat"></select>
             </div>
-            <div>
-              <label for="zgEditPrice">السعر (ل.س)</label>
-              <input id="zgEditPrice" type="number" step="5" />
-            </div>
+            <div><label for="zgEditPrice">السعر (ل.س)</label><input id="zgEditPrice" type="number" step="5" /></div>
           </div>
-
           <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
-            <div>
-              <label for="zgEditCost">الكلفة (ل.س)</label>
-              <input id="zgEditCost" type="number" min="0" step="5" placeholder="0" />
-            </div>
+            <div><label for="zgEditCost">الكلفة (ل.س)</label><input id="zgEditCost" type="number" min="0" step="5" placeholder="0" /></div>
             <div>
               <label for="zgEditMode">نظام العدد</label>
-              <select id="zgEditMode">
-                <option value="inf">عدد لا نهائي</option>
-                <option value="qty">تحديد عدد</option>
-              </select>
+              <select id="zgEditMode"><option value="inf">عدد لا نهائي</option><option value="qty">تحديد عدد</option></select>
             </div>
           </div>
-
           <div style="margin-top:8px; padding:8px 10px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:8px; font-size:12px; display:flex; justify-content:space-between;">
-            <span>الربح المتوقع للقطعة:</span>
-            <b id="zgProfitPreview">0 ل.س</b>
+            <span>الربح المتوقع للقطعة:</span><b id="zgProfitPreview">0 ل.س</b>
           </div>
-
-          <div id="zgEditQtyWrap" style="display:none;">
-            <label for="zgEditQty">العدد المتوفر</label>
-            <input id="zgEditQty" type="number" min="0" step="1" />
-          </div>
-
+          <div id="zgEditQtyWrap" style="display:none;"><label for="zgEditQty">العدد المتوفر</label><input id="zgEditQty" type="number" min="0" step="1" /></div>
           <label for="zgEditBarcode">الباركود (قابل للتعديل أو التوليد التصاعدي)</label>
           <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto auto; gap:6px;">
             <input id="zgEditBarcode" type="text" placeholder="مثال: 9000000241000" />
             <button type="button" id="zgGenBarcodeBtn" class="sec sm">توليد</button>
             <button type="button" id="zgPrintBarcodeBtn" class="main sm" style="margin-top:0; width:auto;">طباعة باركود</button>
           </div>
-
           <div style="display:flex; gap:8px; margin-top:12px;">
             <button type="button" id="zgSaveBtn" class="ok" style="flex:1; margin-top:0;">حفظ</button>
             <button type="button" id="zgDelBtn" class="bad" style="flex:1; margin-top:0;">حذف</button>
@@ -3248,69 +2583,39 @@
       `;
       document.body.appendChild(modal);
 
-      const catEl = document.getElementById("zgEditCat");
-      const priceEl = document.getElementById("zgEditPrice");
-      const costEl = document.getElementById("zgEditCost");
-      const profitEl = document.getElementById("zgProfitPreview");
-      const modeEl = document.getElementById("zgEditMode");
-      const qtyWrap = document.getElementById("zgEditQtyWrap");
-      const barcodeEl = document.getElementById("zgEditBarcode");
+      const catEl = document.getElementById("zgEditCat"), priceEl = document.getElementById("zgEditPrice"), costEl = document.getElementById("zgEditCost");
+      const profitEl = document.getElementById("zgProfitPreview"), modeEl = document.getElementById("zgEditMode"), qtyWrap = document.getElementById("zgEditQtyWrap"), barcodeEl = document.getElementById("zgEditBarcode");
 
       function updateProfitPreview() {
-        const price = roundTo5(priceEl.value || 0);
-        const cost = Number(costEl.value || 0);
-        const profit = price - cost;
+        const profit = roundTo5(priceEl.value || 0) - Number(costEl.value || 0);
         profitEl.textContent = `${Math.round(profit)} ل.س`;
         profitEl.style.color = profit < 0 ? "#dc2626" : "#16a34a";
       }
-
       priceEl.addEventListener("input", updateProfitPreview);
       costEl.addEventListener("input", updateProfitPreview);
-
-      modeEl.addEventListener("change", () => {
-        qtyWrap.style.display = modeEl.value === "qty" ? "block" : "none";
-      });
-
-      document.getElementById("zgAddCatBtn").addEventListener("click", () => {
-        promptAddCategory("zgEditCat");
-      });
-
-      document.getElementById("zgGenBarcodeBtn").addEventListener("click", () => {
-        barcodeEl.value = generateAutoBarcode();
-        showToast(`تم توليد باركود: ${barcodeEl.value}`);
-      });
-
+      modeEl.addEventListener("change", () => { qtyWrap.style.display = modeEl.value === "qty" ? "block" : "none"; });
+      document.getElementById("zgAddCatBtn").addEventListener("click", () => promptAddCategory("zgEditCat"));
+      document.getElementById("zgGenBarcodeBtn").addEventListener("click", () => { barcodeEl.value = generateAutoBarcode(); showToast(`تم توليد باركود: ${barcodeEl.value}`); });
       document.getElementById("zgPrintBarcodeBtn").addEventListener("click", () => {
         const nameVal = document.getElementById("zgEditName").value.trim() || "صنف";
         const priceVal = roundTo5(priceEl.value || 0);
         let codeVal = barcodeEl.value.trim();
-        if (!codeVal) {
-          codeVal = generateAutoBarcode();
-          barcodeEl.value = codeVal;
-        }
+        if (!codeVal) { codeVal = generateAutoBarcode(); barcodeEl.value = codeVal; }
         modal.style.display = "none";
         openBarcodePrintModal(nameVal, priceVal, codeVal);
       });
-
-      document.getElementById("zgCloseModal").addEventListener("click", () => {
-        modal.style.display = "none";
-      });
+      document.getElementById("zgCloseModal").addEventListener("click", () => { modal.style.display = "none"; });
 
       function openEditorForId(id) {
         const p = products.find(x => String(x.id) === String(id));
         if (!p) return showToast("تعذر العثور على الصنف");
-
-        const cMap = getCostMap();
-        const bMap = getBarcodeMap();
-        const curCost = cMap[p.id] !== undefined ? Number(cMap[p.id]) : "";
-        const curBarcode = bMap[p.id] ? String(bMap[p.id]) : (p.barcode || generateAutoBarcode());
-
+        const cMap = getCostMap(), bMap = getBarcodeMap();
         document.getElementById("zgEditId").value = p.id;
         document.getElementById("zgEditName").value = p.name || "";
         populateCatSelect(catEl, p.category || "مشروبات");
         priceEl.value = roundTo5(p.price || 0);
-        costEl.value = curCost !== "" && !isNaN(curCost) ? curCost : "";
-        barcodeEl.value = curBarcode;
+        costEl.value = cMap[p.id] !== undefined ? Number(cMap[p.id]) : "";
+        barcodeEl.value = bMap[p.id] ? String(bMap[p.id]) : (p.barcode || generateAutoBarcode());
         modeEl.value = p.countable ? "qty" : "inf";
         qtyWrap.style.display = p.countable ? "block" : "none";
         document.getElementById("zgEditQty").value = p.countable ? Number(p.qty || 0) : 0;
@@ -3319,9 +2624,7 @@
       }
 
       document.addEventListener("click", function (e) {
-        if (!e.target.closest("#chkCustomerName, #chkCustomerSuggest")) {
-          hideCustomerSuggestions();
-        }
+        if (!e.target.closest("#chkCustomerName, #chkCustomerSuggest")) hideCustomerSuggestions();
         if (e.target.closest("#zgItemModal")) return;
         const row = e.target.closest("#itemsList [data-lumera-pid], #itemsList .row");
         if (!row) return;
@@ -3334,113 +2637,62 @@
         const name = document.getElementById("zgEditName").value.trim();
         const category = catEl.value;
         const price = roundTo5(priceEl.value);
-        const costRaw = costEl.value;
-        const cost = costRaw === "" ? 0 : Math.max(0, Number(costRaw));
+        const cost = costEl.value === "" ? 0 : Math.max(0, Number(costEl.value));
         const countable = modeEl.value === "qty";
         const qty = countable ? Math.max(0, Math.floor(Number(document.getElementById("zgEditQty").value || 0))) : null;
         const barcode = barcodeEl.value.trim() || generateAutoBarcode();
-
-        if (!id || !name || isNaN(price) || price <= 0) {
-          return showToast("أدخل اسماً صحيحاً وسعراً أكبر من صفر");
-        }
-        if (isNaN(cost) || cost < 0) {
-          return showToast("أدخل كلفة صحيحة");
-        }
+        if (!id || !name || isNaN(price) || price <= 0) return showToast("أدخل اسماً صحيحاً وسعراً أكبر من صفر");
+        if (isNaN(cost) || cost < 0) return showToast("أدخل كلفة صحيحة");
 
         addCategoryName(category);
-
-        const m = getStockMap();
-        m[id] = { countable, qty };
-        saveStockMap(m);
-
-        const cMap = getCostMap();
-        cMap[id] = cost;
-        saveCostMap(cMap);
-
-        const bMap = getBarcodeMap();
-        bMap[id] = barcode;
-        saveBarcodeMap(bMap);
+        const m = getStockMap(); m[id] = { countable, qty }; saveStockMap(m);
+        const cMap = getCostMap(); cMap[id] = cost; saveCostMap(cMap);
+        const bMap = getBarcodeMap(); bMap[id] = barcode; saveBarcodeMap(bMap);
 
         const patchBody = { name, category, sizes: [{ label: "عادي", price }] };
         let queuedOffline = false;
         try {
           if (navigator.onLine === false) throw new Error("offline");
           const r = await fetch(`${BASE}/rest/v1/products?id=eq.${encodeURIComponent(id)}&store_id=eq.${encodeURIComponent(STORE)}`, {
-            method: "PATCH",
-            headers: hdr({ Prefer: "return=representation" }),
-            body: JSON.stringify(patchBody)
+            method: "PATCH", headers: hdr({ Prefer: "return=representation" }), body: JSON.stringify(patchBody)
           });
           if (!r.ok) throw new Error(await r.text());
         } catch (err) {
-          if (isNetworkFailure(err)) {
-            enqueuePendingOp({ type: "update_product", id, payload: patchBody });
-            queuedOffline = true;
-          } else {
-            return showToast("فشل حفظ التعديل: " + err.message);
-          }
+          if (isNetworkFailure(err)) { enqueuePendingOp({ type: "update_product", id, payload: patchBody }); queuedOffline = true; }
+          else return showToast("فشل حفظ التعديل: " + err.message);
         }
 
-        products = products.map(p => String(p.id) === String(id)
-          ? { ...p, name, category, price, cost, barcode, countable, qty }
-          : p
-        );
-        syncCatalogCache(products);
+        products = products.map(p => String(p.id) === String(id) ? { ...p, name, category, price, cost, barcode, countable, qty } : p);
+        saveCachedProducts(products);
         modal.style.display = "none";
-        updateLowStockCounters();
-        renderGrid();
-        renderList();
+        updateLowStockCounters(); renderGrid(); renderList();
         showToast(queuedOffline ? "تم حفظ التعديل محلياً (سيُرفع عند عودة النت)" : "تم حفظ التعديل");
       });
 
       document.getElementById("zgDelBtn").addEventListener("click", async () => {
         const id = document.getElementById("zgEditId").value;
-        if (!id) return;
-        if (!confirm("هل أنت متأكد من حذف هذا الصنف؟")) return;
-
+        if (!id || !confirm("هل أنت متأكد من حذف هذا الصنف؟")) return;
         let queuedOffline = false;
         try {
           if (navigator.onLine === false) throw new Error("offline");
           const soldRows = await getRows(`sales?store_id=eq.${encodeURIComponent(STORE)}&select=id,items`);
-          const usedInSales = (soldRows || []).some(s => {
-            const { cleanItems } = extractSaleMetaAndItems(s);
-            return cleanItems.some(it => String(it.id) === String(id));
-          });
-          if (usedInSales) {
+          if ((soldRows || []).some(s => extractSaleMetaAndItems(s).cleanItems.some(it => String(it.id) === String(id)))) {
             return alert("لا يمكن حذف الصنف لأنه مسجل في فواتير مبيعات سابقة");
           }
-
-          const r = await fetch(`${BASE}/rest/v1/products?id=eq.${encodeURIComponent(id)}&store_id=eq.${encodeURIComponent(STORE)}`, {
-            method: "DELETE",
-            headers: hdr()
-          });
+          const r = await fetch(`${BASE}/rest/v1/products?id=eq.${encodeURIComponent(id)}&store_id=eq.${encodeURIComponent(STORE)}`, { method: "DELETE", headers: hdr() });
           if (!r.ok) throw new Error(await r.text());
         } catch (err) {
-          if (isNetworkFailure(err)) {
-            enqueuePendingOp({ type: "delete_product", id });
-            queuedOffline = true;
-          } else {
-            return showToast("فشل حذف الصنف: " + err.message);
-          }
+          if (isNetworkFailure(err)) { enqueuePendingOp({ type: "delete_product", id }); queuedOffline = true; }
+          else return showToast("فشل حذف الصنف: " + err.message);
         }
 
-        const m = getStockMap();
-        delete m[id];
-        saveStockMap(m);
-
-        const cMap = getCostMap();
-        delete cMap[id];
-        saveCostMap(cMap);
-
-        const bMap = getBarcodeMap();
-        delete bMap[id];
-        saveBarcodeMap(bMap);
-
+        const m = getStockMap(); delete m[id]; saveStockMap(m);
+        const cMap = getCostMap(); delete cMap[id]; saveCostMap(cMap);
+        const bMap = getBarcodeMap(); delete bMap[id]; saveBarcodeMap(bMap);
         products = products.filter(p => String(p.id) !== String(id));
-        syncCatalogCache(products);
+        saveCachedProducts(products);
         modal.style.display = "none";
-        updateLowStockCounters();
-        renderGrid();
-        renderList();
+        updateLowStockCounters(); renderGrid(); renderList();
         showToast(queuedOffline ? "تم حذف الصنف محلياً (سيُرفع عند عودة النت)" : "تم حذف الصنف");
       });
     })();
@@ -3452,213 +2704,119 @@
     }
 
     function addCart(id) {
-      const p = products.find(x => x.id === id);
+      const p = products.find(x => String(x.id) === String(id));
       if (!p) return;
-      const exIdx = cart.findIndex(x => x.id === id);
+      const exIdx = cart.findIndex(x => String(x.id) === String(id));
       const next = (exIdx >= 0 ? cart[exIdx].qty : 0) + 1;
-      if (p.countable && next > Number(p.qty || 0)) {
-        showToast(`المتوفر من ${p.name}: ${Number(p.qty || 0)}`);
-        return;
-      }
+      if (p.countable && next > Number(p.qty || 0)) return showToast(`المتوفر من ${p.name}: ${Number(p.qty || 0)}`);
       const baseP = roundTo5(p.price);
-      if (exIdx >= 0) {
-        cart[exIdx].qty = next;
-        lastAddedCartIndex = exIdx;
-      } else {
-        cart.push({
-          id: p.id,
-          name: p.name,
-          basePrice: baseP,
-          price: baseP,
-          cost: Number(p.cost || 0),
-          qty: 1,
-          itemDiscPct: 0,
-          countable: p.countable
-        });
-        lastAddedCartIndex = cart.length - 1;
-      }
+      if (exIdx >= 0) { cart[exIdx].qty = next; lastAddedCartIndex = exIdx; }
+      else { cart.push({ id: p.id, name: p.name, basePrice: baseP, price: baseP, cost: Number(p.cost || 0), qty: 1, itemDiscPct: 0, countable: p.countable }); lastAddedCartIndex = cart.length - 1; }
       resetTotal();
     }
 
     function getTotals() {
-      const rawSub = cart.reduce((s, i) => {
-        const bPrice = Number(i.basePrice !== undefined ? i.basePrice : i.price || 0);
-        return s + bPrice * Number(i.qty || 0);
-      }, 0);
-
-      const afterItemsSub = cart.reduce((s, i) => {
-        const unit = getItemUnitPrice(i);
-        return s + unit * Number(i.qty || 0);
-      }, 0);
-
+      const rawSub = cart.reduce((s, i) => s + Number(i.basePrice !== undefined ? i.basePrice : i.price || 0) * Number(i.qty || 0), 0);
+      const afterItemsSub = cart.reduce((s, i) => s + getItemUnitPrice(i) * Number(i.qty || 0), 0);
       const billPct = Math.min(100, Math.max(0, Number(billDiscountPct || 0)));
-
-      let final = billPct > 0
-        ? roundTo5(rawSub * (1 - billPct / 100))
-        : roundTo5(afterItemsSub);
-
-      if (customTotal !== null) {
-        final = roundTo5(customTotal);
-      }
-
+      let final = billPct > 0 ? roundTo5(rawSub * (1 - billPct / 100)) : roundTo5(afterItemsSub);
+      if (customTotal !== null) final = roundTo5(customTotal);
       const subRounded = roundTo5(rawSub);
-      const discRounded = Math.max(0, roundTo5(subRounded - final));
-      return { sub: subRounded, pct: billPct, disc: discRounded, final };
+      return { sub: subRounded, pct: billPct, disc: Math.max(0, roundTo5(subRounded - final)), final };
     }
 
     function renderCart() {
       document.getElementById("cartBox").innerHTML = cart.length ? cart.map((i, idx) => {
         const unit = getItemUnitPrice(i);
         const lineTotal = roundTo5(unit * i.qty);
-        const discBadge = Number(i.itemDiscPct || 0) > 0
-          ? ` • <span style="color:#16a34a;">خصم صنف ${i.itemDiscPct}%</span>`
-          : "";
+        const discBadge = Number(i.itemDiscPct || 0) > 0 ? ` • <span style="color:#16a34a;">خصم صنف ${i.itemDiscPct}%</span>` : "";
         const activeMark = idx === lastAddedCartIndex ? ` style="background:var(--accent-soft); border-radius:6px; padding:8px 6px;"` : "";
         return `<div class="row"${activeMark}>
-          <div>
-            <b>${i.name}</b>${discBadge}
-            <div style="font-size:11px; color:var(--ink-muted);">${unit} ل.س × ${i.qty} = <b>${lineTotal} ل.س</b></div>
-          </div>
-          <div style="display:flex; gap:5px;">
-            <button type="button" class="sec sm" onclick="qtyCart(${idx},-1)">-</button>
-            <button type="button" class="sec sm" onclick="qtyCart(${idx},1)">+</button>
-          </div>
+          <div><b>${escapeHtml(i.name)}</b>${discBadge}<div style="font-size:11px; color:var(--ink-muted);">${unit} ل.س × ${i.qty} = <b>${lineTotal} ل.س</b></div></div>
+          <div style="display:flex; gap:5px;"><button type="button" class="sec sm" onclick="qtyCart(${idx},-1)">-</button><button type="button" class="sec sm" onclick="qtyCart(${idx},1)">+</button></div>
         </div>`;
       }).join("") : "الفاتورة فارغة";
 
       const discInp = document.getElementById("discountPct");
-      if (discInp && document.activeElement !== discInp) {
-        discInp.value = billDiscountPct ? String(billDiscountPct) : "";
-      }
-
+      if (discInp && document.activeElement !== discInp) discInp.value = billDiscountPct ? String(billDiscountPct) : "";
       const t = getTotals();
       document.getElementById("subText").textContent = money(t.sub);
       document.getElementById("discText").textContent = `- ${money(t.disc)}`;
       document.getElementById("totalText").textContent = money(t.final);
-      document.getElementById("calcInfo").textContent = customTotal !== null
-        ? "توتال معدّل يدوياً (مقرّب لـ 5)"
-        : (billDiscountPct > 0 ? `خصم الفاتورة ${billDiscountPct}% (مقرّب لـ 5)` : "الحساب مقرّب لمضاعفات 5");
+      document.getElementById("calcInfo").textContent = customTotal !== null ? "توتال معدّل يدوياً (مقرّب لـ 5)" : (billDiscountPct > 0 ? `خصم الفاتورة ${billDiscountPct}% (مقرّب لـ 5)` : "الحساب مقرّب لمضاعفات 5");
     }
 
     function qtyCart(idx, d) {
       const i = cart[idx]; if (!i) return;
       const n = i.qty + d;
-      if (n <= 0) {
-        cart.splice(idx, 1);
-        if (lastAddedCartIndex >= cart.length) lastAddedCartIndex = cart.length - 1;
-      } else {
-        const p = products.find(x => x.id === i.id);
-        if (p && p.countable && n > Number(p.qty || 0)) {
-          showToast(`الحد المتوفر: ${Number(p.qty || 0)}`);
-          return;
-        }
+      if (n <= 0) { cart.splice(idx, 1); if (lastAddedCartIndex >= cart.length) lastAddedCartIndex = cart.length - 1; }
+      else {
+        const p = products.find(x => String(x.id) === String(i.id));
+        if (p && p.countable && n > Number(p.qty || 0)) return showToast(`الحد المتوفر: ${Number(p.qty || 0)}`);
         i.qty = n;
       }
       resetTotal();
     }
 
     function onDiscountInput() {
-      const el = document.getElementById("discountPct");
-      let v = Number(el.value || 0);
-      if (v < 0) v = 0;
-      if (v > 100) v = 100;
+      let v = Math.min(100, Math.max(0, Number(document.getElementById("discountPct").value || 0)));
       billDiscountPct = v;
-      if (v > 0) {
-        cart.forEach(it => {
-          it.itemDiscPct = 0;
-          it.price = roundTo5(it.basePrice !== undefined ? it.basePrice : it.price);
-        });
-      }
-      customTotal = null;
-      document.getElementById("customTotal").value = "";
-      renderCart();
+      if (v > 0) cart.forEach(it => { it.itemDiscPct = 0; it.price = roundTo5(it.basePrice !== undefined ? it.basePrice : it.price); });
+      customTotal = null; document.getElementById("customTotal").value = ""; renderCart();
     }
 
     function onCustomTotalInput() {
-      const raw = document.getElementById("customTotal").value;
-      const v = Number(raw);
+      const raw = document.getElementById("customTotal").value, v = Number(raw);
       customTotal = raw === "" || isNaN(v) ? null : roundTo5(v);
       renderCart();
     }
 
-    function resetTotal() {
-      customTotal = null;
-      document.getElementById("customTotal").value = "";
-      renderCart();
-    }
-
-    function clearCart() {
-      cart = [];
-      lastAddedCartIndex = -1;
-      billDiscountPct = 0;
-      const dEl = document.getElementById("discountPct");
-      if (dEl) dEl.value = "";
-      resetTotal();
-      focusBarcodeInput();
-    }
+    function resetTotal() { customTotal = null; document.getElementById("customTotal").value = ""; renderCart(); }
+    function clearCart() { cart = []; lastAddedCartIndex = -1; billDiscountPct = 0; const dEl = document.getElementById("discountPct"); if (dEl) dEl.value = ""; resetTotal(); focusBarcodeInput(); }
 
     async function addProduct() {
+      if (savingProduct) return;
       const name = document.getElementById("pName").value.trim();
       const category = document.getElementById("pCat").value;
       const price = roundTo5(document.getElementById("pPrice").value);
-      const costRaw = document.getElementById("pCost")?.value ?? "";
-      const cost = costRaw === "" ? 0 : Math.max(0, Number(costRaw));
+      const cost = document.getElementById("pCost")?.value === "" ? 0 : Math.max(0, Number(document.getElementById("pCost")?.value ?? 0));
       const countable = document.getElementById("pStockMode").value === "qty";
       const qty = countable ? Math.max(0, Math.floor(Number(document.getElementById("pQty").value || 0))) : null;
       let barcode = document.getElementById("pBarcode").value.trim();
 
-      if (!name || isNaN(price) || price <= 0) {
-        showToast("اكتب اسم الصنف والسعر");
-        return;
-      }
-      if (isNaN(cost) || cost < 0) {
-        showToast("أدخل كلفة صحيحة");
-        return;
-      }
+      if (!name || isNaN(price) || price <= 0) return showToast("اكتب اسم الصنف والسعر");
+      if (isNaN(cost) || cost < 0) return showToast("أدخل كلفة صحيحة");
+
+      savingProduct = true;
+      const btn = document.getElementById("addProdBtn"); if (btn) btn.disabled = true;
 
       const prodPayload = { store_id: STORE, name, category, sizes: [{ label: "عادي", price }] };
       let rowId = `local-prod-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
       let queuedOffline = false;
-
       try {
         if (navigator.onLine === false) throw new Error("offline");
         const created = await postRow("products", prodPayload);
         const row = Array.isArray(created) ? created[0] : created;
         if (row?.id) rowId = row.id;
       } catch (err) {
-        if (isNetworkFailure(err)) {
-          enqueuePendingOp({ type: "insert_product", tempId: rowId, payload: prodPayload });
-          queuedOffline = true;
-        } else {
-          return showToast("فشل حفظ الصنف: " + err.message);
-        }
+        if (isNetworkFailure(err)) { enqueuePendingOp({ type: "insert_product", tempId: rowId, payload: prodPayload }); queuedOffline = true; }
+        else { savingProduct = false; if (btn) btn.disabled = false; return showToast("فشل حفظ الصنف: " + err.message); }
       }
 
-      const m = getStockMap();
-      m[rowId] = { countable, qty };
-      saveStockMap(m);
-
-      const cMap = getCostMap();
-      cMap[rowId] = cost;
-      saveCostMap(cMap);
-
+      const m = getStockMap(); m[rowId] = { countable, qty }; saveStockMap(m);
+      const cMap = getCostMap(); cMap[rowId] = cost; saveCostMap(cMap);
       if (!barcode) barcode = generateAutoBarcode();
-      const bMap = getBarcodeMap();
-      bMap[rowId] = barcode;
-      saveBarcodeMap(bMap);
+      const bMap = getBarcodeMap(); bMap[rowId] = barcode; saveBarcodeMap(bMap);
 
       addCategoryName(category);
-      document.getElementById("pName").value = "";
-      document.getElementById("pPrice").value = "";
+      document.getElementById("pName").value = ""; document.getElementById("pPrice").value = "";
       if (document.getElementById("pCost")) document.getElementById("pCost").value = "";
-      document.getElementById("pQty").value = "";
-      document.getElementById("pBarcode").value = "";
+      document.getElementById("pQty").value = ""; document.getElementById("pBarcode").value = "";
 
       products.unshift({ id: rowId, name, category, price, cost, barcode, countable, qty });
       saveCachedProducts(products);
-      updateLowStockCounters();
-      renderGrid();
-      renderList();
+      updateLowStockCounters(); renderGrid(); renderList();
+      savingProduct = false; if (btn) btn.disabled = false;
       showToast(queuedOffline ? "تم حفظ الصنف محلياً (سيُرفع عند عودة النت)" : `تم حفظ الصنف (${barcode})`);
     }
 
@@ -3684,16 +2842,10 @@
           const row = Array.isArray(created) ? created[0] : created;
           if (row?.id) rowId = row.id;
         } catch (err) {
-          if (isNetworkFailure(err)) {
-            enqueuePendingOp({ type: "insert_product", tempId: rowId, payload: prodPayload });
-          }
+          if (isNetworkFailure(err)) enqueuePendingOp({ type: "insert_product", tempId: rowId, payload: prodPayload });
         }
-        const m = getStockMap();
-        m[rowId] = { countable: item.countable, qty: item.qty };
-        saveStockMap(m);
-        const bMap = getBarcodeMap();
-        if (!bMap[rowId]) bMap[rowId] = generateAutoBarcode();
-        saveBarcodeMap(bMap);
+        const m = getStockMap(); m[rowId] = { countable: item.countable, qty: item.qty }; saveStockMap(m);
+        const bMap = getBarcodeMap(); if (!bMap[rowId]) bMap[rowId] = generateAutoBarcode(); saveBarcodeMap(bMap);
       }
       await loadProducts();
       showToast("تمت إضافة الأصناف الجاهزة");
@@ -3702,29 +2854,12 @@
     function invMetaKey() { return `zg_invoice_meta_${STORE}`; }
     function getInvMetaMap() { try { return JSON.parse(localStorage.getItem(invMetaKey()) || "{}"); } catch (_) { return {}; } }
     function saveInvMetaMap(m) { localStorage.setItem(invMetaKey(), JSON.stringify(m)); }
-
-    function formatInvoiceNumber(seqNum) {
-      const prefix = getSettings().invoicePrefix || "INV";
-      return `${prefix}-${String(seqNum).padStart(4, "0")}`;
-    }
-
-    function getNextInvoiceSeq() {
-      const meta = getInvMetaMap();
-      const maxSeq = Object.values(meta).reduce((acc, item) => Math.max(acc, Number(item.seq || 0)), 0);
-      return maxSeq + 1;
-    }
+    function formatInvoiceNumber(seqNum) { return `${getSettings().invoicePrefix || "INV"}-${String(seqNum).padStart(4, "0")}`; }
+    function getNextInvoiceSeq() { return Object.values(getInvMetaMap()).reduce((acc, item) => Math.max(acc, Number(item.seq || 0)), 0) + 1; }
 
     function openCheckoutModal() {
-      if (!cart.length) {
-        showToast("الفاتورة فارغة");
-        focusBarcodeInput();
-        return;
-      }
-      const t = getTotals();
-      const nextSeq = getNextInvoiceSeq();
-      const invCode = formatInvoiceNumber(nextSeq);
-      const defaultMethod = document.getElementById("payMethod").value || "cash";
-
+      if (!cart.length) { showToast("الفاتورة فارغة"); focusBarcodeInput(); return; }
+      const t = getTotals(), invCode = formatInvoiceNumber(getNextInvoiceSeq()), defaultMethod = document.getElementById("payMethod").value || "cash";
       document.getElementById("chkInvNum").textContent = `#${invCode}`;
       document.getElementById("chkDueAmount").textContent = money(t.final);
       document.getElementById("chkPayMethod").value = defaultMethod;
@@ -3735,60 +2870,33 @@
       document.getElementById("chkCustomerPhone").value = "";
       hideCustomerSuggestions();
 
-      const quickWrap = document.getElementById("chkQuickAmounts");
       const baseAmt = roundTo5(t.final);
       const suggestions = Array.from(new Set([baseAmt, baseAmt + 50, baseAmt + 100, baseAmt + 500].filter(x => x >= 0)));
-      quickWrap.innerHTML = suggestions.map(val =>
+      document.getElementById("chkQuickAmounts").innerHTML = suggestions.map(val =>
         `<button type="button" class="sec sm" onclick="document.getElementById('chkPaidCash').value='${val}'; calcChange();">${val}</button>`
       ).join("");
 
-      onCheckoutMethodChange();
-      calcChange();
-      calcCreditRemaining();
+      onCheckoutMethodChange(); calcChange(); calcCreditRemaining();
       document.getElementById("zgCheckoutModal").style.display = "flex";
       setTimeout(() => {
-        if (document.getElementById("chkPayMethod").value === "cash") {
-          paidInp.focus();
-          paidInp.select();
-        } else if (document.getElementById("chkPayMethod").value === "credit") {
-          document.getElementById("chkCustomerName")?.focus();
-        }
+        if (document.getElementById("chkPayMethod").value === "cash") { paidInp.focus(); paidInp.select(); }
+        else if (document.getElementById("chkPayMethod").value === "credit") document.getElementById("chkCustomerName")?.focus();
       }, 40);
     }
 
-    function closeCheckoutModal() {
-      hideCustomerSuggestions();
-      document.getElementById("zgCheckoutModal").style.display = "none";
-      focusBarcodeInput();
-    }
+    function closeCheckoutModal() { hideCustomerSuggestions(); document.getElementById("zgCheckoutModal").style.display = "none"; focusBarcodeInput(); }
 
     function onCheckoutModalKey(e) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        closeCheckoutModal();
-        return;
-      }
+      if (e.key === "Escape") { e.preventDefault(); closeCheckoutModal(); return; }
       if (e.key === "Enter") {
-        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-        const targetId = e.target && e.target.id ? e.target.id : "";
-        if (tag === "textarea") return;
-        if (targetId === "chkCustomerName") return;
-        if (targetId === "chkCustomerPhone") {
-          e.preventDefault();
-          onCheckoutCustomerPhoneKey(e);
-          return;
-        }
-        if (tag === "button") {
-          const txt = (e.target.textContent || "").trim();
-          if (txt.includes("طباعة") || txt.includes("واتساب")) return;
-        }
+        const tag = (e.target?.tagName || "").toLowerCase(), targetId = e.target?.id || "";
+        if (tag === "textarea" || targetId === "chkCustomerName") return;
+        if (targetId === "chkCustomerPhone") { e.preventDefault(); onCheckoutCustomerPhoneKey(e); return; }
+        if (tag === "button" && (e.target.textContent || "").trim().match(/طباعة|واتساب/)) return;
         e.preventDefault();
         const phoneVal = normalizePhone(document.getElementById("chkCustomerPhone")?.value || "");
-        if (document.activeElement === document.getElementById("chkCustomerPhone") && phoneVal.length >= 6) {
-          saveAndSendWhatsapp();
-        } else {
-          confirmAndSaveSale(false);
-        }
+        if (document.activeElement === document.getElementById("chkCustomerPhone") && phoneVal.length >= 6) saveAndSendWhatsapp();
+        else confirmAndSaveSale(false);
       }
     }
 
@@ -3798,35 +2906,27 @@
       document.getElementById("chkCashCalcWrap").style.display = method === "cash" ? "block" : "none";
       document.getElementById("chkCreditWrap").classList.toggle("hidden", method !== "credit");
       document.getElementById("chkCustReqMark").classList.toggle("hidden", method !== "credit");
-      calcChange();
-      calcCreditRemaining();
+      calcChange(); calcCreditRemaining();
     }
 
     function calcCreditRemaining() {
       const t = getTotals();
       const paidNow = Math.max(0, roundTo5(document.getElementById("chkCreditPaidNow")?.value || 0));
-      const rem = Math.max(0, roundTo5(t.final - paidNow));
       const el = document.getElementById("chkCreditRemaining");
-      if (el) el.textContent = money(rem);
+      if (el) el.textContent = money(Math.max(0, roundTo5(t.final - paidNow)));
     }
 
     function calcChange() {
-      const t = getTotals();
-      const paid = Number(document.getElementById("chkPaidCash").value || 0);
-      const diff = roundTo5(paid - t.final);
+      const t = getTotals(), paid = Number(document.getElementById("chkPaidCash").value || 0), diff = roundTo5(paid - t.final);
       const el = document.getElementById("chkChangeAmount");
       if (!el) return;
-      if (paid <= 0 && t.final > 0) {
-        el.textContent = `0 ل.س`;
-        el.style.color = "var(--ink-muted)";
-        return;
-      }
+      if (paid <= 0 && t.final > 0) { el.textContent = "0 ل.س"; el.style.color = "var(--ink-muted)"; return; }
       el.textContent = money(Math.max(0, diff));
       el.style.color = paid < t.final ? "#dc2626" : "#15803d";
     }
 
     async function confirmAndSaveSale(shouldPrint) {
-      if (!cart.length) return;
+      if (!cart.length || savingSale) return null;
       const t = getTotals();
       const method = document.getElementById("chkPayMethod").value || "cash";
       const customerName = (document.getElementById("chkCustomerName").value || "").trim();
@@ -3838,47 +2938,20 @@
         return null;
       }
 
+      savingSale = true;
       const paidCash = method === "cash" ? roundTo5(document.getElementById("chkPaidCash").value || t.final) : 0;
       const changeAmt = method === "cash" ? Math.max(0, roundTo5(paidCash - t.final)) : 0;
       const creditPaidNow = method === "credit" ? Math.min(t.final, Math.max(0, roundTo5(document.getElementById("chkCreditPaidNow")?.value || 0))) : 0;
       const creditDebtAmt = method === "credit" ? Math.max(0, roundTo5(t.final - creditPaidNow)) : 0;
 
-      const nextSeq = getNextInvoiceSeq();
-      const invCode = formatInvoiceNumber(nextSeq);
+      const nextSeq = getNextInvoiceSeq(), invCode = formatInvoiceNumber(nextSeq);
+      const snapshotItems = cart.map(i => ({ ...i, price: getItemUnitPrice(i) }));
+      const embeddedMetaObj = { seq: nextSeq, code: invCode, paidCash, changeAmt, creditPaidNow, creditDebtAmt, customerName, customerPhone, voided: false };
+      const itemsWithCloudMeta = (customerName || customerPhone || method === "credit") ? [...snapshotItems, { __zg_meta: embeddedMetaObj }] : snapshotItems;
 
-      const snapshotItems = cart.map(i => ({
-        ...i,
-        price: getItemUnitPrice(i)
-      }));
-
-      const embeddedMetaObj = {
-        seq: nextSeq,
-        code: invCode,
-        paidCash,
-        changeAmt,
-        creditPaidNow,
-        creditDebtAmt,
-        customerName,
-        customerPhone,
-        voided: false
-      };
-
-      const itemsWithCloudMeta = (customerName || customerPhone || method === "credit")
-        ? [...snapshotItems, { __zg_meta: embeddedMetaObj }]
-        : snapshotItems;
-
-      const salePayload = {
-        store_id: STORE,
-        created_by: user?.id || null,
-        items: itemsWithCloudMeta,
-        total_amount: t.final,
-        payment_method: method
-      };
-
+      const salePayload = { store_id: STORE, created_by: user?.id || null, items: itemsWithCloudMeta, total_amount: t.final, payment_method: method };
       const tempSaleId = `local-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-      let saleId = tempSaleId;
-      let createdIso = new Date().toISOString();
-      let queuedOffline = false;
+      let saleId = tempSaleId, createdIso = new Date().toISOString(), queuedOffline = false;
 
       try {
         if (navigator.onLine === false) throw new Error("offline");
@@ -3887,77 +2960,35 @@
         if (createdSale?.id) saleId = createdSale.id;
         if (createdSale?.created_at) createdIso = createdSale.created_at;
       } catch (err) {
-        if (isNetworkFailure(err)) {
-          enqueuePendingOp({ type: "insert_sale", tempId: tempSaleId, payload: salePayload });
-          queuedOffline = true;
-        } else {
-          return showToast("فشل حفظ الفاتورة: " + err.message);
-        }
+        if (isNetworkFailure(err)) { enqueuePendingOp({ type: "insert_sale", tempId: tempSaleId, payload: salePayload }); queuedOffline = true; }
+        else { savingSale = false; return showToast("فشل حفظ الفاتورة: " + err.message); }
       }
 
       const m = getStockMap();
       for (const i of snapshotItems) {
-        const p = products.find(x => x.id === i.id);
-        if (p && p.countable) {
-          p.qty = Math.max(0, Number(p.qty || 0) - i.qty);
-          m[p.id] = { countable: true, qty: p.qty };
-        }
+        const p = products.find(x => String(x.id) === String(i.id));
+        if (p && p.countable) { p.qty = Math.max(0, Number(p.qty || 0) - i.qty); m[p.id] = { countable: true, qty: p.qty }; }
       }
-      saveStockMap(m);
-      saveCachedProducts(products);
+      saveStockMap(m); saveCachedProducts(products);
 
       if (customerPhone || customerName) {
         upsertCustomer(customerName || "عميل", customerPhone, t.final, creditDebtAmt);
-        if (!document.getElementById("sec-customers")?.classList.contains("hidden")) {
-          renderCustomers();
-        }
+        if (!document.getElementById("sec-customers")?.classList.contains("hidden")) renderCustomers();
       }
 
       const metaMap = getInvMetaMap();
-      metaMap[saleId] = {
-        ...embeddedMetaObj,
-        createdAt: createdIso
-      };
+      metaMap[saleId] = { ...embeddedMetaObj, createdAt: createdIso };
       saveInvMetaMap(metaMap);
 
-      lastPendingSale = {
-        id: saleId,
-        code: invCode,
-        items: snapshotItems,
-        total_amount: t.final,
-        payment_method: method,
-        paidCash,
-        changeAmt,
-        creditPaidNow,
-        creditDebtAmt,
-        customerName,
-        customerPhone,
-        created_at: createdIso
-      };
+      lastPendingSale = { id: saleId, code: invCode, items: snapshotItems, total_amount: t.final, payment_method: method, paidCash, changeAmt, creditPaidNow, creditDebtAmt, customerName, customerPhone, created_at: createdIso };
+      sales.unshift({ id: saleId, store_id: STORE, items: snapshotItems, total_amount: t.final, payment_method: method, created_at: createdIso });
 
-      sales.unshift({
-        id: saleId,
-        store_id: STORE,
-        items: snapshotItems,
-        total_amount: t.final,
-        payment_method: method,
-        created_at: createdIso
-      });
-
-      clearCart();
-      renderGrid();
-      renderList();
-      if (!document.getElementById("sec-finance")?.classList.contains("hidden")) {
-        renderFinanceLists();
-      }
+      clearCart(); renderGrid(); renderList();
+      if (!document.getElementById("sec-finance")?.classList.contains("hidden")) renderFinanceLists();
       closeCheckoutModal();
+      savingSale = false;
       showToast(queuedOffline ? `حُفظت الفاتورة #${invCode} محلياً (ستُرفع تلقائياً)` : `تم حفظ الفاتورة #${invCode}`);
-
-      if (shouldPrint) {
-        setTimeout(() => {
-          printInvoiceData(lastPendingSale);
-        }, 80);
-      }
+      if (shouldPrint) setTimeout(() => printInvoiceData(lastPendingSale), 80);
       return lastPendingSale;
     }
 
@@ -3966,28 +2997,21 @@
       if (!saved) return;
       const s = getSettings();
       const lines = (saved.items || []).map(i => `• ${i.name} × ${i.qty} = ${money(roundTo5(i.price * i.qty))}`).join("\n");
-      const payLabel = paymentLabel(saved.payment_method);
-      const dtText = formatLatinDateTime(saved.created_at);
       const text = [
         `🏷️ *${s.shopName}*`,
         saved.customerName ? `العميل: ${saved.customerName}` : "",
         `رقم الفاتورة: *#${saved.code}*`,
-        `التاريخ والوقت: ${dtText}`,
-        "------------------",
-        lines,
-        "------------------",
+        `التاريخ والوقت: ${formatLatinDateTime(saved.created_at)}`,
+        "------------------", lines, "------------------",
         `الإجمالي: *${money(saved.total_amount)}*`,
-        `طريقة الدفع: ${payLabel}`,
+        `طريقة الدفع: ${paymentLabel(saved.payment_method)}`,
         saved.payment_method === "cash" ? `المدفوع: ${money(saved.paidCash)} | الباقي: ${money(saved.changeAmt)}` : "",
         saved.payment_method === "credit" ? `المدفوع: ${money(saved.creditPaidNow)} | الذمة المتبقية: ${money(saved.creditDebtAmt)}` : ""
       ].filter(Boolean).join("\n");
 
       await copyToClipboardSafe(text);
       const phoneClean = normalizePhone(saved.customerPhone);
-      if (!phoneClean || phoneClean.length < 10) {
-        showToast("تم نسخ الفاتورة بأرقام موحدة؛ الصقها مباشرة");
-        return;
-      }
+      if (!phoneClean || phoneClean.length < 10) return showToast("تم نسخ الفاتورة بأرقام موحدة؛ الصقها مباشرة");
       triggerWhatsappDesktop(phoneClean, text);
       showToast("تم نسخ الفاتورة وتوجيه الإرسال للتطبيق");
     }
@@ -3995,83 +3019,42 @@
     function printInvoiceData(saleObj) {
       if (!saleObj) return;
       closeAllModalsForPrint();
-      const s = getSettings();
-      const meta = getInvMetaMap()[saleObj.id] || {};
-      const code = saleObj.code || meta.code || saleObj.id;
-      const method = saleObj.payment_method || "cash";
+      const s = getSettings(), meta = getInvMetaMap()[saleObj.id] || {}, code = saleObj.code || meta.code || saleObj.id, method = saleObj.payment_method || "cash";
       const { cleanItems } = extractSaleMetaAndItems(saleObj);
-      const rowsHtml = cleanItems.map(i =>
-        `<tr><td style="padding:4px 0;">${i.name}</td><td style="text-align:center;">${i.qty}</td><td style="text-align:left;">${money(roundTo5(i.price * i.qty))}</td></tr>`
-      ).join("");
-
-      const stickerHtml = s.logoUrl
-        ? `<div style="display:inline-block; padding:6px 10px; border:2px solid #000; border-radius:10px; margin-bottom:6px;">
-             <img src="${s.logoUrl.replace(/"/g, "&quot;")}" alt="${s.shopName}" style="max-height:54px; max-width:140px; object-fit:contain; display:block; margin:0 auto;" />
-           </div>`
-        : "";
-
+      const rowsHtml = cleanItems.map(i => `<tr><td style="padding:4px 0;">${escapeHtml(i.name)}</td><td style="text-align:center;">${Number(i.qty || 0)}</td><td style="text-align:left;">${money(roundTo5(i.price * i.qty))}</td></tr>`).join("");
+      const stickerHtml = s.logoUrl ? `<div style="display:inline-block; padding:6px 10px; border:2px solid #000; border-radius:10px; margin-bottom:6px;"><img src="${escapeHtml(s.logoUrl)}" alt="${escapeHtml(s.shopName)}" style="max-height:54px; max-width:140px; object-fit:contain; display:block; margin:0 auto;" /></div>` : "";
       const area = document.getElementById("zgPrintArea");
       area.classList.remove("hidden");
       area.innerHTML = `
         <div style="max-width:300px; margin:0 auto; font-family:system-ui,sans-serif; font-size:13px; color:#000; background:#fff;">
-          <div style="text-align:center;">
-            ${stickerHtml}
-            <h3 style="margin:2px 0;">${s.shopName}</h3>
-            <div style="font-size:12px;">فاتورة رقم: #${code}</div>
-            ${(saleObj.customerName || meta.customerName) ? `<div style="font-size:12px;">العميل: ${saleObj.customerName || meta.customerName}</div>` : ""}
-            <div style="font-size:11px; margin-bottom:8px;">${formatLatinDateTime(saleObj.created_at || Date.now())}</div>
-          </div>
-          <table style="width:100%; border-collapse:collapse; border-top:1px dashed #000; border-bottom:1px dashed #000;">
-            <thead><tr><th style="text-align:right;">الصنف</th><th style="text-align:center;">العدد</th><th style="text-align:left;">المجموع</th></tr></thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-          <div style="display:flex; justify-content:space-between; font-weight:800; font-size:15px; margin-top:8px;">
-            <span>الإجمالي:</span>
-            <span>${money(saleObj.total_amount)}</span>
-          </div>
+          <div style="text-align:center;">${stickerHtml}<h3 style="margin:2px 0;">${escapeHtml(s.shopName)}</h3><div style="font-size:12px;">فاتورة رقم: #${escapeHtml(code)}</div>${(saleObj.customerName || meta.customerName) ? `<div style="font-size:12px;">العميل: ${escapeHtml(saleObj.customerName || meta.customerName)}</div>` : ""}<div style="font-size:11px; margin-bottom:8px;">${formatLatinDateTime(saleObj.created_at || Date.now())}</div></div>
+          <table style="width:100%; border-collapse:collapse; border-top:1px dashed #000; border-bottom:1px dashed #000;"><thead><tr><th style="text-align:right;">الصنف</th><th style="text-align:center;">العدد</th><th style="text-align:left;">المجموع</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+          <div style="display:flex; justify-content:space-between; font-weight:800; font-size:15px; margin-top:8px;"><span>الإجمالي:</span><span>${money(saleObj.total_amount)}</span></div>
           <div style="font-size:12px; margin-top:4px;">طريقة الدفع: ${paymentLabel(method)}</div>
-          ${method === "cash" && meta.paidCash !== undefined
-            ? `<div style="font-size:12px;">المدفوع: ${money(meta.paidCash)} — الباقي: ${money(meta.changeAmt || 0)}</div>`
-            : ""}
-          ${method === "credit"
-            ? `<div style="font-size:12px;">المدفوع: ${money(saleObj.creditPaidNow ?? meta.creditPaidNow ?? 0)} — الذمة: ${money(saleObj.creditDebtAmt ?? meta.creditDebtAmt ?? saleObj.total_amount)}</div>`
-            : ""}
+          ${method === "cash" && meta.paidCash !== undefined ? `<div style="font-size:12px;">المدفوع: ${money(meta.paidCash)} — الباقي: ${money(meta.changeAmt || 0)}</div>` : ""}
+          ${method === "credit" ? `<div style="font-size:12px;">المدفوع: ${money(saleObj.creditPaidNow ?? meta.creditPaidNow ?? 0)} — الذمة: ${money(saleObj.creditDebtAmt ?? meta.creditDebtAmt ?? saleObj.total_amount)}</div>` : ""}
           <div style="text-align:center; font-size:11px; margin-top:10px;">شكراً لزيارتكم</div>
         </div>
       `;
-      setTimeout(() => {
-        window.print();
-        setTimeout(() => { area.classList.add("hidden"); area.innerHTML = ""; }, 400);
-      }, 60);
+      setTimeout(() => { window.print(); setTimeout(() => { area.classList.add("hidden"); area.innerHTML = ""; }, 400); }, 60);
     }
 
     function printSaleById(saleId) {
       const s = sales.find(x => String(x.id) === String(saleId));
       if (!s) return;
-      const meta = getInvMetaMap()[s.id] || {};
       closeInvoiceModal();
-      printInvoiceData({ ...s, code: meta.code || s.id });
+      printInvoiceData({ ...s, code: getInvMetaMap()[s.id]?.code || s.id });
     }
 
-    function todayStr() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
-    function setToday(shouldLoad = true) {
-      const t = todayStr();
-      document.getElementById("dFrom").value = t;
-      document.getElementById("dTo").value = t;
-      if (shouldLoad) loadFinance();
-    }
+    function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+    function setToday(shouldLoad = true) { const t = todayStr(); document.getElementById("dFrom").value = t; document.getElementById("dTo").value = t; if (shouldLoad) loadFinance(); }
     function getCarry() { const v = Number(localStorage.getItem(`zg_carry_${STORE}`) || 0); return isNaN(v) ? 0 : roundTo5(v); }
     function setCarry(v) { localStorage.setItem(`zg_carry_${STORE}`, String(roundTo5(v || 0))); }
 
     function setFinanceQuickFilter(filterVal) {
       const sel = document.getElementById("fPayFilter");
       if (sel && sel.value !== filterVal) sel.value = filterVal;
-      ["all", "cash", "card", "credit"].forEach(k => {
-        document.getElementById(`qf-${k}`)?.classList.toggle("active", k === filterVal);
-      });
+      ["all", "cash", "card", "credit"].forEach(k => document.getElementById(`qf-${k}`)?.classList.toggle("active", k === filterVal));
       renderFinanceLists();
     }
 
@@ -4083,12 +3066,7 @@
       asc.forEach(s => {
         if (!metaMap[s.id] || !metaMap[s.id].seq) {
           nextSeq += 1;
-          metaMap[s.id] = {
-            ...(metaMap[s.id] || {}),
-            seq: nextSeq,
-            code: formatInvoiceNumber(nextSeq),
-            voided: Boolean(metaMap[s.id]?.voided)
-          };
+          metaMap[s.id] = { ...(metaMap[s.id] || {}), seq: nextSeq, code: formatInvoiceNumber(nextSeq), voided: Boolean(metaMap[s.id]?.voided) };
           changed = true;
         }
       });
@@ -4107,86 +3085,24 @@
       }, 0);
     }
 
-    function clearExpenseSearch() {
-      const inp = document.getElementById("expSearchInput");
-      if (inp) inp.value = "";
-      renderExpensesFiltered();
-    }
-
-    async function searchExpensesPeriod() {
-      await loadFinance();
-      const inp = document.getElementById("expSearchInput");
-      if (inp) {
-        inp.focus();
-        inp.select();
-      }
-      showToast("تم تحديث مصاريف الفترة المحددة");
-    }
-
-    function renderExpensesFiltered() {
-      const wrap = document.getElementById("expList");
-      const sumEl = document.getElementById("expFilterSummary");
-      if (!wrap) return;
-
-      const q = (document.getElementById("expSearchInput")?.value || "").trim().toLowerCase();
-      const matched = (expenses || []).filter(x => {
-        if (!q) return true;
-        const title = String(x.title || "").toLowerCase();
-        const cat = String(x.category || "").toLowerCase();
-        return title.includes(q) || cat.includes(q);
-      });
-
-      const netSum = roundTo5(matched.reduce((a, b) => a + Number(b.amount || 0), 0));
-      if (sumEl) {
-        const prefixLabel = q ? `المطابقة لـ «${document.getElementById("expSearchInput").value.trim()}»` : "إجمالي الفترة";
-        sumEl.textContent = `${prefixLabel}: ${matched.length} بند • المجموع: ${money(netSum)}`;
-      }
-
-      wrap.innerHTML = matched.length
-        ? matched.map(x => {
-            const amt = roundTo5(x.amount);
-            const isIncome = Number(x.amount || 0) < 0;
-            const cleanTitle = String(x.title || "").replace(/\s*\[\d+\]/g, "");
-            return `<div class="row"><span>${cleanTitle}</span><b style="color:${isIncome ? "#16a34a" : "#dc2626"};">${isIncome ? "+ " : ""}${money(Math.abs(amt))}</b></div>`;
-          }).join("")
-        : (q ? "لا توجد مصاريف مطابقة للبحث في هذه الفترة." : "لا توجد مصاريف");
-    }
-
     function renderFinanceLists() {
       const filter = document.getElementById("fPayFilter")?.value || "all";
-      ["all", "cash", "card", "credit"].forEach(k => {
-        document.getElementById(`qf-${k}`)?.classList.toggle("active", k === filter);
-      });
+      ["all", "cash", "card", "credit"].forEach(k => document.getElementById(`qf-${k}`)?.classList.toggle("active", k === filter));
       const metaMap = getInvMetaMap();
 
       const visibleSales = sales.filter(x => {
         const m = metaMap[x.id] || {};
-        if (m.isCustomerCard && roundTo5(x.total_amount || 0) === 0 && (!Array.isArray(x.items) || x.items.length === 0)) {
-          return false;
-        }
-        return true;
+        return !(m.isCustomerCard && roundTo5(x.total_amount || 0) === 0 && (!Array.isArray(x.items) || x.items.length === 0));
       });
-
-      const filteredSales = visibleSales.filter(x => {
-        if (filter === "all") return true;
-        return (x.payment_method || "cash") === filter;
-      });
-
+      const filteredSales = visibleSales.filter(x => filter === "all" || (x.payment_method || "cash") === filter);
       const validAllSales = visibleSales.filter(x => !metaMap[x.id]?.voided);
       const validFilteredSales = filteredSales.filter(x => !metaMap[x.id]?.voided);
 
       const cIn = roundTo5(getCarry());
       const sSum = roundTo5(validFilteredSales.reduce((a, b) => a + roundTo5(b.total_amount || 0), 0));
-      const creditSum = roundTo5(validAllSales.filter(x => x.payment_method === "credit").reduce((a, b) => {
-        const m = metaMap[b.id] || {};
-        const rem = m.creditDebtAmt !== undefined ? Number(m.creditDebtAmt) : Number(b.total_amount || 0);
-        return a + roundTo5(rem);
-      }, 0));
+      const creditSum = roundTo5(validAllSales.filter(x => x.payment_method === "credit").reduce((a, b) => a + roundTo5(metaMap[b.id]?.creditDebtAmt ?? b.total_amount ?? 0), 0));
       const cashSum = roundTo5(validAllSales.filter(x => (x.payment_method || "cash") === "cash").reduce((a, b) => a + roundTo5(b.total_amount || 0), 0));
-      const creditPaidSum = roundTo5(validAllSales.filter(x => x.payment_method === "credit").reduce((a, b) => {
-        const m = metaMap[b.id] || {};
-        return a + roundTo5(m.creditPaidNow || 0);
-      }, 0));
+      const creditPaidSum = roundTo5(validAllSales.filter(x => x.payment_method === "credit").reduce((a, b) => a + roundTo5(metaMap[b.id]?.creditPaidNow || 0), 0));
       const eSum = roundTo5(expenses.reduce((a, b) => a + roundTo5(b.amount || 0), 0));
       const estProfit = roundTo5(computeEstimatedProfit(validFilteredSales));
       const cOut = roundTo5(cIn + cashSum + creditPaidSum - eSum);
@@ -4199,84 +3115,65 @@
       document.getElementById("fCarryOut").textContent = money(cOut);
 
       document.getElementById("salesList").innerHTML = filteredSales.length ? filteredSales.map(x => {
-        const meta = metaMap[x.id] || {};
-        const code = meta.code || x.id;
-        const isVoid = Boolean(meta.voided);
-        const method = x.payment_method || "cash";
+        const meta = metaMap[x.id] || {}, code = meta.code || x.id, isVoid = Boolean(meta.voided), method = x.payment_method || "cash";
         const badgeClass = isVoid ? "badge-void" : (method === "credit" ? "badge-credit" : "badge-ok");
         const badgeText = isVoid ? "ملغاة" : paymentLabel(method);
-        const custTxt = meta.customerName ? ` • الزبون: ${meta.customerName}` : "";
+        const custTxt = meta.customerName ? ` • الزبون: ${escapeHtml(meta.customerName)}` : "";
         return `
           <div class="row" style="${isVoid ? "opacity:.6;" : ""}">
             <div>
-              <b>#${code}</b> • <b>${money(x.total_amount)}</b>
+              <b>#${escapeHtml(code)}</b> • <b>${money(x.total_amount)}</b>
               <span class="${badgeClass}">${badgeText}</span>${custTxt}
-              <div style="font-size:11px; color:var(--ink-muted);">${(Array.isArray(x.items) ? x.items : []).map(i => `${i.name} (${i.qty})`).join("، ")}</div>
+              <div style="font-size:11px; color:var(--ink-muted);">${(Array.isArray(x.items) ? x.items : []).map(i => `${escapeHtml(i.name)} (${Number(i.qty || 0)})`).join("، ")}</div>
             </div>
             <div style="display:flex; gap:6px;">
-              <button type="button" class="sec sm" onclick="openInvoiceModal('${x.id}')">${activeRole === "cashier" ? "عرض" : "تعديل"}</button>
-              <button type="button" class="sec sm" onclick="printSaleById('${x.id}')">طباعة</button>
+              <button type="button" class="sec sm" onclick="openInvoiceModal('${escapeJsAttr(x.id)}')">${activeRole === "cashier" ? "عرض" : "تعديل"}</button>
+              <button type="button" class="sec sm" onclick="printSaleById('${escapeJsAttr(x.id)}')">طباعة</button>
             </div>
           </div>
         `;
       }).join("") : "لا توجد مبيعات";
 
-      renderExpensesFiltered();
+      document.getElementById("expList").innerHTML = expenses.length ? expenses.map(x => {
+        const amt = roundTo5(x.amount), isIncome = Number(x.amount || 0) < 0;
+        const cleanTitle = String(x.title || "").replace(/\s*\[\d+\]/g, "");
+        return `<div class="row"><span>${escapeHtml(cleanTitle)}</span><b style="color:${isIncome ? "#16a34a" : "#dc2626"};">${isIncome ? "+ " : ""}${money(Math.abs(amt))}</b></div>`;
+      }).join("") : "لا توجد مصاريف";
     }
 
     async function loadFinance() {
-      const dFromVal = document.getElementById("dFrom").value || todayStr();
-      const dToVal = document.getElementById("dTo").value || todayStr();
-      const sIso = encodeURIComponent(new Date(`${dFromVal}T00:00:00`).toISOString());
-      const eIso = encodeURIComponent(new Date(`${dToVal}T23:59:59.999`).toISOString());
+      const dFromVal = document.getElementById("dFrom").value || todayStr(), dToVal = document.getElementById("dTo").value || todayStr();
+      const sIso = encodeURIComponent(new Date(`${dFromVal}T00:00:00`).toISOString()), eIso = encodeURIComponent(new Date(`${dToVal}T23:59:59.999`).toISOString());
+      const storeQ = encodeURIComponent(STORE);
 
       try {
         if (navigator.onLine === false) throw new Error("offline");
         const [sRes, eRes] = await Promise.allSettled([
-          getRows(`sales?store_id=eq.${STORE}&created_at=gte.${sIso}&created_at=lte.${eIso}&order=created_at.desc`),
-          getRows(`expenses?store_id=eq.${STORE}&created_at=gte.${sIso}&created_at=lte.${eIso}&order=created_at.desc`)
+          getRows(`sales?store_id=eq.${storeQ}&created_at=gte.${sIso}&created_at=lte.${eIso}&order=created_at.desc`),
+          getRows(`expenses?store_id=eq.${storeQ}&created_at=gte.${sIso}&created_at=lte.${eIso}&order=created_at.desc`)
         ]);
         const rawRemoteSales = sRes.status === "fulfilled" ? sRes.value : [];
         const remoteExpenses = eRes.status === "fulfilled" ? eRes.value : [];
         const metaMap = getInvMetaMap();
-
         const remoteSales = rawRemoteSales.map(s => {
           const { cleanItems, embeddedMeta } = extractSaleMetaAndItems(s);
-          if (embeddedMeta) {
-            metaMap[s.id] = { ...(embeddedMeta || {}), ...(metaMap[s.id] || {}) };
-          }
+          if (embeddedMeta) metaMap[s.id] = { ...(embeddedMeta || {}), ...(metaMap[s.id] || {}) };
           return { ...s, items: cleanItems };
         });
         saveInvMetaMap(metaMap);
 
         const pending = getPendingOps();
-        const queuedSales = pending
-          .filter(op => op.type === "insert_sale")
-          .map(op => {
-            const { cleanItems } = extractSaleMetaAndItems(op.payload);
-            return { id: op.tempId, store_id: STORE, ...op.payload, items: cleanItems, created_at: op.createdAt };
-          });
-        const queuedExpenses = pending
-          .filter(op => op.type === "insert_expense")
-          .map(op => ({ id: op.opId, ...op.payload, created_at: op.createdAt }));
-
+        const queuedSales = pending.filter(op => op.type === "insert_sale").map(op => ({ id: op.tempId, store_id: STORE, ...op.payload, items: extractSaleMetaAndItems(op.payload).cleanItems, created_at: op.createdAt }));
+        const queuedExpenses = pending.filter(op => op.type === "insert_expense").map(op => ({ id: op.opId, ...op.payload, created_at: op.createdAt }));
         sales = [...queuedSales, ...remoteSales];
         expenses = [...queuedExpenses, ...remoteExpenses];
       } catch (_) {
         const pending = getPendingOps();
-        const queuedSales = pending
-          .filter(op => op.type === "insert_sale")
-          .map(op => {
-            const { cleanItems } = extractSaleMetaAndItems(op.payload);
-            return { id: op.tempId, store_id: STORE, ...op.payload, items: cleanItems, created_at: op.createdAt };
-          });
-        const queuedExpenses = pending
-          .filter(op => op.type === "insert_expense")
-          .map(op => ({ id: op.opId, ...op.payload, created_at: op.createdAt }));
-        const existingIds = new Set(queuedSales.map(x => String(x.id)));
-        sales = [...queuedSales, ...sales.filter(x => !existingIds.has(String(x.id)))];
-        const existingExpIds = new Set(queuedExpenses.map(x => String(x.id)));
-        expenses = [...queuedExpenses, ...expenses.filter(x => !existingExpIds.has(String(x.id)))];
+        const queuedSales = pending.filter(op => op.type === "insert_sale").map(op => ({ id: op.tempId, store_id: STORE, ...op.payload, items: extractSaleMetaAndItems(op.payload).cleanItems, created_at: op.createdAt }));
+        const queuedExpenses = pending.filter(op => op.type === "insert_expense").map(op => ({ id: op.opId, ...op.payload, created_at: op.createdAt }));
+        const exS = new Set(queuedSales.map(x => String(x.id))), exE = new Set(queuedExpenses.map(x => String(x.id)));
+        sales = [...queuedSales, ...sales.filter(x => !exS.has(String(x.id)))];
+        expenses = [...queuedExpenses, ...expenses.filter(x => !exE.has(String(x.id)))];
       }
 
       ensureInvoiceCodesForSales(sales);
@@ -4292,155 +3189,93 @@
       document.getElementById("invModalNum").textContent = `#${meta.code || s.id}`;
       document.getElementById("invEditPay").value = s.payment_method || "cash";
       document.getElementById("invEditTotal").value = roundTo5(s.total_amount || 0);
-
       const items = Array.isArray(s.items) ? s.items : [];
-      document.getElementById("invItemsEditor").innerHTML = items.length
-        ? items.map((it, idx) => `
-            <div class="row">
-              <span>${it.name} (${money(it.price)})</span>
-              <input type="number" min="0" step="1" data-inv-idx="${idx}" value="${Number(it.qty || 1)}" style="width:82px; padding:6px;" oninput="recalcInvoiceModalTotal()" />
-            </div>
-          `).join("")
-        : `<div style="font-size:12px; color:var(--ink-muted);">لا توجد بنود مفصلة</div>`;
-
+      document.getElementById("invItemsEditor").innerHTML = items.length ? items.map((it, idx) => `
+        <div class="row"><span>${escapeHtml(it.name)} (${money(it.price)})</span><input type="number" min="0" step="1" data-inv-idx="${idx}" value="${Number(it.qty || 1)}" style="width:82px; padding:6px;" oninput="recalcInvoiceModalTotal()" /></div>
+      `).join("") : `<div style="font-size:12px; color:var(--ink-muted);">لا توجد بنود مفصلة</div>`;
       document.getElementById("zgInvoiceModal").style.display = "flex";
     }
 
     function recalcInvoiceModalTotal() {
-      const saleId = document.getElementById("invEditId").value;
-      const s = sales.find(x => String(x.id) === String(saleId));
+      const s = sales.find(x => String(x.id) === String(document.getElementById("invEditId").value));
       if (!s || !Array.isArray(s.items)) return;
       let sum = 0;
       document.querySelectorAll("#invItemsEditor [data-inv-idx]").forEach(inp => {
         const idx = Number(inp.getAttribute("data-inv-idx"));
-        const qty = Math.max(0, Math.floor(Number(inp.value || 0)));
-        const unit = roundTo5(s.items[idx]?.price || 0);
-        sum += qty * unit;
+        sum += Math.max(0, Math.floor(Number(inp.value || 0))) * roundTo5(s.items[idx]?.price || 0);
       });
       document.getElementById("invEditTotal").value = String(roundTo5(sum));
     }
 
-    function closeInvoiceModal() {
-      document.getElementById("zgInvoiceModal").style.display = "none";
-    }
+    function closeInvoiceModal() { document.getElementById("zgInvoiceModal").style.display = "none"; }
 
     async function saveInvoiceEdits() {
       if (activeRole === "cashier") return showToast("تعديل الفواتير متاح للمدير فقط");
-      const saleId = document.getElementById("invEditId").value;
-      const s = sales.find(x => String(x.id) === String(saleId));
+      const saleId = document.getElementById("invEditId").value, s = sales.find(x => String(x.id) === String(saleId));
       if (!s) return;
-
-      const payMethod = document.getElementById("invEditPay").value;
-      const newTotal = roundTo5(document.getElementById("invEditTotal").value || 0);
-
-      const oldItems = Array.isArray(s.items) ? s.items : [];
-      const newItems = [];
-      const stockMap = getStockMap();
+      const payMethod = document.getElementById("invEditPay").value, newTotal = roundTo5(document.getElementById("invEditTotal").value || 0);
+      const oldItems = Array.isArray(s.items) ? s.items : [], newItems = [], stockMap = getStockMap();
 
       oldItems.forEach((it, idx) => {
         const inp = document.querySelector(`#invItemsEditor [data-inv-idx="${idx}"]`);
         const nextQty = inp ? Math.max(0, Math.floor(Number(inp.value || 0))) : Number(it.qty || 0);
-        const prevQty = Number(it.qty || 0);
-        const delta = nextQty - prevQty;
+        const delta = nextQty - Number(it.qty || 0);
         const prod = products.find(p => String(p.id) === String(it.id));
-        if (prod && prod.countable && delta !== 0) {
-          prod.qty = Math.max(0, Number(prod.qty || 0) - delta);
-          stockMap[prod.id] = { countable: true, qty: prod.qty };
-        }
-        if (nextQty > 0) {
-          newItems.push({ ...it, qty: nextQty });
-        }
+        if (prod && prod.countable && delta !== 0) { prod.qty = Math.max(0, Number(prod.qty || 0) - delta); stockMap[prod.id] = { countable: true, qty: prod.qty }; }
+        if (nextQty > 0) newItems.push({ ...it, qty: nextQty });
       });
 
-      const metaMap = getInvMetaMap();
-      const curMeta = metaMap[saleId] || {};
-      const itemsToStore = (curMeta.customerName || curMeta.customerPhone || payMethod === "credit" || curMeta.voided)
-        ? [...newItems, { __zg_meta: curMeta }]
-        : newItems;
-
+      const metaMap = getInvMetaMap(), curMeta = metaMap[saleId] || {};
+      const itemsToStore = (curMeta.customerName || curMeta.customerPhone || payMethod === "credit" || curMeta.voided) ? [...newItems, { __zg_meta: curMeta }] : newItems;
       const patchPayload = { items: itemsToStore, total_amount: newTotal, payment_method: payMethod };
       let queuedOffline = false;
-
       try {
         if (navigator.onLine === false) throw new Error("offline");
         const r = await fetch(`${BASE}/rest/v1/sales?id=eq.${encodeURIComponent(saleId)}&store_id=eq.${encodeURIComponent(STORE)}`, {
-          method: "PATCH",
-          headers: hdr({ Prefer: "return=representation" }),
-          body: JSON.stringify(patchPayload)
+          method: "PATCH", headers: hdr({ Prefer: "return=representation" }), body: JSON.stringify(patchPayload)
         });
         if (!r.ok) throw new Error(await r.text());
       } catch (err) {
-        if (isNetworkFailure(err)) {
-          enqueuePendingOp({ type: "update_sale", id: saleId, payload: patchPayload });
-          queuedOffline = true;
-        } else {
-          return showToast("فشل تعديل الفاتورة: " + err.message);
-        }
+        if (isNetworkFailure(err)) { enqueuePendingOp({ type: "update_sale", id: saleId, payload: patchPayload }); queuedOffline = true; }
+        else return showToast("فشل تعديل الفاتورة: " + err.message);
       }
 
-      saveStockMap(stockMap);
-      saveCachedProducts(products);
-      s.items = newItems;
-      s.total_amount = newTotal;
-      s.payment_method = payMethod;
-      renderGrid();
-      renderList();
-      closeInvoiceModal();
-      if (!queuedOffline) {
-        await Promise.all([rebuildUnifiedCustomersFromCloud(), loadFinance()]);
-      } else {
-        renderFinanceLists();
-      }
+      saveStockMap(stockMap); saveCachedProducts(products);
+      s.items = newItems; s.total_amount = newTotal; s.payment_method = payMethod;
+      renderGrid(); renderList(); closeInvoiceModal();
+      if (!queuedOffline) await Promise.all([rebuildUnifiedCustomersFromCloud(), loadFinance()]);
+      else renderFinanceLists();
       showToast(queuedOffline ? "تم تعديل الفاتورة محلياً (سيُرفع عند عودة النت)" : "تم تحديث الفاتورة");
     }
 
     async function voidInvoiceById(saleId) {
       if (activeRole === "cashier") return showToast("إلغاء الفواتير متاح للمدير فقط");
       const s = sales.find(x => String(x.id) === String(saleId));
-      if (!s) return;
-      if (!confirm("هل أنت متأكد من إلغاء هذه الفاتورة وإرجاع كمياتها للمخزون؟")) return;
-
+      if (!s || !confirm("هل أنت متأكد من إلغاء هذه الفاتورة وإرجاع كمياتها للمخزون؟")) return;
       const metaMap = getInvMetaMap();
-      if (metaMap[saleId]?.voided) {
-        showToast("الفاتورة ملغاة مسبقاً");
-        return;
-      }
+      if (metaMap[saleId]?.voided) return showToast("الفاتورة ملغاة مسبقاً");
 
       const stockMap = getStockMap();
       (Array.isArray(s.items) ? s.items : []).forEach(it => {
         const prod = products.find(p => String(p.id) === String(it.id));
-        if (prod && prod.countable) {
-          prod.qty = Number(prod.qty || 0) + Number(it.qty || 0);
-          stockMap[prod.id] = { countable: true, qty: prod.qty };
-        }
+        if (prod && prod.countable) { prod.qty = Number(prod.qty || 0) + Number(it.qty || 0); stockMap[prod.id] = { countable: true, qty: prod.qty }; }
       });
-      saveStockMap(stockMap);
-      saveCachedProducts(products);
-
+      saveStockMap(stockMap); saveCachedProducts(products);
       metaMap[saleId] = { ...(metaMap[saleId] || {}), voided: true };
       saveInvMetaMap(metaMap);
 
-      const itemsWithVoidMeta = [...(Array.isArray(s.items) ? s.items : []), { __zg_meta: metaMap[saleId] }];
-      const patchPayload = { items: itemsWithVoidMeta };
+      const patchPayload = { items: [...(Array.isArray(s.items) ? s.items : []), { __zg_meta: metaMap[saleId] }] };
       try {
         if (navigator.onLine === false) throw new Error("offline");
         await fetch(`${BASE}/rest/v1/sales?id=eq.${encodeURIComponent(saleId)}&store_id=eq.${encodeURIComponent(STORE)}`, {
-          method: "PATCH",
-          headers: hdr({ Prefer: "return=representation" }),
-          body: JSON.stringify(patchPayload)
+          method: "PATCH", headers: hdr({ Prefer: "return=representation" }), body: JSON.stringify(patchPayload)
         });
       } catch (err) {
-        if (isNetworkFailure(err)) {
-          enqueuePendingOp({ type: "update_sale", id: saleId, payload: patchPayload });
-        }
+        if (isNetworkFailure(err)) enqueuePendingOp({ type: "update_sale", id: saleId, payload: patchPayload });
       }
 
       await rebuildUnifiedCustomersFromCloud();
-      renderCustomers();
-      renderGrid();
-      renderList();
-      closeInvoiceModal();
-      renderFinanceLists();
+      renderCustomers(); renderGrid(); renderList(); closeInvoiceModal(); renderFinanceLists();
       showToast("تم إلغاء الفاتورة وإرجاع المخزون وتحديث الذمم");
     }
 
@@ -4453,13 +3288,13 @@
 
     async function closeCash() {
       if (activeRole === "cashier") return showToast("إغلاق وترحيل الكاش متاح للمدير فقط");
-      const metaMap = getInvMetaMap();
-      const validSales = sales.filter(x => !metaMap[x.id]?.voided);
-      const cIn = roundTo5(getCarry());
-      const cashSum = roundTo5(validSales.filter(x => (x.payment_method || "cash") === "cash").reduce((a, b) => a + roundTo5(b.total_amount || 0), 0));
-      const creditPaidSum = roundTo5(validSales.filter(x => x.payment_method === "credit").reduce((a, b) => a + roundTo5(metaMap[b.id]?.creditPaidNow || 0), 0));
-      const eSum = roundTo5(expenses.reduce((a, b) => a + roundTo5(b.amount || 0), 0));
-      const cOut = roundTo5(cIn + cashSum + creditPaidSum - eSum);
+      const metaMap = getInvMetaMap(), validSales = sales.filter(x => !metaMap[x.id]?.voided);
+      const cOut = roundTo5(
+        roundTo5(getCarry())
+        + roundTo5(validSales.filter(x => (x.payment_method || "cash") === "cash").reduce((a, b) => a + roundTo5(b.total_amount || 0), 0))
+        + roundTo5(validSales.filter(x => x.payment_method === "credit").reduce((a, b) => a + roundTo5(metaMap[b.id]?.creditPaidNow || 0), 0))
+        - roundTo5(expenses.reduce((a, b) => a + roundTo5(b.amount || 0), 0))
+      );
       setCarry(cOut);
       document.getElementById("carryVal").value = String(cOut);
       await loadFinance();
@@ -4467,56 +3302,37 @@
     }
 
     async function addExpense() {
-      const title = document.getElementById("eTitle").value.trim();
-      const amount = roundTo5(document.getElementById("eAmount").value);
-      if (!title || isNaN(amount) || amount <= 0) {
-        showToast("اكتب البيان والمبلغ");
-        return;
-      }
+      if (savingExpense) return;
+      const title = document.getElementById("eTitle").value.trim(), amount = roundTo5(document.getElementById("eAmount").value);
+      if (!title || isNaN(amount) || amount <= 0) return showToast("اكتب البيان والمبلغ");
+      savingExpense = true;
+      const btn = document.getElementById("addExpBtn"); if (btn) btn.disabled = true;
+
       const expPayload = { store_id: STORE, created_by: user?.id || null, title, category: "تشغيلي", amount };
       let queuedOffline = false;
       try {
         if (navigator.onLine === false) throw new Error("offline");
         await postRow("expenses", expPayload);
       } catch (err) {
-        if (isNetworkFailure(err)) {
-          enqueuePendingOp({ type: "insert_expense", payload: expPayload });
-          queuedOffline = true;
-        } else {
-          return showToast("فشل حفظ المصروف: " + err.message);
-        }
+        if (isNetworkFailure(err)) { enqueuePendingOp({ type: "insert_expense", payload: expPayload }); queuedOffline = true; }
+        else { savingExpense = false; if (btn) btn.disabled = false; return showToast("فشل حفظ المصروف: " + err.message); }
       }
 
-      document.getElementById("eTitle").value = "";
-      document.getElementById("eAmount").value = "";
-      if (!queuedOffline) {
-        await loadFinance();
-      } else {
-        expenses.unshift({ id: `local-exp-${Date.now()}`, ...expPayload, created_at: new Date().toISOString() });
-        renderFinanceLists();
-      }
+      document.getElementById("eTitle").value = ""; document.getElementById("eAmount").value = "";
+      if (!queuedOffline) await loadFinance();
+      else { expenses.unshift({ id: `local-exp-${Date.now()}`, ...expPayload, created_at: new Date().toISOString() }); renderFinanceLists(); }
+      savingExpense = false; if (btn) btn.disabled = false;
       showToast(queuedOffline ? "تم حفظ المصروف محلياً (سيُرفع عند عودة النت)" : "تم حفظ المصروف");
     }
 
-    applySettingsToUI();
-    updateHeldBadge();
-    renderCustomers();
-    refreshCloudIndicator();
-
+    applySettingsToUI(); updateHeldBadge(); renderCustomers(); refreshCloudIndicator();
     (async function restoreSavedSessionIfAny() {
       try {
-        const rawSess = sessionStorage.getItem(`zg_session_${STORE}`);
-        if (rawSess) {
-          const parsed = JSON.parse(rawSess);
-          if (parsed && parsed.access_token) {
-            await enterAppWithSession(parsed);
-          }
-        }
+        const parsed = JSON.parse(sessionStorage.getItem(`zg_session_${STORE}`) || "null");
+        if (parsed && parsed.access_token) await enterAppWithSession(parsed);
       } catch (_) {}
     })();
   </script>
-<script src="./lumera-pos-patch.js?v=35"></script>
-
-
+  <script src="./lumera-pos-patch.js"></script>
 </body>
 </html>
